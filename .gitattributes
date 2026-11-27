@@ -1,2 +1,18 @@
-# Auto detect text files and perform LF normalization
+# Text files: normalise line endings
 * text=auto
+
+# LabVIEW source is binary. Use LVCompare/LVMerge for diff and merge.
+*.vi     binary
+*.vim    binary
+*.vit    binary
+*.ctl    binary
+*.ctt    binary
+*.llb    binary
+*.lvlibp binary
+*.rtm    binary
+*.lvclass binary
+*.lvlib   binary
+*.lvproj  binary
+*.xctl    binary
+*.lvsc    binary
+*.vipb    binary

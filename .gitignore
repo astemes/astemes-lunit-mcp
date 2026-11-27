@@ -1,0 +1,12 @@
+# LabVIEW user- and machine-specific files
+*.aliases
+*.lvlps
+*.lvprojstate
+
+# Build output
+builds/
+*.vip
+
+# Python tooling, if any
+__pycache__/
+.venv/

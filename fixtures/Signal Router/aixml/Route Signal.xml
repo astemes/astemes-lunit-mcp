@@ -1,0 +1,41 @@
+<VI _name="Route Signal.vi" description="Returns the relay settings and multiplexer channels that route a test signal to the measurement input.\0A\0ASignal selects the route (see fixtures/README.md\2C fixture C\2C for the table). Inverted swaps the multiplexer's Hi and Lo channels\3B the relays do not change. None opens every relay: Relays is empty and Mux is 0/0.\0A\0AFixture C code under test. Keep it correct.">
+  <Control _name="Signal" conIdx="11" connection="required" outputs="value:100.sig" type="uint16{VIN+ | GND,VIN- | GND,SENSE (J2) | AGND,None}" uid="100" uid_parent="root" value="0"/>
+  <Control _name="Inverted" conIdx="10" connection="recommended" outputs="value:101.inv" type="bool" uid="101" uid_parent="root" value="false"/>
+  <Control _name="error in (no error)" conIdx="8" connection="recommended" outputs="value:102.err" type="cluster{bool.status,int32.code,string.source}" uid="102" uid_parent="root" value="[false,0,]"/>
+  <Node _name="To Unsigned Word Integer" inputs="number:100.sig" outputs="unsigned 16bit integer:110.i" uid="110" uid_parent="root"/>
+  <Structure _name="Case Structure" selectin="110.i" uid="200" uid_parent="root">
+    <CaseFrame selector="0" selectout="" uid="210" uid_parent="200">
+      <Constant _name="Relays" outputs="value:211.value" type="array{cluster{int32.Port,int32.Line,bool.On}.Relay}" uid="211" uid_parent="210" value="[[0,1,true],[0,2,false]]"/>
+      <Constant _name="Mux" outputs="value:212.value" type="cluster{uint32.Hi,uint32.Lo}" uid="212" uid_parent="210" value="[1,0]"/>
+      <Tunnel _id="Out1" inputs="value:211.value" uid="213" uid_parent="210"/>
+      <Tunnel _id="Out2" inputs="value:212.value" uid="214" uid_parent="210"/>
+    </CaseFrame>
+    <CaseFrame selector="1" selectout="" uid="220" uid_parent="200">
+      <Constant _name="Relays" outputs="value:221.value" type="array{cluster{int32.Port,int32.Line,bool.On}.Relay}" uid="221" uid_parent="220" value="[[0,1,false],[0,2,true]]"/>
+      <Constant _name="Mux" outputs="value:222.value" type="cluster{uint32.Hi,uint32.Lo}" uid="222" uid_parent="220" value="[2,0]"/>
+      <Tunnel _id="Out1" inputs="value:221.value" uid="223" uid_parent="220"/>
+      <Tunnel _id="Out2" inputs="value:222.value" uid="224" uid_parent="220"/>
+    </CaseFrame>
+    <CaseFrame selector="2" selectout="" uid="230" uid_parent="200">
+      <Constant _name="Relays" outputs="value:231.value" type="array{cluster{int32.Port,int32.Line,bool.On}.Relay}" uid="231" uid_parent="230" value="[[1,0,true]]"/>
+      <Constant _name="Mux" outputs="value:232.value" type="cluster{uint32.Hi,uint32.Lo}" uid="232" uid_parent="230" value="[5,6]"/>
+      <Tunnel _id="Out1" inputs="value:231.value" uid="233" uid_parent="230"/>
+      <Tunnel _id="Out2" inputs="value:232.value" uid="234" uid_parent="230"/>
+    </CaseFrame>
+    <CaseFrame selector="Default" selectout="" uid="240" uid_parent="200">
+      <Constant _name="Relays" outputs="value:241.value" type="array{cluster{int32.Port,int32.Line,bool.On}.Relay}" uid="241" uid_parent="240" value="[]"/>
+      <Constant _name="Mux" outputs="value:242.value" type="cluster{uint32.Hi,uint32.Lo}" uid="242" uid_parent="240" value="[0,0]"/>
+      <Tunnel _id="Out1" inputs="value:241.value" uid="243" uid_parent="240"/>
+      <Tunnel _id="Out2" inputs="value:242.value" uid="244" uid_parent="240"/>
+    </CaseFrame>
+    <Tunnel _id="Out1" outputs="value:250.relays" uid="250" uid_parent="200"/>
+    <Tunnel _id="Out2" outputs="value:251.mux" uid="251" uid_parent="200"/>
+  </Structure>
+  <Node _name="Unbundle By Name" fields="Hi,Lo" inputs="input cluster:251.mux" outputs="Hi:300.hi,Lo:300.lo" uid="300" uid_parent="root"/>
+  <Node _name="Select" inputs="t:300.lo,s:101.inv,f:300.hi" outputs="s? t\3Af:301.hi" uid="301" uid_parent="root"/>
+  <Node _name="Select" inputs="t:300.hi,s:101.inv,f:300.lo" outputs="s? t\3Af:302.lo" uid="302" uid_parent="root"/>
+  <Node _name="Bundle By Name" fields="Hi,Lo" inputs="Hi:301.hi,Lo:302.lo,input cluster:251.mux" outputs="output cluster:303.mux" uid="303" uid_parent="root"/>
+  <Indicator _name="Relays" conIdx="3" connection="recommended" inputs="value:250.relays" type="array{cluster{int32.Port,int32.Line,bool.On}.Relay}" uid="600" uid_parent="root" value="[]"/>
+  <Indicator _name="Mux" conIdx="2" connection="recommended" inputs="value:303.mux" type="cluster{uint32.Hi,uint32.Lo}" uid="601" uid_parent="root" value="[0,0]"/>
+  <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:102.err" type="cluster{bool.status,int32.code,string.source}" uid="602" uid_parent="root" value="[false,0,]"/>
+</VI>

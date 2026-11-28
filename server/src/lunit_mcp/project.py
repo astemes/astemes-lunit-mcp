@@ -1,0 +1,81 @@
+"""Find parameterized LUnit test classes in a project. Files only, no LabVIEW.
+
+A .lvproj and a .lvlib are XML; each <Item Type="LVClass"|"Library"> has a URL
+relative to the file itself ("../Tests/A/A.lvclass" from "P.lvproj" means
+"<dir of P>/Tests/A/A.lvclass"). URLs starting with "/<" are symbolic
+(vi.lib, user.lib) and skipped: test classes live in the project.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import xml.etree.ElementTree as ET
+from dataclasses import dataclass
+from pathlib import Path
+
+
+@dataclass
+class TestClass:
+    path: Path
+    methods: list[str]
+
+
+def _resolve(owner: Path, url: str) -> Path:
+    # URL is relative to the owner FILE, as if it were a folder.
+    return Path(os.path.normpath(os.path.join(str(owner), url.replace("/", os.sep))))
+
+
+def _items(xml_file: Path) -> list[tuple[str, str]]:
+    try:
+        root = ET.parse(xml_file).getroot()
+    except (ET.ParseError, OSError):
+        return []
+    out = []
+    for it in root.iter("Item"):
+        t, url = it.get("Type", ""), it.get("URL", "")
+        if t in ("LVClass", "Library") and url and not url.startswith("/<"):
+            out.append((t, url))
+    return out
+
+
+def classes(container: Path) -> list[Path]:
+    """All .lvclass files a .lvproj or .lvlib lists, libraries followed."""
+    seen: set[Path] = set()
+    found: list[Path] = []
+
+    def walk(f: Path) -> None:
+        for t, url in _items(f):
+            p = _resolve(f, url)
+            if p in seen:
+                continue
+            seen.add(p)
+            if t == "LVClass":
+                found.append(p)
+            else:
+                walk(p)
+
+    walk(container)
+    return found
+
+
+_MEMBER = re.compile(r'<Item Name="([^"]+)" Type="VI"')
+
+
+def parameterized(lvclass: Path) -> TestClass | None:
+    """A test class built on the Parameterized Test Case template overrides
+    Parameters.vi and keeps it next to the .lvclass. Test methods are the
+    member VIs whose name starts with "test" (LUnit's rule)."""
+    try:
+        text = lvclass.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    members = _MEMBER.findall(text)
+    if "Parameters.vi" not in members or not (lvclass.parent / "Parameters.vi").exists():
+        return None
+    methods = sorted(m for m in members if m.lower().startswith("test") and m.lower().endswith(".vi"))
+    return TestClass(lvclass, methods)
+
+
+def parameterized_tests(container: Path) -> list[TestClass]:
+    return [tc for tc in (parameterized(p) for p in classes(container)) if tc]

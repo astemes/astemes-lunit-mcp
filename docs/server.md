@@ -116,6 +116,7 @@ Environment overrides: `LUNIT_MCP_LABVIEW`, `LUNIT_MCP_LABVIEWCLI`,
 
 | Tool | Does |
 | --- | --- |
+| `lunit_list_parameterized_tests` | Parameterized test classes in a project: methods, cases, editable or computed |
 | `lunit_describe_parameters` | Fields: name, type, enum items, shape |
 | `lunit_get_test_cases` | One line per case: `#i "name": field=value, ...`, name as LUnit shows it, repeats marked |
 | `lunit_add_test_case` | Add a flat case (`{"Scenario": .., "<field>": ..}`), optional `insert_at` |

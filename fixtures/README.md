@@ -1,6 +1,6 @@
 # Fixtures
 
-Two small LabVIEW projects the tools are developed against.
+Three small LabVIEW projects the tools are developed against.
 
 ## Fixture A: Temperature Converter (shipped example)
 
@@ -129,3 +129,90 @@ raw value out of range.
 
 Keep the code under test correct. Spike 01 and later tests plant bugs in
 copies, not in this fixture.
+
+## Fixture C: Signal Router (richer shapes)
+
+Covers shapes that parameterized tests commonly use and fixtures A and B do not (see
+"Typical parameterized tests" in `docs/mcp-tools.md`): enum item text
+with ` | `, `+`, `-` and `()`; an array-of-clusters field; a nested
+cluster; scenario names generated from one field, with repeats; two test
+methods sharing the cases. Synthetic: the routes below are made up for the
+fixture.
+
+### Status (2026-11-28)
+
+Generated in LabVIEW 2026:
+
+- `Signal.ctl`: typedef enum `uint16{VIN+ | GND, VIN- | GND, SENSE (J2) |
+  AGND, None}`.
+- `Route Signal.vi`, from `aixml/Route Signal.xml`. Checked against the
+  table: `SENSE (J2) | AGND` inverted gives relays [(1, 0, on)] and mux
+  Hi 6, Lo 5; `VIN- | GND` gives [(0, 1, off), (0, 2, on)] and 2/0.
+
+Hand tasks for Anton:
+
+1. Create `Signal Router.lvproj` in `fixtures/Signal Router/` and add the
+   VI and the typedef. Replace the `Signal` control of `Route Signal.vi`
+   with `Signal.ctl` (same connector pane terminal).
+2. Create `Route Signal Test.lvclass` with **Tools » LUnit » New
+   Parameterized Test...**, with the `Parameters.ctl` fields and the two
+   test methods below. Change `Build Parameters.vi` to name scenarios
+   `Route %s` from `Signal` only, so names repeat on purpose.
+3. Leave `Parameters.vi` empty. The seven cases are written with the MCP
+   tools: that is the fixture C test.
+
+### Code under test
+
+`fixtures/Signal Router/Route Signal.vi`
+
+| Terminal | Type | Notes |
+| --- | --- | --- |
+| Signal | `Signal.ctl` | Route to set up |
+| Inverted | bool | Swap the multiplexer's Hi and Lo |
+| error in / error out | error cluster | Passed through |
+| Relays | array of cluster {I32 Port, I32 Line, bool On} | Relays to set, in order |
+| Mux | cluster {U32 Hi, U32 Lo} | Multiplexer channels |
+
+Specification (route table):
+
+| Signal | Relays (Port, Line, On) | Mux Hi, Lo |
+| --- | --- | --- |
+| `VIN+ \| GND` | (0, 1, on), (0, 2, off) | 1, 0 |
+| `VIN- \| GND` | (0, 1, off), (0, 2, on) | 2, 0 |
+| `SENSE (J2) \| AGND` | (1, 0, on) | 5, 6 |
+| `None` | none | 0, 0 |
+
+Inverted swaps Hi and Lo and leaves the relays as they are.
+
+### Parameterized test (by hand)
+
+`Parameters.ctl` fields:
+
+| Field | Type |
+| --- | --- |
+| Signal | `Signal.ctl` |
+| Inverted | bool |
+| Expected Relays | array of cluster {I32 Port, I32 Line, bool On} |
+| Expected Mux | cluster {U32 Hi, U32 Lo} |
+
+Test methods: `Test Route Sets Relays.vi` asserts `Relays` equals
+`Expected Relays`; `Test Route Sets Mux.vi` asserts `Mux` equals
+`Expected Mux`.
+
+Cases, all from the table above (names as `Build Parameters.vi` makes them):
+
+| # | Name | Signal | Inverted | Expected Relays | Expected Mux |
+| --- | --- | --- | --- | --- | --- |
+| 0 | Route VIN+ \| GND | VIN+ \| GND | false | (0,1,on), (0,2,off) | 1, 0 |
+| 1 | Route VIN- \| GND | VIN- \| GND | false | (0,1,off), (0,2,on) | 2, 0 |
+| 2 | Route SENSE (J2) \| AGND | SENSE (J2) \| AGND | false | (1,0,on) | 5, 6 |
+| 3 | Route None | None | false | none | 0, 0 |
+| 4 | Route VIN+ \| GND | VIN+ \| GND | true | (0,1,on), (0,2,off) | 0, 1 |
+| 5 | Route SENSE (J2) \| AGND | SENSE (J2) \| AGND | true | (1,0,on) | 6, 5 |
+| 6 | Route None | None | true | none | 0, 0 |
+
+Tool checks this fixture is for: describe shows the enum items intact and
+`Expected Relays: array of {Port: I32, Line: I32, On: bool}`; get marks
+#4 to #6 as repeated names; a planted bug in a copy (for example Hi and Lo
+not swapped) fails #4 and #5 in `Test Route Sets Mux.vi` only, reported as
+"1 of 2 methods".

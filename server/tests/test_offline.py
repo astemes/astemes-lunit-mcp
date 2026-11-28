@@ -88,6 +88,34 @@ def test_failures_grouped_by_case():
         "  z"]
 
 
+def test_project_finds_parameterized_classes(tmp_path):
+    from lunit_mcp import project as P
+
+    def cls(rel, members, params_vi=True):
+        f = tmp_path / rel
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text("<Library>" + "".join(
+            f'<Item Name="{m}" Type="VI" URL="../{m}"/>' for m in members) + "</Library>")
+        if params_vi:
+            (f.parent / "Parameters.vi").write_text("")
+
+    cls("T/A/A.lvclass", ["Parameters.vi", "Build Parameters.vi", "Test One.vi", "test two.vi"])
+    cls("T/B/B.lvclass", ["Test X.vi"], params_vi=False)          # plain test class
+    cls("L/C/C.lvclass", ["Parameters.vi", "Test Y.vi"])           # inside a library
+    (tmp_path / "L" / "L.lvlib").write_text(
+        '<Library><Item Name="C.lvclass" Type="LVClass" URL="../C/C.lvclass"/></Library>')
+    (tmp_path / "p.lvproj").write_text(
+        '<Project><Item Name="My Computer" Type="My Computer">'
+        '<Item Name="A.lvclass" Type="LVClass" URL="../T/A/A.lvclass"/>'
+        '<Item Name="B.lvclass" Type="LVClass" URL="../T/B/B.lvclass"/>'
+        '<Item Name="L.lvlib" Type="Library" URL="../L/L.lvlib"/>'
+        '<Item Name="x.lvclass" Type="LVClass" URL="/&lt;vilib&gt;/x.lvclass"/>'
+        '</Item></Project>')
+    ts = P.parameterized_tests(tmp_path / "p.lvproj")
+    assert [(t.path.name, t.methods) for t in ts] == [
+        ("A.lvclass", ["Test One.vi", "test two.vi"]), ("C.lvclass", ["Test Y.vi"])]
+
+
 def _rows(*rows):
     # Describe Parameters.vi lines: path TAB type TAB typedef TAB items,
     # each item preceded by 0x1F.

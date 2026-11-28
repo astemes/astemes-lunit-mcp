@@ -68,11 +68,11 @@ objects.
    once, with the methods it failed in (`#3 "Net X": failed in Test A, Test
    B (2 of 3)`), then the assertion messages. Cheaper and easier to act on
    than one line per method per case.
-7. **Fixture C** (synthetic, written from our own specification): shape A,
+7. **Code under test and spec done 2026-11-28** (`fixtures/README.md`); the test class is a hand task. **Fixture C** (synthetic, written from our own specification): shape A,
    one enum with item text containing ` | `, `+` and `()`, an array of
    clusters field, a nested cluster, and two test methods. Name format from
    the enum, with deliberate repeats.
-8. **`lunit_list_parameterized_tests`** (phase B) also reports per class:
+8. **Done 2026-11-28**, early, from files plus one read per class. **`lunit_list_parameterized_tests`** (phase B) also reports per class:
    method count, case count, and whether the cases are editable (constant)
    or computed.
 
@@ -95,7 +95,7 @@ project plus a filter: a class path is the filter. Cases are passed flat.
 
 | Tool | Inputs | Returns |
 | --- | --- | --- |
-| `lunit_list_parameterized_tests` | project | Test classes built on the Parameterized Test Case, with case counts |
+| `lunit_list_parameterized_tests` | project, `count_cases` | Built: test classes that override `Parameters.vi` (from the `.lvproj`/`.lvlib` XML), method count, case count or "computed" |
 | `lunit_create_parameterized_test` | project, class name, folder, field list | Paths of the new class, `Parameters.ctl` and `Parameters.vi` |
 | `lunit_add_parameter` | test class, label, type, default value | The new field list |
 | `lunit_remove_parameter` | test class, label | The new field list |

@@ -24,6 +24,7 @@ except ImportError:  # mcp 1.x
 
 from . import cases as C
 from . import launcher
+from . import project as P
 from .labview import DEFAULT_PORT, LabVIEW, LabVIEWError, NotRunning
 from .report import parse
 
@@ -127,6 +128,30 @@ def _index(i: int, n: int) -> int:
     if not -n <= i < n:
         raise ValueError(f"index {i} out of range; {n} cases")
     return i % n
+
+
+@_tool()
+def lunit_list_parameterized_tests(project: str, count_cases: bool = True) -> str:
+    """List the parameterized LUnit test classes in a .lvproj (or .lvlib):
+    path, test method count, case count, and whether the cases can be edited
+    (stored in Parameters.vi's array constant) or are computed in code.
+    count_cases=False skips LabVIEW and is instant."""
+    root = Path(_path(project))
+    tests = P.parameterized_tests(root)
+    if not tests:
+        return f"no parameterized test classes in {root.name}"
+    lines = [f"{len(tests)} parameterized test classes in {root.name}"]
+    for t in tests:
+        m = len(t.methods)
+        line = f"{t.path}: {m} method{'s' if m != 1 else ''}"
+        if count_cases:
+            try:
+                line += f", {len(_read(str(t.path)))} cases"
+            except RuntimeError as e:
+                line += (", cases computed in Parameters.vi (not editable)"
+                         if "5300" in str(e) else f", cases unreadable: {e}")
+        lines.append(line)
+    return "\n".join(lines)
 
 
 @_tool()

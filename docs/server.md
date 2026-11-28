@@ -55,6 +55,39 @@ running hierarchy, which reserves the test classes, and every
 even before any test has run. With the dynamic call, writes work before and
 after a run.
 
+## Starting the server without the IDE
+
+`Start LUnit MCP Server.vi` is a LabVIEWCLI `RunVI` entry point
+(connector pane: `Command Line Arguments` in at conIdx 11, `Return Code`
+and `Output` out at conIdx 3 and 2, as RunVI's strict type wants). Arguments:
+project path, port (default 58431), idle stop ms (default 0). It opens the
+project with `Project:Open`, opens `LUnit MCP Server.vi` in the project's
+application instance, sets `Port` and `Idle Stop (ms)`, and runs it with
+`Run VI` (wait until done). It waits so that the project reference, and so
+the project, stay open while the server runs; it never calls the project's
+`Close` method, which would close a project the user has open.
+
+Python starts it detached and polls `ping` (`server/src/lunit_mcp/launcher.py`):
+
+```
+LabVIEWCLI -OperationName RunVI -VIPath "<repo>/source/Scripting/Start LUnit MCP Server.vi"
+           -LabVIEWPath <LabVIEW 2026> -PortNumber <VI Server port> <project> <port> <idle ms>
+```
+
+The VI Server port comes from `server.tcp.port` in the LabVIEW.ini next to
+LabVIEW.exe (3366 on this machine), else 3363. LabVIEWCLI launches LabVIEW
+if it is not running. Measured 2026-11-28: 2 s with LabVIEW running, 19 s
+from cold. LabVIEWCLI exits when the server stops.
+
+Ways to start it:
+- `lunit-mcp-server start <project.lvproj>` / `stop` / `status` (command line).
+- MCP tool `lunit_start_server(project)`; `lunit_stop_server()`.
+- Auto-start: if nothing answers and `LUNIT_MCP_PROJECT` is set (or
+  `lunit_start_server` was called before), the next tool call starts it.
+
+Environment overrides: `LUNIT_MCP_LABVIEW`, `LUNIT_MCP_LABVIEWCLI`,
+`LUNIT_MCP_VISERVER_PORT`, `LUNIT_MCP_START_VI`.
+
 ## `Run Tests.vi`
 
 - In: Target Path (`.lvproj`, `.lvlib` or `.lvclass`), Report Path (`.xml`),
@@ -87,6 +120,8 @@ after a run.
 | `lunit_remove_test_case` | Remove one case |
 | `lunit_set_test_cases` | Replace all cases |
 | `lunit_run_tests` | Run a `.lvproj`, `.lvlib` or `.lvclass`; counts plus failures |
+| `lunit_start_server` | Start the server VI in a project via LabVIEWCLI |
+| `lunit_stop_server` | Stop it |
 | `lunit_ping` | Check that the server VI runs |
 
 Cases are flat for the agent; Python maps them onto the native shape A or B.

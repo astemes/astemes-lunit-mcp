@@ -12,6 +12,7 @@ See [docs/spike-01-parameters-roundtrip.md](../../docs/spike-01-parameters-round
 | `JSON Number Items.vi` | Offsets and texts of the decimal numbers in a JSON text |
 | `Run Tests.vi` | Run LUnit tests on a project, library or class; writes a JUnit report |
 | `LUnit MCP Server.vi` | TCP command server for the Python MCP server (docs/server.md); run it from the project |
+| `Start LUnit MCP Server.vi` | LabVIEWCLI RunVI entry: open a project and run the server VI in it |
 | `Spike 01 Round Trip.vi` | Ten read/write cycles; run only on a scratch copy |
 
 Each VI is generated from the AIXML file of the same name in `aixml/`. Edit

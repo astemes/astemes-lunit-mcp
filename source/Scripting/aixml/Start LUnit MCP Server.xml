@@ -1,0 +1,34 @@
+<VI _name="Start LUnit MCP Server.vi" description="LabVIEWCLI RunVI entry point that starts LUnit MCP Server.vi inside a project.\0A\0ACommand Line Arguments\3A [project path\2C port (default 58431)\2C idle stop ms (default 0)]. Opens the project\2C opens LUnit MCP Server.vi (next to this VI) in the project's application instance\2C sets Port and Idle Stop (ms)\2C and runs it as a top-level VI. Waits until the server stops\2C so the project stays open while it runs.\0A\0AReturn Code is 0 on success\2C otherwise the LabVIEW error code\3B Output holds the error source. Start it with\3A LabVIEWCLI -OperationName RunVI -VIPath &lt;this VI&gt; &lt;project&gt; [port] [idle ms]. See docs/server.md.">
+  <Control _name="Command Line Arguments" conIdx="11" connection="recommended" outputs="value:100.args" type="array{string}" uid="100" uid_parent="root" value="[]"/>
+  <Constant _name="Zero" outputs="value:101.value" type="int32" uid="101" uid_parent="root" value="0"/>
+  <Constant _name="One" outputs="value:102.value" type="int32" uid="102" uid_parent="root" value="1"/>
+  <Constant _name="Two" outputs="value:103.value" type="int32" uid="103" uid_parent="root" value="2"/>
+  <Node _name="Index Array" inputs="array:100.args,index:101.value,index:102.value,index:103.value" outputs="element:110.proj,element:110.port,element:110.idle" uid="110" uid_parent="root"/>
+  <Constant _name="Default Port" outputs="value:111.value" type="uint16" uid="111" uid_parent="root" value="58431"/>
+  <Constant _name="Default Idle" outputs="value:112.value" type="int32" uid="112" uid_parent="root" value="0"/>
+  <Node _name="Decimal String To Number" inputs="string:110.port,offset:,default (0L):111.value" outputs="offset past number:,number:113.port" uid="113" uid_parent="root"/>
+  <Node _name="Decimal String To Number" inputs="string:110.idle,offset:,default (0L):112.value" outputs="offset past number:,number:114.idle" uid="114" uid_parent="root"/>
+  <Node _name="String To Path" inputs="string:110.proj" outputs="path:115.pp" uid="115" uid_parent="root"/>
+  <Node _name="Invoke Node" target="Project:Open" type="{LV.Application}" inputs="error in (no error):,Path:115.pp" outputs="reference out:,error out:120.err,Project:120.proj" uid="120" uid_parent="root"/>
+  <Node _name="Property Node" fields="read+Application" type="{LV.Project}" inputs="reference:120.proj,error in (no error):120.err" outputs="Application:121.app,reference out:,error out:121.err" uid="121" uid_parent="root"/>
+  <Node _name="Current VI's Path" outputs="path:122.self" uid="122" uid_parent="root"/>
+  <Node _name="Strip Path" inputs="path:122.self" outputs="stripped path:123.dir,name:" uid="123" uid_parent="root"/>
+  <Constant _name="Server Name" outputs="value:124.value" type="string" uid="124" uid_parent="root" value="LUnit MCP Server.vi"/>
+  <Node _name="Build Path" inputs="base path:123.dir,name or relative path:124.value" outputs="appended path:125.sp" uid="125" uid_parent="root"/>
+  <Node _name="Open VI Reference" inputs="application reference (local):121.app,vi path:125.sp,error in (no error):121.err" outputs="vi reference:130.vi,error out:130.err" uid="130" uid_parent="root"/>
+  <Constant _name="Port Name" outputs="value:131.value" type="string" uid="131" uid_parent="root" value="Port"/>
+  <Constant _name="Idle Name" outputs="value:132.value" type="string" uid="132" uid_parent="root" value="Idle Stop (ms)"/>
+  <Constant _name="Wait" outputs="value:133.value" type="bool" uid="133" uid_parent="root" value="true"/>
+  <Node _name="Invoke Node" target="Ctrl Val.Set" type="{LV.VI}" inputs="reference:130.vi,error in (no error):130.err,Control Name:131.value,Value:113.port" outputs="reference out:,error out:140.err" uid="140" uid_parent="root"/>
+  <Node _name="Invoke Node" target="Ctrl Val.Set" type="{LV.VI}" inputs="reference:130.vi,error in (no error):140.err,Control Name:132.value,Value:114.idle" outputs="reference out:,error out:141.err" uid="141" uid_parent="root"/>
+  <Node _name="Invoke Node" target="Run VI" type="{LV.VI}" inputs="reference:130.vi,error in (no error):141.err,Wait until done:133.value" outputs="reference out:,error out:142.err" uid="142" uid_parent="root"/>
+  <Constant _name="Error Name" outputs="value:143.value" type="string" uid="143" uid_parent="root" value="error out"/>
+  <Node _name="Invoke Node" target="Ctrl Val.Get" type="{LV.VI}" inputs="reference:130.vi,error in (no error):142.err,Control Name:143.value" outputs="reference out:,error out:144.err,Value:144.ev" uid="144" uid_parent="root"/>
+  <Constant _name="Error Type" outputs="value:145.value" type="cluster{bool.status,int32.code,string.source}" uid="145" uid_parent="root" value="[false,0,]"/>
+  <Node _name="Variant To Data" inputs="variant:144.ev,type:145.value,error in:144.err" outputs="data:146.verr,error out:146.err" uid="146" uid_parent="root"/>
+  <Node _name="Close Reference" inputs="reference:130.vi,error in (no error):146.err" outputs="error out:147.err" uid="147" uid_parent="root"/>
+  <Node _name="Merge Errors" inputs="error in:146.verr,error in:147.err" outputs="error out:150.err" uid="150" uid_parent="root"/>
+  <Node _name="Unbundle By Name" fields="code,source" inputs="input cluster:150.err" outputs="code:151.code,source:151.src" uid="151" uid_parent="root"/>
+  <Indicator _name="Output" conIdx="2" connection="recommended" inputs="value:151.src" type="string" uid="160" uid_parent="root" value=""/>
+  <Indicator _name="Return Code" conIdx="3" connection="recommended" inputs="value:151.code" type="int32" uid="161" uid_parent="root" value="0"/>
+</VI>

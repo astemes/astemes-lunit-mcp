@@ -23,6 +23,7 @@ except ImportError:  # mcp 1.x
     from mcp.server.fastmcp.exceptions import ToolError
 
 from . import cases as C
+from . import launcher
 from .labview import DEFAULT_PORT, LabVIEW, LabVIEWError, NotRunning
 from .report import parse
 
@@ -57,10 +58,21 @@ _lock = threading.Lock()
 _KEEP_REPORTS = os.environ.get("LUNIT_MCP_KEEP_REPORTS", "") not in ("", "0")
 
 
+# Project to auto-start the server VI in when nothing answers. Set by
+# LUNIT_MCP_PROJECT or by the last lunit_start_server call.
+_project: str | None = os.environ.get("LUNIT_MCP_PROJECT") or None
+
+
 def _call(cmd: str, *args: str) -> str:
     with _lock:
         try:
-            return _lv.call(cmd, *args)
+            try:
+                return _lv.call(cmd, *args)
+            except NotRunning as e:
+                if not _project:
+                    raise RuntimeError(f"{e} Or call lunit_start_server(project).") from None
+                launcher.start(_project, _lv.port)
+                return _lv.call(cmd, *args)
         except NotRunning as e:
             raise RuntimeError(str(e)) from None
         except LabVIEWError as e:
@@ -214,6 +226,28 @@ def lunit_run_tests(target: str) -> str:
         lines.append(line)
         lines.extend(f"  {m}" for m in f.messages)
     return "\n".join(lines)
+
+
+@_tool()
+def lunit_start_server(project: str) -> str:
+    """Start LUnit MCP Server.vi in a LabVIEW project (.lvproj) through
+    LabVIEWCLI, launching LabVIEW if needed. Other tools then auto-restart it
+    in this project if it stops. No-op if it already runs."""
+    global _project
+    _project = _path(project)
+    with _lock:
+        _lv.close()
+        return launcher.start(_project, _lv.port)
+
+
+@_tool()
+def lunit_stop_server() -> str:
+    """Stop LUnit MCP Server.vi (LabVIEW keeps running). Disables auto-start."""
+    global _project
+    _project = None
+    with _lock:
+        _lv.close()
+        return launcher.stop(_lv.port)
 
 
 @_tool()

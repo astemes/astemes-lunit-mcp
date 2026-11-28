@@ -1,0 +1,38 @@
+<VI _name="Show All Cases.vi" description="Sizes the parameters array constant so every case is visible on the block diagram.\0A\0ACases JSON is the JSON array that the constant now holds\3B its element count is the number of visible elements to show (at least 1). A constant laid out horizontally (one row\2C several columns) gets Number of Columns\2C otherwise Number of Rows is set. Changes only the display size\2C never the data\3B does not save.">
+  <Control _name="Parameters Constant" conIdx="11" connection="required" outputs="value:100.const" type="ref{LV.Constant}" uid="100" uid_parent="root" value=""/>
+  <Control _name="Cases JSON" conIdx="10" connection="required" outputs="value:101.json" type="string" uid="101" uid_parent="root" value=""/>
+  <Control _name="error in (no error)" conIdx="8" connection="recommended" outputs="value:102.err" type="cluster{bool.status,int32.code,string.source}" uid="102" uid_parent="root" value="[false,0,]"/>
+  <Constant _name="Elements Path" outputs="value:103.value" type="string" uid="103" uid_parent="root" value="$[*]"/>
+  <Constant _name="One" outputs="value:104.value" type="int32" uid="104" uid_parent="root" value="1"/>
+  <Constant _name="Array Constant Class" outputs="value:105.value" type="ref{LV.ArrayConstant}" uid="105" uid_parent="root" value=""/>
+  <Call target="JSONtext.lvlib:Find Multiple Items.vi" inputs="JSON:101.json,$Path or Item Name:103.value,Offset:,error in (no error):102.err" outputs="error out:110.err,&lt;JSON&gt;:110.items,Item Names:,Item Offsets:" uid="110" uid_parent="root"/>
+  <Node _name="Array Size" inputs="array:110.items" outputs="size(s):111.n" uid="111" uid_parent="root"/>
+  <Node _name="Less?" inputs="x:111.n,y:104.value" outputs="x &lt; y?:112.few" uid="112" uid_parent="root"/>
+  <Node _name="Select" inputs="t:104.value,s:112.few,f:111.n" outputs="s? t\3Af:113.show" uid="113" uid_parent="root"/>
+  <Node _name="To More Specific Class" inputs="reference:100.const,error in:110.err,target class:105.value" outputs="specific class reference:120.ac,error out:120.err" uid="120" uid_parent="root"/>
+  <Node _name="Property Node" fields="read+Number of Rows,read+Number of Columns" type="{LV.ArrayConstant}" inputs="reference:120.ac,error in (no error):120.err" outputs="Number of Rows:121.r,Number of Columns:121.c,reference out:,error out:121.err" uid="121" uid_parent="root"/>
+  <Node _name="Equal?" inputs="x:121.r,y:104.value" outputs="x = y?:122.onerow" uid="122" uid_parent="root"/>
+  <Node _name="Greater?" inputs="x:121.c,y:104.value" outputs="x &gt; y?:123.cols" uid="123" uid_parent="root"/>
+  <Node _name="And" inputs="x:122.onerow,y:123.cols" outputs="x .and. y?:124.horiz" uid="124" uid_parent="root"/>
+  <Structure _name="Case Structure" selectin="124.horiz" uid="200" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:120.ac" uid="201" uid_parent="200"/>
+    <Tunnel _id="In2" inputs="value:121.err" uid="202" uid_parent="200"/>
+    <Tunnel _id="In3" inputs="value:113.show" uid="203" uid_parent="200"/>
+    <CaseFrame selector="True" selectout="" uid="210" uid_parent="200">
+      <Tunnel _id="In1" outputs="value:211.ac" uid="211" uid_parent="210"/>
+      <Tunnel _id="In2" outputs="value:212.err" uid="212" uid_parent="210"/>
+      <Tunnel _id="In3" outputs="value:213.n" uid="213" uid_parent="210"/>
+      <Node _name="Property Node" fields="write+Number of Columns" type="{LV.ArrayConstant}" inputs="reference:211.ac,error in (no error):212.err,Number of Columns:213.n" outputs="reference out:,error out:214.err" uid="214" uid_parent="210"/>
+      <Tunnel _id="Out1" inputs="value:214.err" uid="215" uid_parent="210"/>
+    </CaseFrame>
+    <CaseFrame selector="False" selectout="" uid="220" uid_parent="200">
+      <Tunnel _id="In1" outputs="value:221.ac" uid="221" uid_parent="220"/>
+      <Tunnel _id="In2" outputs="value:222.err" uid="222" uid_parent="220"/>
+      <Tunnel _id="In3" outputs="value:223.n" uid="223" uid_parent="220"/>
+      <Node _name="Property Node" fields="write+Number of Rows" type="{LV.ArrayConstant}" inputs="reference:221.ac,error in (no error):222.err,Number of Rows:223.n" outputs="reference out:,error out:224.err" uid="224" uid_parent="220"/>
+      <Tunnel _id="Out1" inputs="value:224.err" uid="225" uid_parent="220"/>
+    </CaseFrame>
+    <Tunnel _id="Out1" outputs="value:230.err" uid="230" uid_parent="200"/>
+  </Structure>
+  <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:230.err" type="cluster{bool.status,int32.code,string.source}" uid="600" uid_parent="root" value="[false,0,]"/>
+</VI>

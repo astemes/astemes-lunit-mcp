@@ -149,6 +149,14 @@ Parameters.Expected Out	Double Float
 Parameters.Direction	Enum U16		|F to C|C to F
 ```
 
+### `Show All Cases.vi`
+
+In: Parameters Constant ({LV.Constant}), Cases JSON, error in. Out: error
+out. Counts the JSON array's elements (at least 1) and sets the array
+constant's visible size to that: Number of Columns when the constant is one
+row with several columns, otherwise Number of Rows. Changes no data and does
+not save; `Write Parameters.vi` calls it just before Save.Instrument.
+
 ### `Spike 01 Round Trip.vi`
 
 - **In:** Test Class Path. **Out:** Stable, First JSON, Last JSON, error out.
@@ -190,8 +198,13 @@ Parameters.Direction	Enum U16		|F to C|C to F
       need 17 digits, and a read-modify-write silently changed untouched
       cases.
 - [ ] Does LVCompare show the write as a change to the constant only? Open.
-- [ ] Can a script set how many elements the array constant shows, so every
-      case is visible on the diagram after a write? Which property? Open.
+- [x] Can a script set how many elements the array constant shows, so every
+      case is visible on the diagram after a write? Which property? **Yes**
+      (2026-11-28): `{LV.ArrayConstant}` `Number of Rows` (or `Number of
+      Columns` for a horizontal constant), after To More Specific Class from
+      the `{LV.Constant}` reference. `Show All Cases.vi` does it; `Write
+      Parameters.vi` calls it before saving. Measured on the scratch fixture:
+      3 rows, add two cases, 5 rows in the saved file; remove them, 3.
 - [ ] What happens if the developer has `Parameters.vi` open, with or without
       unsaved edits? Partly answered: unsaved edits give error 5301 by design,
       but this has not been tried with a real open, edited VI.

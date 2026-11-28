@@ -66,11 +66,12 @@
         </CaseFrame>
         <CaseFrame selector="False" selectout="" uid="490" uid_parent="460">
           <Tunnel _id="In1" outputs="value:491.value" uid="491" uid_parent="490"/>
-          <Tunnel _id="In2" outputs="value:" uid="492" uid_parent="490"/>
+          <Tunnel _id="In2" outputs="value:492.const" uid="492" uid_parent="490"/>
           <Tunnel _id="In3" outputs="value:" uid="493" uid_parent="490"/>
           <Tunnel _id="In4" outputs="value:494.value" uid="494" uid_parent="490"/>
-          <Tunnel _id="In5" outputs="value:" uid="495" uid_parent="490"/>
-          <Node _name="Invoke Node" target="Save.Instrument" type="{LV.VI}" inputs="reference:494.value,error in (no error):491.value,Path to saved file:,Save a Copy:,Without Diagram:" outputs="reference out:,error out:496.err" uid="496" uid_parent="490"/>
+          <Tunnel _id="In5" outputs="value:495.json" uid="495" uid_parent="490"/>
+          <Call target="Show All Cases.vi" inputs="Parameters Constant:492.const,Cases JSON:495.json,error in (no error):491.value" outputs="error out:498.err" uid="498" uid_parent="490"/>
+          <Node _name="Invoke Node" target="Save.Instrument" type="{LV.VI}" inputs="reference:494.value,error in (no error):498.err,Path to saved file:,Save a Copy:,Without Diagram:" outputs="reference out:,error out:496.err" uid="496" uid_parent="490"/>
           <Tunnel _id="Out1" inputs="value:496.err" uid="497" uid_parent="490"/>
         </CaseFrame>
         <Tunnel _id="Out1" outputs="value:499.value" uid="499" uid_parent="460"/>

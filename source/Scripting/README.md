@@ -17,6 +17,7 @@ See [docs/spike-01-parameters-roundtrip.md](../../docs/spike-01-parameters-round
 | `Field Types.ctl` | Typedef with one element per basic type; the source an added field is copied from |
 | `Update Parameters Typedef.vi` | `Update Typedef` on the cases constant in `Parameters.vi`, then save it |
 | `Save Changed VIs.vi` | After a field edit: update the constant, save the class and the changed members, report broken ones |
+| `Create Parameterized Test.vi` | New test class from the add-on's template, added to a project (docs/create-test.md) |
 | `Run Tests.vi` | Run LUnit tests on a project, library or class; writes a JUnit report |
 | `LUnit MCP Server.vi` | TCP command server for the Python MCP server (docs/server.md); run it from the project |
 | `Start LUnit MCP Server.vi` | LabVIEWCLI RunVI entry: open a project and run the server VI in it |

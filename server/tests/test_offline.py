@@ -219,3 +219,29 @@ def test_save_report():
     r = F.parse_report("A.vi\tsaved\t1\nB.vi\tunchanged\t0\r\n\n")
     assert r == [("A.vi", "saved", False), ("B.vi", "unchanged", True)]
     assert F.report_lines(r) == ["saved: A.vi", "BROKEN, fix by hand (they use the changed field): B.vi"]
+
+
+def test_create_checks():
+    from lunit_mcp import params as F
+    F.check_class_name("Ohm Test")
+    for bad in ["", "a/b", "x.lvclass", " a", "a:b"]:
+        try:
+            F.check_class_name(bad)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(bad)
+    adds, drop = F.plan_new_fields([{"label": "Input", "type": "DBL"},
+                                    {"label": "R", "type": "DBL"},
+                                    {"label": "Mode", "type": "enum", "items": ["A", "B"]}])
+    assert adds == [("R", "carrier:DBL", []), ("Mode", "carrier:enum", ["A", "B"])] and drop
+    assert F.plan_new_fields([]) == ([], False)
+    assert F.plan_new_fields([{"label": "Output", "type": "DBL"}]) == ([], False)
+    for bad in [[{"label": "Input", "type": "I32"}], [{"label": "R", "type": "DBL"}] * 2,
+                [{"label": "R", "type": "DBL", "default": 1}]]:
+        try:
+            F.plan_new_fields(bad)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(bad)

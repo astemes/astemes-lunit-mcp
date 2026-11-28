@@ -46,6 +46,7 @@ agent ──stdio/MCP──▶ Python server ──TCP 127.0.0.1──▶ LUnit 
 | `names` | class path | the scenario names LUnit shows, one per line, from running `Parameters.vi` | `Scenario Names.vi` |
 | `run_tests` | target path, report path | `true`/`false` (all passed) | `Run Tests.vi` |
 | `edit_field` | class path, operation (0 add, 1 remove, 2 rename), field, argument, enum items... | `ok` | `Edit Parameters Field.vi` |
+| `create_test` | project path, folder, class name | the new class path | `Create Parameterized Test.vi` |
 | `save_changed` | class path, member VI paths... | one line per VI: name, saved/unchanged, execution state | `Save Changed VIs.vi` |
 | `shutdown` | | `bye` | |
 
@@ -130,6 +131,7 @@ The parameter tools reload the project after each change, see
 | `lunit_remove_test_case` | Remove one case |
 | `lunit_set_test_cases` | Replace all cases |
 | `lunit_run_tests` | Run a `.lvproj`, `.lvlib` or `.lvclass`; counts, then one block per failed case: the methods it failed in, its parameters, the messages |
+| `lunit_create_parameterized_test` | New test class from the add-on's template in `<folder>/<class_name>/`, added to the project, with the given fields ([create-test.md](create-test.md)) |
 | `lunit_add_parameter` | Add a field to `Parameters.ctl` (basic type, enum, `.ctl` typedef, `like:<field>`); cases keep their values, the new field gets a default |
 | `lunit_remove_parameter` | Remove a field from `Parameters.ctl` and every case; lists member VIs it breaks |
 | `lunit_rename_parameter` | Rename a field; values kept |

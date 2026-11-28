@@ -247,6 +247,48 @@ def lunit_rename_parameter(test_class: str, old_label: str, new_label: str) -> s
 
 
 @_tool()
+def lunit_create_parameterized_test(project: str, class_name: str, folder: str,
+                                    fields: list[dict[str, Any]] | None = None) -> str:
+    """Create a parameterized LUnit test class from the add-on's template in
+    <folder>/<class_name>/ and add it to the project (.lvproj). fields:
+    [{"label": .., "type": .., "items": [..]}], types as for
+    lunit_add_parameter. The template's fields are Input and Output (DBL);
+    Input names the scenarios, so it is kept; Output is removed when fields
+    are given unless listed. The new test has no cases and no test method."""
+    global _project
+    proj = _path(project)
+    if Path(proj).suffix.lower() != ".lvproj" or not Path(proj).is_file():
+        raise ValueError(f"not a .lvproj file: {proj}")
+    F.check_class_name(class_name)
+    adds, drop_output = F.plan_new_fields(fields or [])
+    target = Path(_path(folder)) / class_name
+    cls = target / f"{class_name}.lvclass"
+    if target.exists() and any(target.iterdir()):
+        raise ValueError(f"folder is not empty: {target}")
+    if _project and Path(_project) != Path(proj):
+        raise RuntimeError(f"the server runs in {_project}; stop it with lunit_stop_server first")
+    _project = proj
+    made = _call("create_test", proj, str(target), class_name)
+    cls = Path(made) if made else cls
+    if adds or drop_output:
+        for label, arg, items in adds:
+            _call("edit_field", str(cls), str(F.OPS["add"]), label, arg, *items)
+        if drop_output:
+            _call("edit_field", str(cls), str(F.OPS["remove"]), "Output", "")
+        members = [str(p) for p in P.member_vis(cls)]
+        _call("save_changed", str(cls), *members)
+        _reload()
+        report = F.parse_report(_call("save_changed", str(cls), *members))
+    else:
+        report = []
+    lines = [f"created {cls}", C.describe(_call("describe", str(cls)))]
+    lines += F.report_lines(report)
+    lines.append("0 cases; add them with lunit_add_test_case. The class has no test method "
+                 "yet: add one in the IDE from its Test Method Template.vit.")
+    return "\n".join(lines)
+
+
+@_tool()
 def lunit_get_test_cases(test_class: str) -> str:
     """List the cases in a parameterized LUnit test's Parameters.vi, one line
     each: `#index "name": field=value, ...`. The name is the one LUnit shows;

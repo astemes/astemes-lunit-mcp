@@ -172,6 +172,42 @@ def check_rename(fields: Fields, old: str, new: str) -> None:
     check_add(fields, new)
 
 
+# Parameters.ctl of the add-on's template (shape A). Its Build Parameters.vi
+# names each scenario from Input, so Input is never removed (docs/create-test.md).
+TEMPLATE_FIELDS = "Input\tDouble Float\t\t\nOutput\tDouble Float\t\t\n"
+_BAD_NAME = set('\\/:*?"<>|') | {chr(i) for i in range(32)}
+
+
+def check_class_name(name: str) -> None:
+    if not name or name != name.strip() or name.endswith(".") or set(name) & _BAD_NAME:
+        raise ValueError(f"class name {name!r}: not a valid file name")
+    if name.lower().endswith(".lvclass"):
+        raise ValueError("give the class name without .lvclass")
+
+
+def plan_new_fields(fields: list[dict[str, Any]]) -> tuple[list[tuple[str, str, list[str]]], bool]:
+    """Edits for a new test from the template: [(label, argument, items)] to
+    add, and whether to remove the template's Output field."""
+    f = Fields(TEMPLATE_FIELDS)
+    adds, seen = [], set()
+    for spec in fields:
+        if not isinstance(spec, dict) or set(spec) - {"label", "type", "items"}:
+            raise ValueError('each field is {"label": .., "type": .., "items": [..]} (items for enum)')
+        label, type_ = spec.get("label", ""), spec.get("type", "")
+        if label in seen:
+            raise ValueError(f"field {label!r} is listed twice")
+        seen.add(label)
+        if label in ("Input", "Output"):
+            if type_ != "DBL" or spec.get("items"):
+                raise ValueError(f"{label} is a template field of type DBL; use another label")
+            continue
+        check_add(f, label)
+        arg, items = argument(type_, spec.get("items"), f)
+        adds.append((label, arg, items))
+        f.labels.append(label)
+    return adds, bool(fields) and "Output" not in seen
+
+
 def parse_report(text: str) -> list[tuple[str, str, bool]]:
     """Save Changed VIs.vi Report: name TAB action TAB execution state
     (0 = broken) per line -> (name, action, broken)."""

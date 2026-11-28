@@ -116,6 +116,65 @@ def test_project_finds_parameterized_classes(tmp_path):
         ("A.lvclass", ["Test One.vi", "test two.vi"]), ("C.lvclass", ["Test Y.vi"])]
 
 
+def test_param_fields_and_checks():
+    from lunit_mcp import params as F
+    f = F.Fields(_rows(("Scenario", "String"), ("Parameters.In", "Double Float"),
+                       ("Parameters.M.Hi", "U32"), ("Parameters.Ch", "Array"),
+                       ("Parameters.Ch[].x.P", "I32")))
+    assert f.shape_b and f.labels == ["In", "M", "Ch"]
+    F.check_add(f, "Tol")
+    for bad in ["In", "Scenario", "", " x", "a.b"]:
+        try:
+            F.check_add(f, bad)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(bad)
+    try:
+        F.check_remove(f, "Hi")  # nested: not editable here
+    except ValueError as e:
+        assert "nested" in str(e)
+    assert F.argument("U16", None, f) == ("carrier:U16", [])
+    assert F.argument("enum", ["A | B", "C"], f) == ("carrier:enum", ["A | B", "C"])
+    assert F.argument("like:M", None, f) == ("field:M", [])
+    for t, items in [("enum", None), ("enum", ["a", "a"]), ("DBL", ["x"]), ("float", None)]:
+        try:
+            F.argument(t, items, f)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(t)
+    assert F.check_default("U8", None, 255) == 255
+    assert F.check_default("DBL", None, 1) == 1.0
+    for t, v in [("U8", 256), ("I32", 1.5), ("bool", 0), ("enum", "Z")]:
+        try:
+            F.check_default(t, ["A"], v)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError((t, v))
+    assert (F.zero("enum", ["A", "B"]), F.zero("I8", None), F.zero("x.ctl", None)) == ("A", 0, None)
+
+
+def test_param_case_remap():
+    from lunit_mcp import params as F
+    b = [{"Scenario": "s", "Parameters": {"In": 1, "Dir": "F"}}]
+    a = [{"In": 1, "Dir": "F"}]
+    assert F.add_field(b, "Tol", [0.5]) == [{"Scenario": "s", "Parameters": {"In": 1, "Dir": "F", "Tol": 0.5}}]
+    assert F.remove_field(a, "In") == [{"Dir": "F"}]
+    assert list(F.rename_field(b, "In", "Input")[0]["Parameters"]) == ["Input", "Dir"]
+
+
+def test_member_vis(tmp_path):
+    from lunit_mcp import project as P
+    f = tmp_path / "C" / "C.lvclass"
+    f.parent.mkdir()
+    f.write_text('<Library><Item Name="a.vi" Type="VI" URL="../a.vi"/>'
+                 '<Item Name="P.ctl" Type="VI" URL="../P.ctl"/>'
+                 '<Item Name="x.vi" Type="VI" URL="/&lt;vilib&gt;/x.vi"/></Library>')
+    assert P.member_vis(f) == [tmp_path / "C" / "a.vi"]
+
+
 def _rows(*rows):
     # Describe Parameters.vi lines: path TAB type TAB typedef TAB items,
     # each item preceded by 0x1F.
@@ -153,3 +212,10 @@ def test_describe_arrays_and_pipes():
         "Scale: DBL",
         'dotted names are nested clusters: pass {"A": {"b": ...}}']
 
+
+
+def test_save_report():
+    from lunit_mcp import params as F
+    r = F.parse_report("A.vi\tsaved\t1\nB.vi\tunchanged\t0\r\n\n")
+    assert r == [("A.vi", "saved", False), ("B.vi", "unchanged", True)]
+    assert F.report_lines(r) == ["saved: A.vi", "BROKEN, fix by hand (they use the changed field): B.vi"]

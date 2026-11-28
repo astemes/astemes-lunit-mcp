@@ -1,0 +1,204 @@
+<VI _name="Edit Parameters Field.vi" description="Adds\2C removes or renames one top-level field of Parameters.ctl (next to the test class) and saves the typedef. On any error the typedef is reverted and nothing is saved.\0A\0AAdd\3A Argument is kind\3Avalue. carrier\3ATYPE copies the control labelled TYPE from Field Types.ctl (DBL\2C SGL\2C I8..U64\2C bool\2C string\2C path\2C enum)\3B field\3ALABEL copies an existing field\3B typedef\3ACTL-PATH adds a DBL and replaces it with that typedef. Enum Items sets the items of a new enum. The new field goes last\2C below the last field.\0ARemove\3A deletes Field. Rename\3A Argument is the new label.\0A\0AThe caller writes the cases back (Write Parameters.vi) and saves the VIs that use the typedef. See docs/parameter-tools.md.">
+  <Control _name="Test Class Path" conIdx="11" connection="required" outputs="value:100.value" type="path" uid="100" uid_parent="root" value=""/>
+  <Control _name="Operation" conIdx="10" connection="required" outputs="value:101.value" type="uint16{Add,Remove,Rename}" uid="101" uid_parent="root" value="0"/>
+  <Control _name="Field" conIdx="9" connection="required" outputs="value:102.value" type="string" uid="102" uid_parent="root" value=""/>
+  <Control _name="Argument" conIdx="7" connection="recommended" outputs="value:103.value" type="string" uid="103" uid_parent="root" value=""/>
+  <Control _name="Enum Items" conIdx="5" connection="recommended" outputs="value:104.value" type="array{string}" uid="104" uid_parent="root" value="[]"/>
+  <Control _name="error in (no error)" conIdx="8" connection="recommended" outputs="value:105.value" type="cluster{bool.status,int32.code,string.source}" uid="105" uid_parent="root" value="[false,0,]"/>
+  <Node _name="Strip Path" inputs="path:100.value" outputs="stripped path:110.dir,name:" uid="110" uid_parent="root"/>
+  <Constant _name="ctl name" outputs="value:111.value" type="string" uid="111" uid_parent="root" value="Parameters.ctl"/>
+  <Node _name="Build Path" inputs="base path:110.dir,name or relative path:111.value" outputs="appended path:112.p" uid="112" uid_parent="root"/>
+  <Node _name="Open VI Reference" inputs="vi path:112.p,error in (no error):105.value" outputs="vi reference:113.vi,error out:113.err" uid="113" uid_parent="root"/>
+  <Node _name="Property Node" fields="read+Front Panel" type="{LV.VI}" inputs="reference:113.vi,error in (no error):113.err" outputs="Front Panel:114.panel,reference out:,error out:114.err" uid="114" uid_parent="root"/>
+  <Node _name="Property Node" fields="read+Controls[]" type="{LV.Panel}" inputs="reference:114.panel,error in (no error):114.err" outputs="Controls[]:115.ctls,reference out:,error out:115.err" uid="115" uid_parent="root"/>
+  <Node _name="Index Array" inputs="array:115.ctls,index:" outputs="element:116.el" uid="116" uid_parent="root"/>
+  <Constant _name="Cluster" outputs="value:117.value" type="ref{LV.Cluster}" uid="117" uid_parent="root" value=""/>
+  <Node _name="To More Specific Class" inputs="reference:116.el,error in:115.err,target class:117.value" outputs="specific class reference:118.cl,error out:118.err" uid="118" uid_parent="root"/>
+  <Node _name="Property Node" fields="read+Controls[]" type="{LV.Cluster}" inputs="reference:118.cl,error in (no error):118.err" outputs="Controls[]:119.fields,reference out:,error out:119.err" uid="119" uid_parent="root"/>
+  <Structure _name="For Loop" count="" maxin="" maxout="" uid="200" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:119.fields" mode="index" outputs="value:201.f" uid="201" uid_parent="200"/>
+    <ShiftReg uid="202" uid_parent="200">
+      <Left inputs="value:119.err" outputs="value:203.e" uid="203" uid_parent="202"/>
+      <Right inputs="value:204.err" outputs="value:205.err" uid="205" uid_parent="202"/>
+    </ShiftReg>
+    <Node _name="Property Node" fields="read+Label.Text" type="{LV.Control}" inputs="reference:201.f,error in (no error):203.e" outputs="Label.Text:204.t,reference out:,error out:204.err" uid="204" uid_parent="200"/>
+    <Tunnel _id="Out1" inputs="value:204.t" mode="index" outputs="value:206.labels" uid="206" uid_parent="200"/>
+  </Structure>
+  <Node _name="Search 1D Array" inputs="1D array:206.labels,element:102.value,start index (0):" outputs="index of element:120.i" uid="120" uid_parent="root"/>
+  <Node _name="Index Array" inputs="array:119.fields,index:120.i" outputs="element:121.field" uid="121" uid_parent="root"/>
+  <Node _name="Current VI's Path" outputs="path:122.p" uid="122" uid_parent="root"/>
+  <Node _name="Strip Path" inputs="path:122.p" outputs="stripped path:123.dir,name:" uid="123" uid_parent="root"/>
+  <Constant _name="carrier name" outputs="value:124.value" type="string" uid="124" uid_parent="root" value="Field Types.ctl"/>
+  <Node _name="Build Path" inputs="base path:123.dir,name or relative path:124.value" outputs="appended path:125.p" uid="125" uid_parent="root"/>
+  <Node _name="Open VI Reference" inputs="vi path:125.p,error in (no error):205.err" outputs="vi reference:126.vi,error out:126.err" uid="126" uid_parent="root"/>
+  <Node _name="Property Node" fields="read+Front Panel" type="{LV.VI}" inputs="reference:126.vi,error in (no error):126.err" outputs="Front Panel:127.panel,reference out:,error out:127.err" uid="127" uid_parent="root"/>
+  <Node _name="Property Node" fields="read+Controls[]" type="{LV.Panel}" inputs="reference:127.panel,error in (no error):127.err" outputs="Controls[]:128.pc,reference out:,error out:128.err" uid="128" uid_parent="root"/>
+  <Node _name="Index Array" inputs="array:128.pc,index:" outputs="element:145.el" uid="145" uid_parent="root"/>
+  <Node _name="To More Specific Class" inputs="reference:145.el,error in:128.err,target class:117.value" outputs="specific class reference:146.cl,error out:146.err" uid="146" uid_parent="root"/>
+  <Node _name="Property Node" fields="read+Controls[]" type="{LV.Cluster}" inputs="reference:146.cl,error in (no error):146.err" outputs="Controls[]:147.ctls,reference out:,error out:147.err" uid="147" uid_parent="root"/>
+  <Structure _name="For Loop" count="" maxin="" maxout="" uid="210" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:147.ctls" mode="index" outputs="value:211.c" uid="211" uid_parent="210"/>
+    <ShiftReg uid="212" uid_parent="210">
+      <Left inputs="value:147.err" outputs="value:213.e" uid="213" uid_parent="212"/>
+      <Right inputs="value:214.err" outputs="value:215.err" uid="215" uid_parent="212"/>
+    </ShiftReg>
+    <Node _name="Property Node" fields="read+Label.Text" type="{LV.Control}" inputs="reference:211.c,error in (no error):213.e" outputs="Label.Text:214.t,reference out:,error out:214.err" uid="214" uid_parent="210"/>
+    <Tunnel _id="Out1" inputs="value:214.t" mode="index" outputs="value:216.labels" uid="216" uid_parent="210"/>
+  </Structure>
+  <Constant _name="colon" outputs="value:130.value" type="string" uid="130" uid_parent="root" value=":"/>
+  <Node _name="Match Pattern" inputs="string:103.value,regular expression:130.value,offset (0):" outputs="before substring:129.kind,match substring:,after substring:129.arg,offset past match:" uid="129" uid_parent="root"/>
+  <Constant _name="field kind" outputs="value:132.value" type="string" uid="132" uid_parent="root" value="field"/>
+  <Node _name="Equal?" inputs="x:129.kind,y:132.value" outputs="x = y?:131.isField" uid="131" uid_parent="root"/>
+  <Constant _name="typedef kind" outputs="value:134.value" type="string" uid="134" uid_parent="root" value="typedef"/>
+  <Node _name="Equal?" inputs="x:129.kind,y:134.value" outputs="x = y?:133.isTd" uid="133" uid_parent="root"/>
+  <Node _name="Select" inputs="t:206.labels,s:131.isField,f:216.labels" outputs="s? t\3Af:135.labels" uid="135" uid_parent="root"/>
+  <Node _name="Select" inputs="t:119.fields,s:131.isField,f:147.ctls" outputs="s? t\3Af:136.refs" uid="136" uid_parent="root"/>
+  <Constant _name="typedef base" outputs="value:137.value" type="string" uid="137" uid_parent="root" value="DBL"/>
+  <Node _name="Select" inputs="t:137.value,s:133.isTd,f:129.arg" outputs="s? t\3Af:138.lbl" uid="138" uid_parent="root"/>
+  <Node _name="Search 1D Array" inputs="1D array:135.labels,element:138.lbl,start index (0):" outputs="index of element:139.i" uid="139" uid_parent="root"/>
+  <Node _name="Index Array" inputs="array:136.refs,index:139.i" outputs="element:140.src" uid="140" uid_parent="root"/>
+  <Node _name="Array Size" inputs="array:119.fields" outputs="size(s):141.n" uid="141" uid_parent="root"/>
+  <Node _name="Decrement" inputs="x:141.n" outputs="x-1:142.k" uid="142" uid_parent="root"/>
+  <Node _name="Index Array" inputs="array:119.fields,index:142.k" outputs="element:143.last" uid="143" uid_parent="root"/>
+  <Node _name="To Unsigned Word Integer" inputs="number:101.value" outputs="unsigned 16bit integer:144.op" uid="144" uid_parent="root"/>
+  <Structure _name="Case Structure" selectin="144.op" uid="300" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:215.err" uid="301" uid_parent="300"/>
+    <Tunnel _id="In2" inputs="value:140.src" uid="302" uid_parent="300"/>
+    <Tunnel _id="In3" inputs="value:143.last" uid="303" uid_parent="300"/>
+    <Tunnel _id="In4" inputs="value:118.cl" uid="304" uid_parent="300"/>
+    <Tunnel _id="In5" inputs="value:102.value" uid="305" uid_parent="300"/>
+    <Tunnel _id="In6" inputs="value:129.arg" uid="306" uid_parent="300"/>
+    <Tunnel _id="In7" inputs="value:133.isTd" uid="307" uid_parent="300"/>
+    <Tunnel _id="In8" inputs="value:104.value" uid="308" uid_parent="300"/>
+    <Tunnel _id="In9" inputs="value:121.field" uid="309" uid_parent="300"/>
+    <Tunnel _id="In10" inputs="value:103.value" uid="390" uid_parent="300"/>
+    <CaseFrame selector="0" selectout="" uid="310" uid_parent="300">
+      <Tunnel _id="In1" outputs="value:311.err" uid="311" uid_parent="310"/>
+      <Tunnel _id="In2" outputs="value:312.src" uid="312" uid_parent="310"/>
+      <Tunnel _id="In3" outputs="value:313.last" uid="313" uid_parent="310"/>
+      <Tunnel _id="In4" outputs="value:314.cl" uid="314" uid_parent="310"/>
+      <Tunnel _id="In5" outputs="value:315.field" uid="315" uid_parent="310"/>
+      <Tunnel _id="In6" outputs="value:316.arg" uid="316" uid_parent="310"/>
+      <Tunnel _id="In7" outputs="value:317.isTd" uid="317" uid_parent="310"/>
+      <Tunnel _id="In8" outputs="value:318.items" uid="318" uid_parent="310"/>
+      <Tunnel _id="In9" outputs="value:" uid="319" uid_parent="310"/>
+      <Tunnel _id="In10" outputs="value:" uid="320" uid_parent="310"/>
+      <Node _name="Property Node" fields="read+Position\3ALeft,read+Position\3ATop,read+Bounds\3AArea Height" type="{LV.Control}" inputs="reference:313.last,error in (no error):311.err" outputs="Position\3ALeft:321.l,Position\3ATop:321.t,Bounds\3AArea Height:321.h,reference out:,error out:321.err" uid="321" uid_parent="310"/>
+      <Node _name="Add" inputs="x:321.t,y:321.h" outputs="x+y:322.y" uid="322" uid_parent="310"/>
+      <Constant _name="gap" outputs="value:323.value" type="int32" uid="323" uid_parent="310" value="6"/>
+      <Node _name="Add" inputs="x:322.y,y:323.value" outputs="x+y:324.top" uid="324" uid_parent="310"/>
+      <Constant _name="position" outputs="value:325.value" type="cluster{int32.Left,int32.Top}" uid="325" uid_parent="310" value="[0,0]"/>
+      <Node _name="Bundle By Name" fields="Left,Top" inputs="Left:321.l,Top:324.top,input cluster:325.value" outputs="output cluster:326.pos" uid="326" uid_parent="310"/>
+      <Constant _name="duplicate" outputs="value:327.value" type="bool" uid="327" uid_parent="310" value="true"/>
+      <Node _name="Invoke Node" target="Move" type="{LV.Control}" inputs="reference:312.src,error in (no error):321.err,position:326.pos,owner:314.cl,duplicate:327.value" outputs="reference out:,error out:328.err" uid="328" uid_parent="310"/>
+      <Node _name="Property Node" fields="read+Controls[]" type="{LV.Cluster}" inputs="reference:314.cl,error in (no error):328.err" outputs="Controls[]:329.c,reference out:,error out:329.err" uid="329" uid_parent="310"/>
+      <Node _name="Array Size" inputs="array:329.c" outputs="size(s):330.n" uid="330" uid_parent="310"/>
+      <Node _name="Decrement" inputs="x:330.n" outputs="x-1:331.k" uid="331" uid_parent="310"/>
+      <Node _name="Index Array" inputs="array:329.c,index:331.k" outputs="element:332.new" uid="332" uid_parent="310"/>
+      <Structure _name="Case Structure" selectin="317.isTd" uid="340" uid_parent="310">
+        <Tunnel _id="In1" inputs="value:332.new" uid="341" uid_parent="340"/>
+        <Tunnel _id="In2" inputs="value:329.err" uid="342" uid_parent="340"/>
+        <Tunnel _id="In3" inputs="value:316.arg" uid="343" uid_parent="340"/>
+        <Tunnel _id="In4" inputs="value:314.cl" uid="344" uid_parent="340"/>
+        <CaseFrame selector="True" selectout="" uid="345" uid_parent="340">
+          <Tunnel _id="In1" outputs="value:346.new" uid="346" uid_parent="345"/>
+          <Tunnel _id="In2" outputs="value:347.err" uid="347" uid_parent="345"/>
+          <Tunnel _id="In3" outputs="value:348.arg" uid="348" uid_parent="345"/>
+          <Tunnel _id="In4" outputs="value:349.cl" uid="349" uid_parent="345"/>
+          <Node _name="String To Path" inputs="string:348.arg" outputs="path:350.p" uid="350" uid_parent="345"/>
+          <Node _name="Invoke Node" target="Replace" type="{LV.Control}" inputs="reference:346.new,error in (no error):347.err,Path:350.p" outputs="reference out:,error out:351.err,Replace:" uid="351" uid_parent="345"/>
+          <Node _name="Property Node" fields="read+Controls[]" type="{LV.Cluster}" inputs="reference:349.cl,error in (no error):351.err" outputs="Controls[]:352.c,reference out:,error out:352.err" uid="352" uid_parent="345"/>
+          <Node _name="Array Size" inputs="array:352.c" outputs="size(s):353.n" uid="353" uid_parent="345"/>
+          <Node _name="Decrement" inputs="x:353.n" outputs="x-1:354.k" uid="354" uid_parent="345"/>
+          <Node _name="Index Array" inputs="array:352.c,index:354.k" outputs="element:355.new" uid="355" uid_parent="345"/>
+          <Tunnel _id="Out1" inputs="value:355.new" uid="356" uid_parent="345"/>
+          <Tunnel _id="Out2" inputs="value:352.err" uid="357" uid_parent="345"/>
+        </CaseFrame>
+        <CaseFrame selector="False" selectout="" uid="358" uid_parent="340">
+          <Tunnel _id="In1" outputs="value:359.new" uid="359" uid_parent="358"/>
+          <Tunnel _id="In2" outputs="value:360.err" uid="360" uid_parent="358"/>
+          <Tunnel _id="In3" outputs="value:" uid="361" uid_parent="358"/>
+          <Tunnel _id="In4" outputs="value:" uid="362" uid_parent="358"/>
+          <Tunnel _id="Out1" inputs="value:359.new" uid="363" uid_parent="358"/>
+          <Tunnel _id="Out2" inputs="value:360.err" uid="364" uid_parent="358"/>
+        </CaseFrame>
+        <Tunnel _id="Out1" outputs="value:365.new" uid="365" uid_parent="340"/>
+        <Tunnel _id="Out2" outputs="value:366.err" uid="366" uid_parent="340"/>
+      </Structure>
+      <Node _name="Property Node" fields="write+Label.Text" type="{LV.Control}" inputs="reference:365.new,error in (no error):366.err,Label.Text:315.field" outputs="reference out:,error out:367.err" uid="367" uid_parent="310"/>
+      <Node _name="Array Size" inputs="array:318.items" outputs="size(s):369.n" uid="369" uid_parent="310"/>
+      <Node _name="Equal To 0?" inputs="x:369.n" outputs="x = 0?:368.e" uid="368" uid_parent="310"/>
+      <Structure _name="Case Structure" selectin="368.e" uid="370" uid_parent="310">
+        <Tunnel _id="In1" inputs="value:367.err" uid="371" uid_parent="370"/>
+        <Tunnel _id="In2" inputs="value:365.new" uid="372" uid_parent="370"/>
+        <Tunnel _id="In3" inputs="value:318.items" uid="373" uid_parent="370"/>
+        <CaseFrame selector="True" selectout="" uid="374" uid_parent="370">
+          <Tunnel _id="In1" outputs="value:375.err" uid="375" uid_parent="374"/>
+          <Tunnel _id="In2" outputs="value:" uid="376" uid_parent="374"/>
+          <Tunnel _id="In3" outputs="value:" uid="377" uid_parent="374"/>
+          <Tunnel _id="Out1" inputs="value:375.err" uid="378" uid_parent="374"/>
+        </CaseFrame>
+        <CaseFrame selector="False" selectout="" uid="379" uid_parent="370">
+          <Tunnel _id="In1" outputs="value:380.err" uid="380" uid_parent="379"/>
+          <Tunnel _id="In2" outputs="value:381.new" uid="381" uid_parent="379"/>
+          <Tunnel _id="In3" outputs="value:382.items" uid="382" uid_parent="379"/>
+          <Constant _name="Enum" outputs="value:387.value" type="ref{LV.Enum}" uid="387" uid_parent="379" value=""/>
+          <Node _name="To More Specific Class" inputs="reference:381.new,error in:380.err,target class:387.value" outputs="specific class reference:388.en,error out:388.err" uid="388" uid_parent="379"/>
+          <Node _name="Property Node" fields="write+Strings []" type="{LV.Enum}" inputs="reference:388.en,error in (no error):388.err,Strings []:382.items" outputs="reference out:,error out:389.err" uid="389" uid_parent="379"/>
+          <Tunnel _id="Out1" inputs="value:389.err" uid="391" uid_parent="379"/>
+        </CaseFrame>
+        <Tunnel _id="Out1" outputs="value:392.err" uid="392" uid_parent="370"/>
+      </Structure>
+      <Tunnel _id="Out1" inputs="value:392.err" uid="393" uid_parent="310"/>
+    </CaseFrame>
+    <CaseFrame selector="1" selectout="" uid="400" uid_parent="300">
+      <Tunnel _id="In1" outputs="value:401.err" uid="401" uid_parent="400"/>
+      <Tunnel _id="In2" outputs="value:" uid="402" uid_parent="400"/>
+      <Tunnel _id="In3" outputs="value:" uid="403" uid_parent="400"/>
+      <Tunnel _id="In4" outputs="value:" uid="404" uid_parent="400"/>
+      <Tunnel _id="In5" outputs="value:" uid="405" uid_parent="400"/>
+      <Tunnel _id="In6" outputs="value:" uid="406" uid_parent="400"/>
+      <Tunnel _id="In7" outputs="value:" uid="407" uid_parent="400"/>
+      <Tunnel _id="In8" outputs="value:" uid="408" uid_parent="400"/>
+      <Tunnel _id="In9" outputs="value:409.field" uid="409" uid_parent="400"/>
+      <Tunnel _id="In10" outputs="value:" uid="410" uid_parent="400"/>
+      <Node _name="Invoke Node" target="Delete" type="{LV.Control}" inputs="reference:409.field,error in (no error):401.err" outputs="reference out:,error out:411.err" uid="411" uid_parent="400"/>
+      <Tunnel _id="Out1" inputs="value:411.err" uid="412" uid_parent="400"/>
+    </CaseFrame>
+    <CaseFrame selector="Default" selectout="" uid="450" uid_parent="300">
+      <Tunnel _id="In1" outputs="value:451.err" uid="451" uid_parent="450"/>
+      <Tunnel _id="In2" outputs="value:" uid="452" uid_parent="450"/>
+      <Tunnel _id="In3" outputs="value:" uid="453" uid_parent="450"/>
+      <Tunnel _id="In4" outputs="value:" uid="454" uid_parent="450"/>
+      <Tunnel _id="In5" outputs="value:" uid="455" uid_parent="450"/>
+      <Tunnel _id="In6" outputs="value:" uid="456" uid_parent="450"/>
+      <Tunnel _id="In7" outputs="value:" uid="457" uid_parent="450"/>
+      <Tunnel _id="In8" outputs="value:" uid="458" uid_parent="450"/>
+      <Tunnel _id="In9" outputs="value:459.field" uid="459" uid_parent="450"/>
+      <Tunnel _id="In10" outputs="value:460.arg" uid="460" uid_parent="450"/>
+      <Node _name="Property Node" fields="write+Label.Text" type="{LV.Control}" inputs="reference:459.field,error in (no error):451.err,Label.Text:460.arg" outputs="reference out:,error out:461.err" uid="461" uid_parent="450"/>
+      <Tunnel _id="Out1" inputs="value:461.err" uid="462" uid_parent="450"/>
+    </CaseFrame>
+    <Tunnel _id="Out1" outputs="value:500.err" uid="500" uid_parent="300"/>
+  </Structure>
+  <Node _name="Close Reference" inputs="reference:126.vi,error in (no error):500.err" outputs="error out:" uid="501" uid_parent="root"/>
+  <Structure _name="Case Structure" selectin="500.err" uid="510" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:500.err" uid="511" uid_parent="510"/>
+    <Tunnel _id="In2" inputs="value:113.vi" uid="512" uid_parent="510"/>
+    <CaseFrame selector="No Error" selectout="" uid="513" uid_parent="510">
+      <Tunnel _id="In1" outputs="value:514.err" uid="514" uid_parent="513"/>
+      <Tunnel _id="In2" outputs="value:515.vi" uid="515" uid_parent="513"/>
+      <Node _name="Invoke Node" target="Save.Instrument" type="{LV.VI}" inputs="reference:515.vi,error in (no error):514.err,Path to saved file:,Save a Copy:,Without Diagram:" outputs="reference out:,error out:516.err" uid="516" uid_parent="513"/>
+      <Tunnel _id="Out1" inputs="value:516.err" uid="517" uid_parent="513"/>
+    </CaseFrame>
+    <CaseFrame selector="Error" selectout="" uid="518" uid_parent="510">
+      <Tunnel _id="In1" outputs="value:519.err" uid="519" uid_parent="518"/>
+      <Tunnel _id="In2" outputs="value:520.vi" uid="520" uid_parent="518"/>
+      <Node _name="Invoke Node" target="Revert VI" type="{LV.VI}" inputs="reference:520.vi,error in (no error):" outputs="reference out:,error out:" uid="521" uid_parent="518"/>
+      <Tunnel _id="Out1" inputs="value:519.err" uid="522" uid_parent="518"/>
+    </CaseFrame>
+    <Tunnel _id="Out1" outputs="value:530.err" uid="530" uid_parent="510"/>
+  </Structure>
+  <Node _name="Close Reference" inputs="reference:113.vi,error in (no error):530.err" outputs="error out:531.err" uid="531" uid_parent="root"/>
+  <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:531.err" type="cluster{bool.status,int32.code,string.source}" uid="600" uid_parent="root" value="[false,0,]"/>
+</VI>

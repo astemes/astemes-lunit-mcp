@@ -97,9 +97,9 @@ project plus a filter: a class path is the filter. Cases are passed flat.
 | --- | --- | --- |
 | `lunit_list_parameterized_tests` | project, `count_cases` | Built: test classes that override `Parameters.vi` (from the `.lvproj`/`.lvlib` XML), method count, case count or "computed" |
 | `lunit_create_parameterized_test` | project, class name, folder, field list | Paths of the new class, `Parameters.ctl` and `Parameters.vi` |
-| `lunit_add_parameter` | test class, label, type, default value | The new field list |
-| `lunit_remove_parameter` | test class, label | The new field list |
-| `lunit_rename_parameter` | test class, old label, new label | The new field list |
+| `lunit_add_parameter` | test class, label, type, default value | Built: the new field list, saved and broken VIs |
+| `lunit_remove_parameter` | test class, label | Built: the new field list, saved and broken VIs |
+| `lunit_rename_parameter` | test class, old label, new label | Built: the new field list, saved and broken VIs |
 
 `lunit_create_parameterized_test` should reuse the add-on's own
 **Tools » LUnit » New Parameterized Test...** code path
@@ -109,7 +109,8 @@ astemes-lunit-parameterized-test, installed as
 That VI opens a file dialog, so the add-on needs to split out a
 non-interactive core. Spike 01 lists what that core does.
 
-Parameter tools edit the `Parameters.ctl` typedef. Existing case values are
+Parameter tools edit the `Parameters.ctl` typedef (built 2026-11-28, see
+[parameter-tools.md](parameter-tools.md)). Existing case values are
 kept by reading all cases, changing the type, and writing them back mapped by
 field label. A new field gets its default value in every existing case.
 

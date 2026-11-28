@@ -1,0 +1,58 @@
+<VI _name="Update Parameters Typedef.vi" description="Makes the test cases constant in Parameters.vi follow Parameters.ctl as saved\2C then saves Parameters.vi. Calls Update Typedef on the constant's element when it is the typedef (shape A)\2C otherwise on every typedef element of the element cluster (shape B\3A Scenario + Parameters).\0A\0AUsed after Edit Parameters Field.vi\3A a VI already in memory does not always follow a typedef saved through VI Server. Spec: docs/parameter-tools.md.">
+  <Control _name="Test Class Path" conIdx="11" connection="required" outputs="value:100.value" type="path" uid="100" uid_parent="root" value=""/>
+  <Control _name="error in (no error)" conIdx="8" connection="recommended" outputs="value:101.value" type="cluster{bool.status,int32.code,string.source}" uid="101" uid_parent="root" value="[false,0,]"/>
+  <Constant _name="Array Class" outputs="value:102.value" type="ref{LV.ArrayConstant}" uid="102" uid_parent="root" value=""/>
+  <Constant _name="Cluster Class" outputs="value:103.value" type="ref{LV.ClusterConstant}" uid="103" uid_parent="root" value=""/>
+  <Call target="Find Parameters Constant.vi" inputs="Test Class Path:100.value,error in (no error):101.value" outputs="VI Reference:110.vi,Parameters Constant:110.const,Array Constants Found:,error out:110.err" uid="110" uid_parent="root"/>
+  <Node _name="To More Specific Class" inputs="target class:102.value,reference:110.const,error in:110.err" outputs="specific class reference:111.arr,error out:111.err" uid="111" uid_parent="root"/>
+  <Node _name="Property Node" fields="read+Element" type="{LV.ArrayConstant}" inputs="reference:111.arr,error in (no error):111.err" outputs="Element:112.el,reference out:,error out:112.err" uid="112" uid_parent="root"/>
+  <Node _name="Property Node" fields="read+Is Typedef?" type="{LV.Constant}" inputs="reference:112.el,error in (no error):112.err" outputs="Is Typedef?:113.td,reference out:,error out:113.err" uid="113" uid_parent="root"/>
+  <Structure _name="Case Structure" selectin="113.td" uid="200" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:112.el" uid="201" uid_parent="200"/>
+    <Tunnel _id="In2" inputs="value:113.err" uid="202" uid_parent="200"/>
+    <Tunnel _id="In3" inputs="value:103.value" uid="203" uid_parent="200"/>
+    <CaseFrame selector="True" selectout="" uid="210" uid_parent="200">
+      <Tunnel _id="In1" outputs="value:211.el" uid="211" uid_parent="210"/>
+      <Tunnel _id="In2" outputs="value:212.err" uid="212" uid_parent="210"/>
+      <Tunnel _id="In3" outputs="value:" uid="213" uid_parent="210"/>
+      <Node _name="Invoke Node" target="Update Typedef" type="{LV.Constant}" inputs="reference:211.el,error in (no error):212.err" outputs="reference out:,error out:214.err,Update Typedef:" uid="214" uid_parent="210"/>
+      <Tunnel _id="Out1" inputs="value:214.err" uid="215" uid_parent="210"/>
+    </CaseFrame>
+    <CaseFrame selector="False" selectout="" uid="220" uid_parent="200">
+      <Tunnel _id="In1" outputs="value:221.el" uid="221" uid_parent="220"/>
+      <Tunnel _id="In2" outputs="value:222.err" uid="222" uid_parent="220"/>
+      <Tunnel _id="In3" outputs="value:223.cc" uid="223" uid_parent="220"/>
+      <Node _name="To More Specific Class" inputs="target class:223.cc,reference:221.el,error in:222.err" outputs="specific class reference:224.cl,error out:224.err" uid="224" uid_parent="220"/>
+      <Node _name="Property Node" fields="read+Elements[]" type="{LV.ClusterConstant}" inputs="reference:224.cl,error in (no error):224.err" outputs="Elements[]:225.els,reference out:,error out:225.err" uid="225" uid_parent="220"/>
+      <Structure _name="For Loop" count="" maxin="" maxout="" uid="230" uid_parent="220">
+        <Tunnel _id="In1" inputs="value:225.els" mode="index" outputs="value:231.e" uid="231" uid_parent="230"/>
+        <ShiftReg uid="232" uid_parent="230">
+          <Left inputs="value:225.err" outputs="value:233.err" uid="233" uid_parent="232"/>
+          <Right inputs="value:244.err" outputs="value:234.err" uid="234" uid_parent="232"/>
+        </ShiftReg>
+        <Node _name="Property Node" fields="read+Is Typedef?" type="{LV.Constant}" inputs="reference:231.e,error in (no error):233.err" outputs="Is Typedef?:235.td,reference out:,error out:235.err" uid="235" uid_parent="230"/>
+        <Structure _name="Case Structure" selectin="235.td" uid="236" uid_parent="230">
+          <Tunnel _id="In1" inputs="value:231.e" uid="237" uid_parent="236"/>
+          <Tunnel _id="In2" inputs="value:235.err" uid="238" uid_parent="236"/>
+          <CaseFrame selector="True" selectout="" uid="239" uid_parent="236">
+            <Tunnel _id="In1" outputs="value:240.e" uid="240" uid_parent="239"/>
+            <Tunnel _id="In2" outputs="value:241.err" uid="241" uid_parent="239"/>
+            <Node _name="Invoke Node" target="Update Typedef" type="{LV.Constant}" inputs="reference:240.e,error in (no error):241.err" outputs="reference out:,error out:242.err,Update Typedef:" uid="242" uid_parent="239"/>
+            <Tunnel _id="Out1" inputs="value:242.err" uid="243" uid_parent="239"/>
+          </CaseFrame>
+          <CaseFrame selector="False" selectout="" uid="245" uid_parent="236">
+            <Tunnel _id="In1" outputs="value:" uid="246" uid_parent="245"/>
+            <Tunnel _id="In2" outputs="value:247.err" uid="247" uid_parent="245"/>
+            <Tunnel _id="Out1" inputs="value:247.err" uid="248" uid_parent="245"/>
+          </CaseFrame>
+          <Tunnel _id="Out1" outputs="value:244.err" uid="244" uid_parent="236"/>
+        </Structure>
+      </Structure>
+      <Tunnel _id="Out1" inputs="value:234.err" uid="226" uid_parent="220"/>
+    </CaseFrame>
+    <Tunnel _id="Out1" outputs="value:250.err" uid="250" uid_parent="200"/>
+  </Structure>
+  <Node _name="Invoke Node" target="Save.Instrument" type="{LV.VI}" inputs="reference:110.vi,error in (no error):250.err,Path to saved file:,Save a Copy:,Without Diagram:" outputs="reference out:,error out:260.err" uid="260" uid_parent="root"/>
+  <Node _name="Close Reference" inputs="reference:110.vi,error in (no error):260.err" outputs="error out:261.err" uid="261" uid_parent="root"/>
+  <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:261.err" type="cluster{bool.status,int32.code,string.source}" uid="600" uid_parent="root" value="[false,0,]"/>
+</VI>

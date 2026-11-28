@@ -79,3 +79,14 @@ def parameterized(lvclass: Path) -> TestClass | None:
 
 def parameterized_tests(container: Path) -> list[TestClass]:
     return [tc for tc in (parameterized(p) for p in classes(container)) if tc]
+
+
+def member_vis(lvclass: Path) -> list[Path]:
+    """Member VIs of a class (from the .lvclass XML), as absolute paths."""
+    try:
+        root = ET.parse(lvclass).getroot()
+    except (ET.ParseError, OSError):
+        return []
+    return [_resolve(lvclass, it.get("URL", "")) for it in root.iter("Item")
+            if it.get("Type") == "VI" and it.get("URL", "").lower().endswith(".vi")
+            and not it.get("URL", "").startswith("/<")]

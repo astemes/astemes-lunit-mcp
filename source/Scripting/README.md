@@ -13,6 +13,10 @@ See [docs/spike-01-parameters-roundtrip.md](../../docs/spike-01-parameters-round
 | `Write Parameters.vi` | Validate JSON against the constant's type, write and save |
 | `Variant to Exact JSON.vi` | Like JSONtext `Variant to JSON Text`, but DBLs keep full precision |
 | `JSON Number Items.vi` | Offsets and texts of the decimal numbers in a JSON text |
+| `Edit Parameters Field.vi` | Add, remove or rename a top-level field of `Parameters.ctl` and save it (docs/parameter-tools.md) |
+| `Field Types.ctl` | Typedef with one element per basic type; the source an added field is copied from |
+| `Update Parameters Typedef.vi` | `Update Typedef` on the cases constant in `Parameters.vi`, then save it |
+| `Save Changed VIs.vi` | After a field edit: update the constant, save the class and the changed members, report broken ones |
 | `Run Tests.vi` | Run LUnit tests on a project, library or class; writes a JUnit report |
 | `LUnit MCP Server.vi` | TCP command server for the Python MCP server (docs/server.md); run it from the project |
 | `Start LUnit MCP Server.vi` | LabVIEWCLI RunVI entry: open a project and run the server VI in it |

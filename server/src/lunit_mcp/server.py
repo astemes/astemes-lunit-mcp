@@ -24,6 +24,7 @@ except ImportError:  # mcp 1.x
 
 from . import cases as C
 from . import launcher
+from . import params as F
 from . import project as P
 from .labview import DEFAULT_PORT, LabVIEW, LabVIEWError, NotRunning
 from .report import parse
@@ -159,6 +160,90 @@ def lunit_describe_parameters(test_class: str) -> str:
     """Fields of a parameterized test's cases: name, type, enum items. Use it
     before adding cases to a test you have not seen. test_class: .lvclass path."""
     return C.describe(_call("describe", _path(test_class)))
+
+
+def _fields(test_class: str) -> F.Fields:
+    return F.Fields(_call("describe", _path(test_class)))
+
+
+def _reload() -> None:
+    """Stop the server VI, which closes its project, and start it again, so
+    the test class is loaded fresh from disk."""
+    with _lock:
+        _lv.close()
+        launcher.stop(_lv.port)
+        launcher.start(_project, _lv.port)
+
+
+def _change_field(test_class: str, op: str, label: str, arg: str, items: list[str],
+                  new_cases) -> str:
+    """Change Parameters.ctl, write the remapped cases, save what changed.
+    new_cases(cases read after the typedef change) -> cases to write.
+
+    LabVIEW keeps the old type in some in-memory callers after a typedef
+    change through VI Server, and running them then can crash LabVIEW. So
+    after the change is saved the project is reloaded before the cases are
+    written (docs/parameter-tools.md)."""
+    if not _project:
+        raise RuntimeError("Changing Parameters.ctl reloads the project, so the server must "
+                           "be started by this MCP server: call lunit_start_server(project) "
+                           "or set LUNIT_MCP_PROJECT. Nothing was changed.")
+    cls = _path(test_class)
+    members = [str(p) for p in P.member_vis(Path(cls))]
+    _call("edit_field", cls, str(F.OPS[op]), label, arg, *items)
+    _call("save_changed", cls, *members)
+    _reload()
+    try:
+        out = _write(cls, new_cases(_read(cls)))
+    except RuntimeError as e:
+        raise RuntimeError(f"Parameters.ctl was changed and saved, but the cases were not "
+                           f"written: {e}. Fix the cases with lunit_set_test_cases.") from None
+    report = F.parse_report(_call("save_changed", cls, *members))
+    lines = [f"{len(out)} cases kept", C.describe(_call("describe", cls))]
+    lines += F.report_lines(report)
+    return "\n".join(lines)
+
+
+@_tool()
+def lunit_add_parameter(test_class: str, label: str, type: str,
+                        default: Any = None, items: list[str] | None = None) -> str:
+    """Add a field to the test's Parameters.ctl, last. Every existing case
+    gets `default` (or the type's zero / first enum item / typedef default).
+    type: DBL, SGL, I8..I64, U8..U64, bool, string, path; "enum" with items;
+    a .ctl typedef path; or "like:<field>" to copy an existing field's type.
+    Returns the new field list."""
+    f = _fields(test_class)
+    F.check_add(f, label)
+    arg, its = F.argument(type, items, f)
+    value = F.zero(type, items) if default is None else F.check_default(type, items, default)
+
+    def remap(after):
+        if value is None:  # typedef / like: keep the default LabVIEW gave the new field
+            return after
+        return F.add_field(after, label, [value] * len(after))
+    return _change_field(test_class, "add", label, arg, its, remap)
+
+
+@_tool()
+def lunit_remove_parameter(test_class: str, label: str) -> str:
+    """Remove a top-level field from Parameters.ctl and from every case. Test
+    methods that read the field break and are listed. Returns the new fields."""
+    f = _fields(test_class)
+    F.check_remove(f, label)
+    before = _read(test_class)
+    return _change_field(test_class, "remove", label, "", [],
+                         lambda after: F.remove_field(before, label))
+
+
+@_tool()
+def lunit_rename_parameter(test_class: str, old_label: str, new_label: str) -> str:
+    """Rename a top-level field of Parameters.ctl; case values are kept.
+    Methods that unbundle the old name may break and are listed."""
+    f = _fields(test_class)
+    F.check_rename(f, old_label, new_label)
+    before = _read(test_class)
+    return _change_field(test_class, "rename", old_label, new_label, [],
+                         lambda after: F.rename_field(before, old_label, new_label))
 
 
 @_tool()

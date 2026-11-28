@@ -91,10 +91,12 @@
           <Structure _name="Case Structure" selectin="415.cmd" uid="500" uid_parent="400">
             <Tunnel _id="In1" inputs="value:415.a1" uid="501" uid_parent="500"/>
             <Tunnel _id="In2" inputs="value:415.a2" uid="502" uid_parent="500"/>
+            <Tunnel _id="In3" inputs="value:413.fields" uid="503" uid_parent="500"/>
             <CaseFrame selector="&quot;ping&quot;" selectout="" uid="510" uid_parent="500">
               <Tunnel _id="In1" outputs="value:" uid="511" uid_parent="510"/>
               <Tunnel _id="In2" outputs="value:" uid="512" uid_parent="510"/>
-              <Constant _name="Version" outputs="value:513.value" type="string" uid="513" uid_parent="510" value="LUnit MCP 0.3"/>
+              <Tunnel _id="In3" outputs="value:" uid="9600" uid_parent="510"/>
+              <Constant _name="Version" outputs="value:513.value" type="string" uid="513" uid_parent="510" value="LUnit MCP 0.4"/>
               <Constant _name="No Error" outputs="value:514.value" type="cluster{bool.status,int32.code,string.source}" uid="514" uid_parent="510" value="[false,0,]"/>
               <Constant _name="No Quit" outputs="value:515.value" type="bool" uid="515" uid_parent="510" value="false"/>
               <Tunnel _id="Out1" inputs="value:513.value" uid="516" uid_parent="510"/>
@@ -104,6 +106,7 @@
             <CaseFrame selector="&quot;read_cases&quot;" selectout="" uid="520" uid_parent="500">
               <Tunnel _id="In1" outputs="value:521.a1" uid="521" uid_parent="520"/>
               <Tunnel _id="In2" outputs="value:" uid="522" uid_parent="520"/>
+              <Tunnel _id="In3" outputs="value:" uid="9601" uid_parent="520"/>
               <Node _name="String To Path" inputs="string:521.a1" outputs="path:523.p" uid="523" uid_parent="520"/>
               <Call target="Read Parameters.vi" inputs="Test Class Path:523.p,error in (no error):" outputs="Cases JSON:524.json,error out:524.err" uid="524" uid_parent="520"/>
               <Constant _name="No Quit" outputs="value:525.value" type="bool" uid="525" uid_parent="520" value="false"/>
@@ -114,6 +117,7 @@
             <CaseFrame selector="&quot;write_cases&quot;" selectout="" uid="530" uid_parent="500">
               <Tunnel _id="In1" outputs="value:531.a1" uid="531" uid_parent="530"/>
               <Tunnel _id="In2" outputs="value:532.a2" uid="532" uid_parent="530"/>
+              <Tunnel _id="In3" outputs="value:" uid="9602" uid_parent="530"/>
               <Node _name="String To Path" inputs="string:531.a1" outputs="path:533.p" uid="533" uid_parent="530"/>
               <Call target="Write Parameters.vi" inputs="Test Class Path:533.p,Cases JSON:532.a2,error in (no error):" outputs="Written JSON:534.json,error out:534.err" uid="534" uid_parent="530"/>
               <Constant _name="No Quit" outputs="value:535.value" type="bool" uid="535" uid_parent="530" value="false"/>
@@ -124,6 +128,7 @@
             <CaseFrame selector="&quot;run_tests&quot;" selectout="" uid="540" uid_parent="500">
               <Tunnel _id="In1" outputs="value:541.a1" uid="541" uid_parent="540"/>
               <Tunnel _id="In2" outputs="value:542.a2" uid="542" uid_parent="540"/>
+              <Tunnel _id="In3" outputs="value:" uid="9603" uid_parent="540"/>
               <Node _name="String To Path" inputs="string:541.a1" outputs="path:543.p" uid="543" uid_parent="540"/>
               <Node _name="String To Path" inputs="string:542.a2" outputs="path:544.r" uid="544" uid_parent="540"/>
               <Node _name="Current VI's Path" outputs="path:5400.self" uid="5400" uid_parent="540"/>
@@ -158,6 +163,7 @@
             <CaseFrame selector="&quot;describe&quot;" selectout="" uid="590" uid_parent="500">
               <Tunnel _id="In1" outputs="value:591.a1" uid="591" uid_parent="590"/>
               <Tunnel _id="In2" outputs="value:" uid="592" uid_parent="590"/>
+              <Tunnel _id="In3" outputs="value:" uid="9604" uid_parent="590"/>
               <Node _name="String To Path" inputs="string:591.a1" outputs="path:593.p" uid="593" uid_parent="590"/>
               <Call target="Describe Parameters.vi" inputs="Test Class Path:593.p,error in (no error):" outputs="Fields:594.f,error out:594.err" uid="594" uid_parent="590"/>
               <Constant _name="No Quit" outputs="value:595.value" type="bool" uid="595" uid_parent="590" value="false"/>
@@ -168,6 +174,7 @@
             <CaseFrame selector="&quot;names&quot;" selectout="" uid="900" uid_parent="500">
               <Tunnel _id="In1" outputs="value:901.a1" uid="901" uid_parent="900"/>
               <Tunnel _id="In2" outputs="value:" uid="902" uid_parent="900"/>
+              <Tunnel _id="In3" outputs="value:" uid="9605" uid_parent="900"/>
               <Node _name="String To Path" inputs="string:901.a1" outputs="path:903.p" uid="903" uid_parent="900"/>
               <Call target="Scenario Names.vi" inputs="Test Class Path:903.p,error in (no error):" outputs="Names:,Names Text:904.t,error out:904.err" uid="904" uid_parent="900"/>
               <Constant _name="No Quit" outputs="value:905.value" type="bool" uid="905" uid_parent="900" value="false"/>
@@ -175,9 +182,42 @@
               <Tunnel _id="Out2" inputs="value:904.err" uid="907" uid_parent="900"/>
               <Tunnel _id="Out3" inputs="value:905.value" uid="908" uid_parent="900"/>
             </CaseFrame>
+            <CaseFrame selector="&quot;edit_field&quot;" selectout="" uid="920" uid_parent="500">
+              <Tunnel _id="In1" outputs="value:921.a1" uid="921" uid_parent="920"/>
+              <Tunnel _id="In2" outputs="value:922.a2" uid="922" uid_parent="920"/>
+              <Tunnel _id="In3" outputs="value:923.f" uid="923" uid_parent="920"/>
+              <Node _name="String To Path" inputs="string:921.a1" outputs="path:924.p" uid="924" uid_parent="920"/>
+              <Node _name="Decimal String To Number" inputs="string:922.a2,offset:,default (0L):" outputs="offset past number:,number:925.op" uid="925" uid_parent="920"/>
+              <Node _name="To Unsigned Word Integer" inputs="number:925.op" outputs="unsigned 16bit integer:926.op" uid="926" uid_parent="920"/>
+              <Constant _name="three" outputs="value:927.value" type="int32" uid="927" uid_parent="920" value="3"/>
+              <Constant _name="four" outputs="value:928.value" type="int32" uid="928" uid_parent="920" value="4"/>
+              <Constant _name="five" outputs="value:929.value" type="int32" uid="929" uid_parent="920" value="5"/>
+              <Node _name="Index Array" inputs="array:923.f,index:927.value,index:928.value" outputs="element:930.field,element:930.arg" uid="930" uid_parent="920"/>
+              <Node _name="Array Subset" inputs="array:923.f,index:929.value,length:" outputs="subarray:931.items" uid="931" uid_parent="920"/>
+              <Call target="Edit Parameters Field.vi" inputs="Test Class Path:924.p,Operation:926.op,Field:930.field,Argument:930.arg,Enum Items:931.items,error in (no error):" outputs="error out:932.err" uid="932" uid_parent="920"/>
+              <Constant _name="ok" outputs="value:933.value" type="string" uid="933" uid_parent="920" value="ok"/>
+              <Constant _name="No Quit" outputs="value:934.value" type="bool" uid="934" uid_parent="920" value="false"/>
+              <Tunnel _id="Out1" inputs="value:933.value" uid="935" uid_parent="920"/>
+              <Tunnel _id="Out2" inputs="value:932.err" uid="936" uid_parent="920"/>
+              <Tunnel _id="Out3" inputs="value:934.value" uid="937" uid_parent="920"/>
+            </CaseFrame>
+            <CaseFrame selector="&quot;save_changed&quot;" selectout="" uid="940" uid_parent="500">
+              <Tunnel _id="In1" outputs="value:941.a1" uid="941" uid_parent="940"/>
+              <Tunnel _id="In2" outputs="value:" uid="942" uid_parent="940"/>
+              <Tunnel _id="In3" outputs="value:943.f" uid="943" uid_parent="940"/>
+              <Constant _name="two" outputs="value:944.value" type="int32" uid="944" uid_parent="940" value="2"/>
+              <Node _name="String To Path" inputs="string:941.a1" outputs="path:947.cp" uid="947" uid_parent="940"/>
+              <Node _name="Array Subset" inputs="array:943.f,index:944.value,length:" outputs="subarray:945.paths" uid="945" uid_parent="940"/>
+              <Call target="Save Changed VIs.vi" inputs="Class Path:947.cp,VI Paths:945.paths,error in (no error):" outputs="Report:948.t,error out:946.err" uid="946" uid_parent="940"/>
+              <Constant _name="No Quit" outputs="value:949.value" type="bool" uid="949" uid_parent="940" value="false"/>
+              <Tunnel _id="Out1" inputs="value:948.t" uid="950" uid_parent="940"/>
+              <Tunnel _id="Out2" inputs="value:946.err" uid="951" uid_parent="940"/>
+              <Tunnel _id="Out3" inputs="value:949.value" uid="952" uid_parent="940"/>
+            </CaseFrame>
             <CaseFrame selector="&quot;shutdown&quot;" selectout="" uid="560" uid_parent="500">
               <Tunnel _id="In1" outputs="value:" uid="561" uid_parent="560"/>
               <Tunnel _id="In2" outputs="value:" uid="562" uid_parent="560"/>
+              <Tunnel _id="In3" outputs="value:" uid="9606" uid_parent="560"/>
               <Constant _name="Bye" outputs="value:563.value" type="string" uid="563" uid_parent="560" value="bye"/>
               <Constant _name="No Error" outputs="value:564.value" type="cluster{bool.status,int32.code,string.source}" uid="564" uid_parent="560" value="[false,0,]"/>
               <Constant _name="Quit" outputs="value:565.value" type="bool" uid="565" uid_parent="560" value="true"/>
@@ -188,6 +228,7 @@
             <CaseFrame selector="Default" selectout="" uid="570" uid_parent="500">
               <Tunnel _id="In1" outputs="value:" uid="571" uid_parent="570"/>
               <Tunnel _id="In2" outputs="value:" uid="572" uid_parent="570"/>
+              <Tunnel _id="In3" outputs="value:" uid="9607" uid_parent="570"/>
               <Constant _name="Empty" outputs="value:573.value" type="string" uid="573" uid_parent="570" value=""/>
               <Constant _name="Unknown Command" outputs="value:574.value" type="cluster{bool.status,int32.code,string.source}" uid="574" uid_parent="570" value="[true,5310,Unknown command]"/>
               <Constant _name="No Quit" outputs="value:575.value" type="bool" uid="575" uid_parent="570" value="false"/>

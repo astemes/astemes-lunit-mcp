@@ -11,6 +11,71 @@ Tools take and return cases in the native shape. Reads also return `index`
 and the scenario `name` LUnit will show. In shape A, `Build Parameters.vi`
 generates the name and the agent cannot set it.
 
+## Typical parameterized tests
+
+Patterns to expect in test projects that use the add-on, where
+parameterized test classes sit next to plain test classes that use mock
+objects.
+
+- **Shape A is the common case.** Tests made with the add-on use the template layout: the constant
+  is `array of Parameters.ctl`, and `Build Parameters.vi` makes the names.
+  Shape B is only in the shipped example. Shape A is the main target and
+  fixture B is the main fixture.
+- **Names come from one field and are not unique.** `Build Parameters.vi`
+  formats one enum field into the name (for example `"Net %s"`). Several
+  cases share that enum value and differ in the other fields, so the names
+  repeat. Cases must be addressed by index only, and a name can only be known
+  by running the code that makes it.
+- **The fields are richer than the fixtures.** U16 enums with many
+  items whose text contains ` | `, `+`, `-`, `(` and spaces; arrays of
+  clusters (channel lists); nested clusters; I32, U32, DBL; a typedef enum
+  inside a cluster. From one to dozens of cases per test.
+- **Several test methods share the cases.** Many methods in one class
+  can run every case, so one bad case fails in many methods.
+- **More than one constant on the diagram.** Besides the array constant,
+  `Parameters.vi` often holds loose constants of one field's type (an enum,
+  a DBL) that are not wired. The array constant's label is not always
+  `Parameters` (for example `Parameters 2`).
+- **Cases computed by code.** A test may have no array constant: it
+  loops over all items of an enum and picks the expected value in a Case
+  structure. Our tools cannot edit that, and must say so plainly.
+- **Expected values come from a specification** (channel maps,
+  scale factors), which fits the rule that expected values never come from
+  running the code under test.
+
+### Changes to the plan from these patterns
+
+1. **Fix `Describe Parameters.vi`'s item separator** (bug). It joins enum
+   items with `|`, which item text can contain. Use a control character
+   (0x1F) and split on it in Python.
+2. **Describe arrays.** Recurse into array elements (`Channels[]: cluster
+   {Port: I32, Channel: I32}`). Today an array is a leaf with no element
+   type. Keep big enums on one line; they are the values the agent picks
+   from, so do not truncate them.
+3. **Show the names LUnit will show.** `lunit_get_test_cases` and every
+   write result list `#index "name"`. Get the names by running `Parameters.vi`
+   itself (dynamically, in the project's application instance): its
+   `Parameters` output is `array of {Name, Parameters}`. Mark repeated names.
+   After a write, run it again so the agent sees the new names.
+4. **Find the constant by its wire.** Take the array constant wired into
+   the `Parameters` input of the `Build Parameters.vi` call; fall back to
+   "the only array constant". Never go by label.
+5. **Refuse computed cases clearly.** No array constant: error 5300 with
+   "the cases in Parameters.vi are computed by code, not stored in a
+   constant; edit Parameters.vi by hand". Reads may still list the names by
+   running `Parameters.vi`.
+6. **Group run results by case.** `lunit_run_tests` lists each failed case
+   once, with the methods it failed in (`#3 "Net X": failed in Test A, Test
+   B (2 of 3)`), then the assertion messages. Cheaper and easier to act on
+   than one line per method per case.
+7. **Fixture C** (synthetic, written from our own specification): shape A,
+   one enum with item text containing ` | `, `+` and `()`, an array of
+   clusters field, a nested cluster, and two test methods. Name format from
+   the enum, with deliberate repeats.
+8. **`lunit_list_parameterized_tests`** (phase B) also reports per class:
+   method count, case count, and whether the cases are editable (constant)
+   or computed.
+
 ## Phase A: work with an existing parameterized test
 
 Built directly on the spike 01 VIs. All built (2026-11-28), see

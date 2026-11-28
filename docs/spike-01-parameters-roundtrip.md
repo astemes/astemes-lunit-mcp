@@ -247,9 +247,13 @@ not save; `Write Parameters.vi` calls it just before Save.Instrument.
 ## Exit criteria
 
 - [x] Read returns all fixture A cases as JSON.
-- [ ] On fixture B, enums are read and written by item name. Enums by name
-      work on fixture A (`Direction`); fixture B is not built yet. It also
-      covers shape A, U16 and a typedef enum.
+- [x] Enums are read and written by item name, in shape A, with a U16 and a
+      typedef enum. Measured 2026-11-28 on a shape A test made by
+      `lunit_create_parameterized_test` in a scratch project, standing in for
+      fixture B, which is not built yet. The test had a DBL, an enum, a
+      typedef enum (`Signal.ctl`) and a U16. Cases were added, a field was
+      renamed, added and removed, U16 65535 was accepted and 65536 refused.
+      Enums by name also work on fixture A (`Direction`).
 - [x] Write of an appended and a modified case passes, and the VI runs.
 - [x] LUnit runs the fixture test with the new number of scenarios: 6
       scenarios, all passed. Negative control: a deliberately wrong case

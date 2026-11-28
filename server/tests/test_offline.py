@@ -64,14 +64,40 @@ def test_report_skips_parameterized_summary():
     assert [f.index for f in r.failures] == [1, 2]
 
 
+def _rows(*rows):
+    # Describe Parameters.vi lines: path TAB type TAB typedef TAB items,
+    # each item preceded by 0x1F.
+    return "".join("\t".join([r[0], r[1], r[2] if len(r) > 2 else "",
+                              "".join("\x1f" + i for i in r[3:])]) + "\n" for r in rows)
+
+
 def test_describe_shape_b():
-    t = ("Scenario\tString\t\t\nParameters.In\tDouble Float\t\t\n"
-         "Parameters.Direction\tEnum U16\tDirection.ctl\t|F to C|C to F\n")
-    assert C.describe(t) == (
-        "shape B: Scenario + Parameters (cases are flat: Scenario and the fields below)\n"
-        "Scenario: string\nIn: DBL\nDirection: enum {F to C, C to F} (typedef Direction.ctl)")
+    t = _rows(("Scenario", "String"), ("Parameters.In", "Double Float"),
+              ("Parameters.Direction", "Enum U16", "Direction.ctl", "F to C", "C to F"))
+    assert C.describe(t).splitlines() == [
+        "shape B: Scenario + Parameters (cases are flat: Scenario and the fields below)",
+        "Scenario: string", "In: DBL",
+        'Direction: enum ["F to C", "C to F"] (typedef Direction.ctl)']
 
 
 def test_describe_shape_a_u16():
-    t = "Raw\tU16\t\t\nExpected Error Code\tI32\t\t\n"
+    t = _rows(("Raw", "U16"), ("Expected Error Code", "I32"))
     assert C.describe(t).splitlines()[1:] == ["Raw: U16", "Expected Error Code: I32"]
+
+
+def test_describe_arrays_and_pipes():
+    # Paths as measured from Describe Parameters.vi on a probe (2026-11-28).
+    t = _rows(("Net", "Enum U16", "", "A+ | B-", "C (D) | E", "None"),
+              ("Channels", "Array"), ("Channels[].Ch.Port", "I32"),
+              ("Channels[].Ch.Channel", "I32"),
+              ("Matrix.Hi", "U32"), ("Matrix.Lo", "U32"),
+              ("Relays", "Array"), ("Relays[].Numeric", "I32"),
+              ("Scale", "Double Float"))
+    assert C.describe(t).splitlines()[1:] == [
+        'Net: enum ["A+ | B-", "C (D) | E", "None"]',
+        "Channels: array of {Port: I32, Channel: I32}",
+        "Matrix.Hi: U32", "Matrix.Lo: U32",
+        "Relays: array of I32",
+        "Scale: DBL",
+        'dotted names are nested clusters: pass {"A": {"b": ...}}']
+

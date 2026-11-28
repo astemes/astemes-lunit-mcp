@@ -45,10 +45,10 @@ objects.
 
 ### Changes to the plan from these patterns
 
-1. **Fix `Describe Parameters.vi`'s item separator** (bug). It joins enum
+1. **Done 2026-11-28.** **Fix `Describe Parameters.vi`'s item separator** (bug). It joins enum
    items with `|`, which item text can contain. Use a control character
    (0x1F) and split on it in Python.
-2. **Describe arrays.** Recurse into array elements (`Channels[]: cluster
+2. **Done 2026-11-28.** **Describe arrays.** Recurse into array elements (`Channels[]: cluster
    {Port: I32, Channel: I32}`). Today an array is a leaf with no element
    type. Keep big enums on one line; they are the values the agent picks
    from, so do not truncate them.

@@ -108,30 +108,81 @@ def label(i: int, case: dict[str, Any]) -> str:
 
 _SHORT = {"Double Float": "DBL", "Single Float": "SGL", "Extended Float": "EXT",
           "String": "string", "Boolean": "bool", "Path": "path", "Timestamp": "timestamp"}
+_ITEM_SEP = "\x1f"  # Describe Parameters.vi puts it before every enum item
+
+
+class _Node:
+    def __init__(self) -> None:
+        self.type = ""
+        self.typedef = ""
+        self.items: list[str] = []
+        self.kids: dict[str, _Node] = {}
+        self.elem: _Node | None = None
+
+
+def _insert(root: _Node, path: str, typ: str, td: str, items: list[str]) -> None:
+    # "Channels[].Ch.Port": "[]" marks an array element; the label right
+    # after it is the element's own label, which a case never uses.
+    node = root
+    parts = path.split(".")
+    i = 0
+    while i < len(parts):
+        part = parts[i]
+        arr = part.endswith("[]")
+        name = part[:-2] if arr else part
+        node = node.kids.setdefault(name, _Node())
+        if arr:
+            node.type = node.type or "Array"
+            node.elem = node.elem or _Node()
+            node = node.elem
+            i += 1  # skip the element label
+            if i >= len(parts):
+                break
+        i += 1
+    node.type, node.typedef, node.items = typ, td, items
+
+
+def _type_text(n: _Node) -> str:
+    if n.elem is not None or n.type == "Array":
+        return "array of " + (_type_text(n.elem) if n.elem else "?")
+    if n.kids:
+        return "{" + ", ".join(f"{k}: {_type_text(c)}" for k, c in n.kids.items()) + "}"
+    t = _SHORT.get(n.type, n.type)
+    if n.type.startswith("Enum"):
+        t = "enum " + json.dumps(n.items, ensure_ascii=False)
+    if n.typedef:
+        t += f" (typedef {n.typedef})"
+    return t
+
+
+def _lines(prefix: str, n: _Node, out: list[str]) -> None:
+    # Clusters outside arrays are flattened with dots; arrays and their
+    # elements are shown inline.
+    for k, c in n.kids.items():
+        name = f"{prefix}{k}"
+        if c.kids and c.elem is None and c.type != "Array":
+            _lines(name + ".", c, out)
+        else:
+            out.append(f"{name}: {_type_text(c)}")
 
 
 def describe(fields_text: str) -> str:
     """Format Describe Parameters.vi output (path TAB type TAB typedef TAB
-    |items, one per line) for an agent: one line per field, flat names."""
-    rows = []
+    items, one line per field, items each preceded by 0x1F) for an agent."""
+    root = _Node()
     for line in fields_text.replace("\r", "").split("\n"):
         if not line.strip():
             continue
         path, typ, td, items = (line.split("\t") + ["", "", ""])[:4]
-        rows.append((path, typ, td, [i for i in items.split("|") if i]))
-    shape_b = any(p == SCENARIO for p, *_ in rows) and \
-        any(p.startswith(PARAMS + ".") for p, *_ in rows)
+        _insert(root, path, typ, td, [x for x in items.split(_ITEM_SEP) if x])
+    shape_b = SCENARIO in root.kids and PARAMS in root.kids and bool(root.kids[PARAMS].kids)
     out = ["shape B: Scenario + Parameters (cases are flat: Scenario and the fields below)"
-           if shape_b else "shape A: Parameters only (no Scenario; LUnit names scenarios)"]
-    for path, typ, td, items in rows:
-        name = path[len(PARAMS) + 1:] if shape_b and path.startswith(PARAMS + ".") else path
-        t = _SHORT.get(typ, typ)
-        if typ.startswith("Enum"):
-            t = "enum {" + ", ".join(items) + "}"
-        if td:
-            t += f" (typedef {td})"
-        out.append(f"{name}: {t}")
-    if any("." in (p[len(PARAMS) + 1:] if shape_b and p.startswith(PARAMS + ".") else p)
-           for p, *_ in rows):
-        out.append("dotted names are nested clusters: pass {\"A\": {\"b\": ...}}")
+           if shape_b else "shape A: Parameters only (no Scenario; names come from Build Parameters.vi)"]
+    if shape_b:
+        out.append(f"{SCENARIO}: {_type_text(root.kids[SCENARIO])}")
+        _lines("", root.kids[PARAMS], out)
+    else:
+        _lines("", root, out)
+    if any("." in ln.split(":", 1)[0] for ln in out[1:]):
+        out.append('dotted names are nested clusters: pass {"A": {"b": ...}}')
     return "\n".join(out)

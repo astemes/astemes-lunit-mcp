@@ -140,13 +140,17 @@ In: Test Class Path. Out: Fields, error out. Reads the array constant's
 value, takes its element type (`VariantType.lvlib:GetArrayInfo.vi`) and
 walks it depth first with `GetClusterInfo`, `GetTypeInfo` and, for enums,
 `GetNumericInfo` (EnumNames). One line per leaf field:
-`path TAB type TAB typedef TAB |item|item LF`. On fixture A:
+`path TAB type TAB typedef TAB items LF`, each enum item preceded by 0x1F
+(item text can contain `|`). An array gives its own line (type `Array`) and
+then its element as `path[].<element label>`, which the Python side drops:
+`Channels[].Ch.Port`. Only the first dimension is described. On fixture A
+(0x1F shown as `<US>`):
 
 ```
 Scenario	String
 Parameters.In	Double Float
 Parameters.Expected Out	Double Float
-Parameters.Direction	Enum U16		|F to C|C to F
+Parameters.Direction	Enum U16		<US>F to C<US>C to F
 ```
 
 ### `Show All Cases.vi`

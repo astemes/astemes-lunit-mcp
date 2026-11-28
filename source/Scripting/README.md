@@ -8,6 +8,8 @@ See [docs/spike-01-parameters-roundtrip.md](../../docs/spike-01-parameters-round
 | `Find Parameters Constant.vi` | Open `Parameters.vi` of a test class and find its array constant |
 | `Read Parameters.vi` | Test cases as JSON |
 | `Write Parameters.vi` | Validate JSON against the constant's type, write and save |
+| `Variant to Exact JSON.vi` | Like JSONtext `Variant to JSON Text`, but DBLs keep full precision |
+| `JSON Number Items.vi` | Offsets and texts of the decimal numbers in a JSON text |
 | `Spike 01 Round Trip.vi` | Ten read/write cycles; run only on a scratch copy |
 
 Each VI is generated from the AIXML file of the same name in `aixml/`. Edit

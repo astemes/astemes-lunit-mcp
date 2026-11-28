@@ -26,7 +26,8 @@ the VI. See [ADR 0001](docs/decisions/0001-test-data-in-parameters-vi.md).
 ## Requirements (prototype)
 
 - LabVIEW 2020 or later (development environment, VI scripting enabled).
-  Source is saved in LabVIEW 2020.
+  Source is saved in LabVIEW 2026 for now, using only 2020 features, and
+  will be saved back to 2020.
 - [LUnit](https://github.com/Astemes/astemes-lunit)
 - LUnit Parameterized Test Add-on
 - JSONtext (VIPM), used only to convert between variants and JSON in tool calls

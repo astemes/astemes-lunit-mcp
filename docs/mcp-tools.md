@@ -57,7 +57,7 @@ field label. A new field gets its default value in every existing case.
   not in the server, so the server stays thin.
 - Numbers travel as JSON numbers. NaN and infinities use JSONtext's bare
   `NaN`, `Infinity` and `-Infinity`; tell the agent so in the tool
-  description. DBL precision must be fixed first (spike 01).
+  description. DBLs are read and written exactly (spike 01).
 - Inserting or removing a case shifts the index prefix of later scenario names.
   Say so in the tool result.
 - Refuse to write to a VI with unsaved changes made by someone else.

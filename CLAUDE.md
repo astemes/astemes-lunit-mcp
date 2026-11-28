@@ -13,12 +13,13 @@
 
 ## LabVIEW files
 
-- Target LabVIEW 2020 and later. Save all LabVIEW source in LabVIEW 2020
-  and use no features, functions or properties added after 2020.
+- Target LabVIEW 2020 and later. Source is saved in LabVIEW 2026, because
+  the LabVIEW MCP plugin runs only there, and is saved back to 2020 later.
+  Use no features, functions or properties added after 2020.
 - `.vi`, `.ctl`, `.lvclass`, `.lvlib` and `.lvproj` are binary to git. Do not
   edit them with text tools.
 - VIs are generated from AIXML with the LabVIEW MCP plugin, in the running
-  LabVIEW 2020. The AIXML in `source/Scripting/aixml/` is the source of each
+  LabVIEW 2026. The AIXML in `source/Scripting/aixml/` is the source of each
   VI: change the AIXML and regenerate, never only the VI. Write the VI's
   specification in `docs/` first.
 - Steps the plugin cannot do (for example opening a project and saving it in

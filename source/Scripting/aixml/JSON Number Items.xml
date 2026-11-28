@@ -1,0 +1,84 @@
+<VI _name="JSON Number Items.vi" description="Lists every number in a JSON text that has a decimal point or an exponent\2C with its byte offset.\0A\0AWalks all objects and arrays with JSONtext Find Multiple Items. Integers\2C strings\2C booleans\2C null\2C NaN and infinities are not listed.\0A\0AUsed by Variant to Exact JSON.vi.">
+  <Control _name="JSON" conIdx="11" connection="required" outputs="value:101.value" type="string" uid="101" uid_parent="root" value=""/>
+  <Control _name="error in (no error)" conIdx="8" connection="recommended" outputs="value:102.value" type="cluster{bool.status,int32.code,string.source}" uid="102" uid_parent="root" value="[false,0,]"/>
+  <Constant _name="Start" outputs="value:103.value" type="array{int32}" uid="103" uid_parent="root" value="[0]"/>
+  <Constant _name="No Offsets" outputs="value:104.value" type="array{int32}" uid="104" uid_parent="root" value="[]"/>
+  <Constant _name="No Texts" outputs="value:105.value" type="array{string}" uid="105" uid_parent="root" value="[]"/>
+  <Constant _name="Object Path" outputs="value:106.value" type="string" uid="106" uid_parent="root" value="$.*"/>
+  <Constant _name="Array Path" outputs="value:107.value" type="string" uid="107" uid_parent="root" value="$[*]"/>
+  <Constant _name="Brace" outputs="value:108.value" type="string" uid="108" uid_parent="root" value="{"/>
+  <Constant _name="Bracket" outputs="value:109.value" type="string" uid="109" uid_parent="root" value="["/>
+  <Constant _name="Number Pattern" outputs="value:110.value" type="string" uid="110" uid_parent="root" value="^-?[0-9]+[.eE]"/>
+  <Constant _name="Zero" outputs="value:111.value" type="int32" uid="111" uid_parent="root" value="0"/>
+  <Constant _name="One" outputs="value:112.value" type="int32" uid="112" uid_parent="root" value="1"/>
+  <Structure _name="While Loop" count="" uid="200" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:101.value" outputs="value:201.json" uid="201" uid_parent="200"/>
+    <Tunnel _id="In2" inputs="value:106.value" outputs="value:202.objp" uid="202" uid_parent="200"/>
+    <Tunnel _id="In3" inputs="value:107.value" outputs="value:203.arrp" uid="203" uid_parent="200"/>
+    <Tunnel _id="In4" inputs="value:108.value" outputs="value:204.brace" uid="204" uid_parent="200"/>
+    <Tunnel _id="In5" inputs="value:109.value" outputs="value:205.bracket" uid="205" uid_parent="200"/>
+    <Tunnel _id="In6" inputs="value:110.value" outputs="value:206.pat" uid="206" uid_parent="200"/>
+    <Tunnel _id="In7" inputs="value:111.value" outputs="value:207.zero" uid="207" uid_parent="200"/>
+    <Tunnel _id="In8" inputs="value:112.value" outputs="value:208.one" uid="208" uid_parent="200"/>
+    <ShiftReg uid="210" uid_parent="200">
+      <Left inputs="value:103.value" outputs="value:211.queue" uid="211" uid_parent="210"/>
+      <Right inputs="value:390.queue" outputs="value:212.queue" uid="212" uid_parent="210"/>
+    </ShiftReg>
+    <ShiftReg uid="213" uid_parent="200">
+      <Left inputs="value:104.value" outputs="value:214.offs" uid="214" uid_parent="213"/>
+      <Right inputs="value:391.offs" outputs="value:215.offs" uid="215" uid_parent="213"/>
+    </ShiftReg>
+    <ShiftReg uid="216" uid_parent="200">
+      <Left inputs="value:105.value" outputs="value:217.texts" uid="217" uid_parent="216"/>
+      <Right inputs="value:392.texts" outputs="value:218.texts" uid="218" uid_parent="216"/>
+    </ShiftReg>
+    <ShiftReg uid="219" uid_parent="200">
+      <Left inputs="value:102.value" outputs="value:220.err" uid="220" uid_parent="219"/>
+      <Right inputs="value:230.err" outputs="value:221.err" uid="221" uid_parent="219"/>
+    </ShiftReg>
+    <Node _name="Index Array" inputs="array:211.queue,index:207.zero" outputs="element:222.off" uid="222" uid_parent="200"/>
+    <Node _name="Delete From Array" inputs="array:211.queue,length:208.one,index:207.zero" outputs="array w/ subset deleted:223.rest,deleted portion:" uid="223" uid_parent="200"/>
+    <Node _name="String Subset" inputs="string:201.json,offset (0):222.off,length (rest):208.one" outputs="substring:224.c" uid="224" uid_parent="200"/>
+    <Node _name="Equal?" inputs="x:224.c,y:204.brace" outputs="x = y?:225.isobj" uid="225" uid_parent="200"/>
+    <Node _name="Select" inputs="t:202.objp,s:225.isobj,f:203.arrp" outputs="s? t\3Af:226.path" uid="226" uid_parent="200"/>
+    <Call target="JSONtext.lvlib:Find Multiple Items.vi" inputs="JSON:201.json,$Path or Item Name:226.path,Offset:222.off,error in (no error):220.err" outputs="error out:230.err,&lt;JSON&gt;:230.vals,Item Names:,Item Offsets:230.ioffs" uid="230" uid_parent="200"/>
+    <Structure _name="For Loop" count="" maxin="" maxout="" uid="300" uid_parent="200">
+      <Tunnel _id="In1" inputs="value:230.vals" mode="index" outputs="value:301.val" uid="301" uid_parent="300"/>
+      <Tunnel _id="In2" inputs="value:230.ioffs" mode="index" outputs="value:302.ioff" uid="302" uid_parent="300"/>
+      <Tunnel _id="In3" inputs="value:204.brace" outputs="value:303.brace" uid="303" uid_parent="300"/>
+      <Tunnel _id="In4" inputs="value:205.bracket" outputs="value:304.bracket" uid="304" uid_parent="300"/>
+      <Tunnel _id="In5" inputs="value:206.pat" outputs="value:305.pat" uid="305" uid_parent="300"/>
+      <Tunnel _id="In6" inputs="value:207.zero" outputs="value:306.zero" uid="306" uid_parent="300"/>
+      <Tunnel _id="In7" inputs="value:208.one" outputs="value:307.one" uid="307" uid_parent="300"/>
+      <ShiftReg uid="310" uid_parent="300">
+        <Left inputs="value:223.rest" outputs="value:311.q" uid="311" uid_parent="310"/>
+        <Right inputs="value:340.q" outputs="value:390.queue" uid="312" uid_parent="310"/>
+      </ShiftReg>
+      <ShiftReg uid="313" uid_parent="300">
+        <Left inputs="value:214.offs" outputs="value:314.o" uid="314" uid_parent="313"/>
+        <Right inputs="value:341.o" outputs="value:391.offs" uid="315" uid_parent="313"/>
+      </ShiftReg>
+      <ShiftReg uid="316" uid_parent="300">
+        <Left inputs="value:217.texts" outputs="value:317.t" uid="317" uid_parent="316"/>
+        <Right inputs="value:342.t" outputs="value:392.texts" uid="318" uid_parent="316"/>
+      </ShiftReg>
+      <Node _name="String Subset" inputs="string:301.val,offset (0):306.zero,length (rest):307.one" outputs="substring:320.c" uid="320" uid_parent="300"/>
+      <Node _name="Equal?" inputs="x:320.c,y:303.brace" outputs="x = y?:321.isobj" uid="321" uid_parent="300"/>
+      <Node _name="Equal?" inputs="x:320.c,y:304.bracket" outputs="x = y?:322.isarr" uid="322" uid_parent="300"/>
+      <Node _name="Or" inputs="x:321.isobj,y:322.isarr" outputs="x .or. y?:323.iscont" uid="323" uid_parent="300"/>
+      <Node _name="Match Pattern" inputs="string:301.val,regular expression:305.pat,offset (0):" outputs="before substring:,match substring:,after substring:,offset past match:324.m" uid="324" uid_parent="300"/>
+      <Node _name="Greater Or Equal?" inputs="x:324.m,y:306.zero" outputs="x &gt;= y?:325.isnum" uid="325" uid_parent="300"/>
+      <Node _name="Build Array" inputs="array:311.q,element:302.ioff" outputs="appended array:330.q" uid="330" uid_parent="300"/>
+      <Node _name="Build Array" inputs="array:314.o,element:302.ioff" outputs="appended array:331.o" uid="331" uid_parent="300"/>
+      <Node _name="Build Array" inputs="array:317.t,element:301.val" outputs="appended array:332.t" uid="332" uid_parent="300"/>
+      <Node _name="Select" inputs="t:330.q,s:323.iscont,f:311.q" outputs="s? t\3Af:340.q" uid="340" uid_parent="300"/>
+      <Node _name="Select" inputs="t:331.o,s:325.isnum,f:314.o" outputs="s? t\3Af:341.o" uid="341" uid_parent="300"/>
+      <Node _name="Select" inputs="t:332.t,s:325.isnum,f:317.t" outputs="s? t\3Af:342.t" uid="342" uid_parent="300"/>
+    </Structure>
+    <Node _name="Empty Array?" inputs="array:390.queue" outputs="empty?:240.done" uid="240" uid_parent="200"/>
+    <Condition inputs="value:240.done" uid="241" uid_parent="200" value="stop"/>
+  </Structure>
+  <Indicator _name="Offsets" conIdx="3" connection="recommended" inputs="value:215.offs" type="array{int32}" uid="700" uid_parent="root" value="[]"/>
+  <Indicator _name="Texts" conIdx="2" connection="recommended" inputs="value:218.texts" type="array{string}" uid="701" uid_parent="root" value="[]"/>
+  <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:221.err" type="cluster{bool.status,int32.code,string.source}" uid="702" uid_parent="root" value="[false,0,]"/>
+</VI>

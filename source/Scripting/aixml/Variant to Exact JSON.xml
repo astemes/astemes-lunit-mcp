@@ -1,0 +1,71 @@
+<VI _name="Variant to Exact JSON.vi" description="Converts a variant to JSON like JSONtext Variant to JSON Text\2C but every DBL is written so that it converts back to the same value.\0A\0AJSONtext writes 15 significant digits\2C so 0.30000000000000004 becomes 0.3. For each number with a decimal point or exponent\2C in text order\2C this VI searches the flattened data of the variant\2C from where the previous number was found\2C for the next 8 bytes whose DBL value is within 1e-14 (relative) of the written text. That is the exact value. If it differs from the written text\2C the number is rewritten with 16 significant digits\2C or 17 if 16 are not enough.\0A\0ASupports DBL. SGL\2C EXT and complex values are left as JSONtext writes them.">
+  <Control _name="Variant" conIdx="11" connection="required" outputs="value:101.value" type="variant" uid="101" uid_parent="root" value=""/>
+  <Control _name="error in (no error)" conIdx="8" connection="recommended" outputs="value:102.value" type="cluster{bool.status,int32.code,string.source}" uid="102" uid_parent="root" value="[false,0,]"/>
+  <Constant _name="Format 16" outputs="value:106.value" type="string" uid="106" uid_parent="root" value="%.;%.16g"/>
+  <Constant _name="Format 17" outputs="value:103.value" type="string" uid="103" uid_parent="root" value="%.;%.17g"/>
+  <Constant _name="DBL Type" outputs="value:107.value" type="double" uid="107" uid_parent="root" value="0"/>
+  <Constant _name="Tolerance" outputs="value:104.value" type="double" uid="104" uid_parent="root" value="1e-14"/>
+  <Constant _name="Zero" outputs="value:108.value" type="int32" uid="108" uid_parent="root" value="0"/>
+  <Constant _name="Eight" outputs="value:120.value" type="int32" uid="120" uid_parent="root" value="8"/>
+  <Constant _name="False" outputs="value:122.value" type="bool" uid="122" uid_parent="root" value="false"/>
+  <Call target="JSONtext.lvlib:Variant to JSON Text.vi" inputs="error in (no error):102.value,Variant:101.value,Pretty Print?:,enable LabVIEW extensions? (T):,LVClass Serializer:" outputs="error out:110.err,&lt;JSON&gt;:110.json,Name of data in Variant:" uid="110" uid_parent="root"/>
+  <Node _name="Variant To Flattened String" inputs="variant:101.value" outputs="data string:111.d0,type string:" uid="111" uid_parent="root"/>
+  <Node _name="String Length" inputs="string:111.d0" outputs="length:112.len" uid="112" uid_parent="root"/>
+  <Node _name="Subtract" inputs="x:112.len,y:120.value" outputs="x-y:113.last" uid="113" uid_parent="root"/>
+  <Call target="JSON Number Items.vi" inputs="JSON:110.json,error in (no error):110.err" outputs="Offsets:114.offs,Texts:114.texts,error out:114.err" uid="114" uid_parent="root"/>
+  <Structure _name="For Loop" count="" maxin="" maxout="" uid="300" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:114.texts" mode="index" outputs="value:302.text" uid="302" uid_parent="300"/>
+    <Tunnel _id="In2" inputs="value:111.d0" outputs="value:305.d0" uid="305" uid_parent="300"/>
+    <Tunnel _id="In3" inputs="value:113.last" outputs="value:306.last" uid="306" uid_parent="300"/>
+    <Tunnel _id="In4" inputs="value:103.value" outputs="value:307.f17" uid="307" uid_parent="300"/>
+    <Tunnel _id="In5" inputs="value:106.value" outputs="value:310.f16" uid="310" uid_parent="300"/>
+    <Tunnel _id="In6" inputs="value:107.value" outputs="value:311.dbl" uid="311" uid_parent="300"/>
+    <Tunnel _id="In7" inputs="value:104.value" outputs="value:312.tol" uid="312" uid_parent="300"/>
+    <Tunnel _id="In8" inputs="value:120.value" outputs="value:314.eight" uid="314" uid_parent="300"/>
+    <Tunnel _id="In9" inputs="value:122.value" outputs="value:316.false" uid="316" uid_parent="300"/>
+    <ShiftReg uid="500" uid_parent="300">
+      <Left inputs="value:108.value" outputs="value:501.pos" uid="501" uid_parent="500"/>
+      <Right inputs="value:362.pos" outputs="value:" uid="502" uid_parent="500"/>
+    </ShiftReg>
+    <Node _name="Fract/Exp String To Number" inputs="string:302.text,offset:,default (0 dbl):,use system decimal point (T):316.false" outputs="offset past number:,number:340.shown" uid="340" uid_parent="300"/>
+    <Node _name="Absolute Value" inputs="x:340.shown" outputs="abs(x):341.abs" uid="341" uid_parent="300"/>
+    <Node _name="Multiply" inputs="x:341.abs,y:312.tol" outputs="x*y:342.lim" uid="342" uid_parent="300"/>
+    <Structure _name="While Loop" count="400.i" uid="400" uid_parent="300">
+      <Tunnel _id="In1" inputs="value:501.pos" outputs="value:401.pos" uid="401" uid_parent="400"/>
+      <Tunnel _id="In2" inputs="value:305.d0" outputs="value:402.d0" uid="402" uid_parent="400"/>
+      <Tunnel _id="In3" inputs="value:306.last" outputs="value:403.last" uid="403" uid_parent="400"/>
+      <Tunnel _id="In4" inputs="value:311.dbl" outputs="value:404.dbl" uid="404" uid_parent="400"/>
+      <Tunnel _id="In5" inputs="value:340.shown" outputs="value:405.shown" uid="405" uid_parent="400"/>
+      <Tunnel _id="In6" inputs="value:342.lim" outputs="value:406.lim" uid="406" uid_parent="400"/>
+      <Tunnel _id="In7" inputs="value:314.eight" outputs="value:407.eight" uid="407" uid_parent="400"/>
+      <Node _name="Add" inputs="x:401.pos,y:400.i" outputs="x+y:410.j" uid="410" uid_parent="400"/>
+      <Node _name="String Subset" inputs="string:402.d0,offset (0):410.j,length (rest):407.eight" outputs="substring:411.bytes" uid="411" uid_parent="400"/>
+      <Node _name="Unflatten From String" inputs="binary string:411.bytes,type:404.dbl,error in (no error):" outputs="rest of the binary string:,value:412.x,error out:412.err" uid="412" uid_parent="400"/>
+      <Node _name="Subtract" inputs="x:412.x,y:405.shown" outputs="x-y:413.d" uid="413" uid_parent="400"/>
+      <Node _name="Absolute Value" inputs="x:413.d" outputs="abs(x):414.ad" uid="414" uid_parent="400"/>
+      <Node _name="Less Or Equal?" inputs="x:414.ad,y:406.lim" outputs="x &lt;= y?:415.hit" uid="415" uid_parent="400"/>
+      <Node _name="Greater Or Equal?" inputs="x:410.j,y:403.last" outputs="x &gt;= y?:416.end" uid="416" uid_parent="400"/>
+      <Node _name="Or" inputs="x:415.hit,y:416.end" outputs="x .or. y?:417.stop" uid="417" uid_parent="400"/>
+      <Condition inputs="value:417.stop" uid="418" uid_parent="400" value="stop"/>
+      <Tunnel _id="Out1" inputs="value:410.j" outputs="value:420.j" uid="420" uid_parent="400"/>
+      <Tunnel _id="Out2" inputs="value:412.x" outputs="value:421.x" uid="421" uid_parent="400"/>
+      <Tunnel _id="Out3" inputs="value:415.hit" outputs="value:422.hit" uid="422" uid_parent="400"/>
+      <Tunnel _id="Out4" inputs="value:412.err" outputs="value:423.err" uid="423" uid_parent="400"/>
+    </Structure>
+    <Node _name="Add" inputs="x:420.j,y:314.eight" outputs="x+y:360.next" uid="360" uid_parent="300"/>
+    <Node _name="Select" inputs="t:360.next,s:422.hit,f:501.pos" outputs="s? t\3Af:362.pos" uid="362" uid_parent="300"/>
+    <Node _name="Not Equal?" inputs="x:421.x,y:340.shown" outputs="x != y?:363.bad" uid="363" uid_parent="300"/>
+    <Node _name="And" inputs="x:422.hit,y:363.bad" outputs="x .and. y?:364.fix" uid="364" uid_parent="300"/>
+    <Node _name="Format Into String" inputs="initial string:,error in:,input 1:421.x,format string:310.f16" outputs="resulting string:344.t16,error out:" uid="344" uid_parent="300"/>
+    <Node _name="Format Into String" inputs="initial string:,error in:,input 1:421.x,format string:307.f17" outputs="resulting string:345.t17,error out:" uid="345" uid_parent="300"/>
+    <Node _name="Fract/Exp String To Number" inputs="string:344.t16,offset:,default (0 dbl):,use system decimal point (T):316.false" outputs="offset past number:,number:346.s16" uid="346" uid_parent="300"/>
+    <Node _name="Equal?" inputs="x:421.x,y:346.s16" outputs="x = y?:347.ok16" uid="347" uid_parent="300"/>
+    <Node _name="Select" inputs="t:344.t16,s:347.ok16,f:345.t17" outputs="s? t\3Af:348.better" uid="348" uid_parent="300"/>
+    <Node _name="Select" inputs="t:348.better,s:364.fix,f:302.text" outputs="s? t\3Af:349.new" uid="349" uid_parent="300"/>
+    <Tunnel _id="Out1" inputs="value:349.new" mode="index" outputs="value:530.texts" uid="350" uid_parent="300"/>
+    <Tunnel _id="Out2" inputs="value:423.err" mode="index" outputs="value:" uid="351" uid_parent="300"/>
+  </Structure>
+  <Call target="JSONtext.lvlib:Replace Multiple Items at Offsets.vi" inputs="JSON:110.json,Offsets of Items to Replace:114.offs,New JSON Items:530.texts,error in (no error):114.err" outputs="&lt;JSON&gt;:228.json,error out:228.err" uid="228" uid_parent="root"/>
+  <Indicator _name="JSON" conIdx="3" connection="recommended" inputs="value:228.json" type="string" uid="700" uid_parent="root" value=""/>
+  <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:228.err" type="cluster{bool.status,int32.code,string.source}" uid="701" uid_parent="root" value="[false,0,]"/>
+</VI>

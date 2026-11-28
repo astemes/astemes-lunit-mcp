@@ -7,13 +7,13 @@ corrupting the VI or losing type information. No MCP is involved yet.
 This is the main technical risk of the project. Everything after it is wrapping.
 
 **Status (2026-11-28):** read and write work on fixture A, including
-validation, LUnit runs and ten stable cycles. Open: DBL precision, fixture B,
-project context, and the questions marked open below.
+validation, LUnit runs, exact DBL values and ten stable cycles. Open:
+fixture B, project context, and the questions marked open below.
 
 ## Setup
 
 1. LUnit, the LUnit Parameterized Test Add-on and JSONtext are installed in
-   LabVIEW 2020 (32-bit). Done.
+   LabVIEW 2020 and 2026 (32-bit). Done.
 2. Fixture A is copied to `fixtures/Temperature Converter/` (see
    [fixtures/README.md](../fixtures/README.md)). Done.
 3. Open: create `source/Scripting/LUnit MCP Scripting.lvlib` and a project
@@ -24,16 +24,20 @@ project context, and the questions marked open below.
 
 ## How the VIs are made
 
-The VIs are generated from AIXML with the LabVIEW MCP plugin in the running
-LabVIEW 2020, so they are saved in 2020. The AIXML in
+The VIs are generated from AIXML with the LabVIEW MCP plugin. The plugin
+runs only in LabVIEW 2026, so the VIs are saved in 2026 (decided 2026-11-28).
+They must use nothing added after LabVIEW 2020, so they can be saved back to
+2020 later. The AIXML in
 `source/Scripting/aixml/` is the reviewable source of each VI. To change a VI,
 edit its AIXML and regenerate; do not edit the generated VI by hand, or the
 two drift apart. AIXML has no layout, so diagrams are not cleaned up.
 
 A generated VI can call another project VI only while that VI is loaded in
-LabVIEW. Open `Find Parameters Constant.vi` before regenerating
-`Read Parameters.vi` or `Write Parameters.vi`, and those two before
-`Spike 01 Round Trip.vi`.
+LabVIEW. Open the callees first: `JSON Number Items.vi` before
+`Variant to Exact JSON.vi`; that and `Find Parameters Constant.vi` before
+`Read Parameters.vi` or `Write Parameters.vi`; those two before
+`Spike 01 Round Trip.vi`. A VI that is loaded cannot be regenerated
+(error 1357); restart LabVIEW first.
 
 ## Findings: the array constant has two shapes
 
@@ -80,7 +84,7 @@ earlier version of this spec did.
 ### `Read Parameters.vi`
 
 - **In:** Test Class Path, error in. **Out:** Cases JSON, error out.
-- `Constant.Value` → JSONtext `Variant to JSON Text`. Reads only.
+- `Constant.Value` → `Variant to Exact JSON.vi`. Reads only.
 - Fixture A gives
   `[{"Scenario":"Freezing","Parameters":{"In":32,"Expected Out":0,"Direction":"F to C"}},...]`.
 
@@ -93,7 +97,8 @@ earlier version of this spec did.
        Nothing is touched.
     2. JSONtext `JSON text to Variant`, with the constant's current value as
        the type.
-    3. Set `Constant.Value` in memory, read it back, convert to JSON.
+    3. Set `Constant.Value` in memory, read it back, convert to JSON with
+       `Variant to Exact JSON.vi`.
     4. Compare with the input using JSONtext `Not Equivalent`. On any
        difference, put the old value back, do not save, and return error
        **5302** with the JSON LabVIEW actually stored.
@@ -105,6 +110,29 @@ earlier version of this spec did.
 - After a 5302 the VI's content is unchanged, but LabVIEW still marks it as
   modified in memory until it is unloaded. If the developer has it open, they
   see an unsaved change. Revisit if that is a problem.
+
+### `Variant to Exact JSON.vi` and `JSON Number Items.vi`
+
+- JSONtext `Variant to JSON Text` writes DBLs with 15 significant digits, so
+  `0.30000000000000004` becomes `0.3`. `Variant to Exact JSON.vi` fixes the
+  numbers that lost precision and leaves the rest of the text as JSONtext
+  wrote it.
+- `JSON Number Items.vi` lists every number in the JSON that has a decimal
+  point or an exponent, with its byte offset, by walking all objects and
+  arrays with JSONtext `Find Multiple Items` (`$.*` and `$[*]`).
+- For each listed number, in text order, `Variant to Exact JSON.vi` searches
+  the variant's flattened data, from where the previous number was found, for
+  the next 8 bytes whose DBL value is within 1e-14 (relative) of the text.
+  That is the exact value. If it differs from the text, the number is written
+  with 16 significant digits, or 17 if 16 do not convert back exactly.
+  JSONtext `Replace Multiple Items at Offsets` puts the new texts in.
+- Why not simpler: JSONtext has no precision option (its `DBL to String.vi`
+  picks between 0 and 17 decimals from the exponent, 15 significant digits);
+  LabVIEW `Flatten To JSON` writes exact values but does not accept a
+  variant; `JSON text to Variant` returns a tree of variants whose flattened
+  data has a different layout from the original, so it cannot be compared
+  byte by byte.
+- Limits: SGL, EXT and complex values are left as JSONtext writes them.
 
 ### `Spike 01 Round Trip.vi`
 
@@ -134,19 +162,18 @@ earlier version of this spec did.
 - [x] Can JSONtext be made strict about unknown and missing fields? **No.** It
       ignores unknown fields and fills missing ones with defaults. The
       read-back comparison in `Write Parameters.vi` catches both (error 5302).
-- [ ] Do DBL values round-trip exactly, including NaN, +Inf and -Inf?
-      **Not exactly — must be fixed.**
+- [x] Do DBL values round-trip exactly, including NaN, +Inf and -Inf?
+      **Yes**, since `Variant to Exact JSON.vi` (2026-11-28). Tested on a
+      scratch copy: wrote `0.30000000000000004`, `1E-300`,
+      `0.3333333333333333` and `NaN`, read back the same text, and ten
+      cycles were stable.
     - NaN, +Inf and -Inf round-trip as the bare tokens `NaN`, `Infinity` and
       `-Infinity` (a JSONtext extension, not standard JSON). The strings
       `"NaN"` etc. are rejected.
-    - `Variant to JSON Text` writes about 15 significant digits:
-      `0.30000000000000004` comes back as `0.3`. So Write rejects a value that
-      needs 17 digits, and worse, Read returns a rounded value. A
-      read-modify-write then silently changes a case the agent did not touch.
-    - Values with 15 or fewer significant digits (all fixture values,
-      `1E-300`, `98.6`) round-trip exactly.
-    - Next step: find out whether JSONtext can format with 17 digits.
-      Otherwise format DBLs ourselves.
+    - Before the fix, `Variant to JSON Text` wrote 15 significant digits:
+      `0.30000000000000004` came back as `0.3`, Write rejected values that
+      need 17 digits, and a read-modify-write silently changed untouched
+      cases.
 - [ ] Does LVCompare show the write as a change to the constant only? Open.
 - [ ] Can a script set how many elements the array constant shows, so every
       case is visible on the diagram after a write? Which property? Open.

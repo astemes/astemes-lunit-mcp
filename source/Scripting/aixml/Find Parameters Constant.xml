@@ -1,0 +1,65 @@
+<VI _name="Find Parameters Constant.vi" description="Opens the Parameters.vi of a parameterized LUnit test and finds the array constant that holds its test cases.\0A\0ATest Class Path is the test's .lvclass. Parameters.vi is opened in the caller's application instance. Every top-level block diagram object is checked\3B the one constant whose value is an array is the parameters constant.\0A\0AReturns error 5300 if there is not exactly one such constant. The caller must close VI Reference\2C also on error.">
+  <Control _name="Test Class Path" conIdx="11" connection="required" outputs="value:100.value" type="path" uid="100" uid_parent="root" value=""/>
+  <Control _name="error in (no error)" conIdx="8" connection="recommended" outputs="value:101.value" type="cluster{bool.status,int32.code,string.source}" uid="101" uid_parent="root" value="[false,0,]"/>
+  <Constant _name="Parameters VI Name" outputs="value:111.value" type="path" uid="111" uid_parent="root" value="Parameters.vi"/>
+  <Constant _name="Constant Class" outputs="value:130.value" type="ref{LV.Constant}" uid="130" uid_parent="root" value=""/>
+  <Constant _name="No Constant" outputs="value:131.value" type="ref{LV.Constant}" uid="131" uid_parent="root" value=""/>
+  <Constant _name="Array Type" outputs="value:132.value" type="uint8" uid="132" uid_parent="root" value="31"/>
+  <Constant _name="Zero" outputs="value:133.value" type="int32" uid="133" uid_parent="root" value="0"/>
+  <Constant _name="One" outputs="value:134.value" type="int32" uid="134" uid_parent="root" value="1"/>
+  <Node _name="Strip Path" inputs="path:100.value" outputs="stripped path:110.sp,name:" uid="110" uid_parent="root"/>
+  <Node _name="Build Path" inputs="base path:110.sp,name or relative path:111.value" outputs="appended path:112.ap" uid="112" uid_parent="root"/>
+  <Node _name="Open VI Reference" inputs="vi path:112.ap,error in (no error):101.value" outputs="vi reference:120.vi,error out:120.err" uid="120" uid_parent="root"/>
+  <Node _name="Property Node" fields="read+Block Diagram" type="{LV.VI}" inputs="reference:120.vi,error in (no error):120.err" outputs="Block Diagram:121.bd,reference out:,error out:121.err" uid="121" uid_parent="root"/>
+  <Node _name="Property Node" fields="read+All Objects[]" type="{LV.Diagram}" inputs="reference:121.bd,error in (no error):121.err" outputs="All Objects[]:122.objs,reference out:,error out:122.err" uid="122" uid_parent="root"/>
+  <Structure _name="For Loop" count="" maxin="" maxout="" uid="200" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:122.objs" mode="index" outputs="value:201.value" uid="201" uid_parent="200"/>
+    <Tunnel _id="In2" inputs="value:130.value" outputs="value:202.value" uid="202" uid_parent="200"/>
+    <Tunnel _id="In3" inputs="value:132.value" outputs="value:203.value" uid="203" uid_parent="200"/>
+    <Tunnel _id="In4" inputs="value:134.value" outputs="value:204.value" uid="204" uid_parent="200"/>
+    <Tunnel _id="In5" inputs="value:133.value" outputs="value:205.value" uid="205" uid_parent="200"/>
+    <Node _name="To More Specific Class" inputs="reference:201.value,error in:,target class:202.value" outputs="specific class reference:210.k,error out:210.err" uid="210" uid_parent="200"/>
+    <Node _name="Property Node" fields="read+Value" type="{LV.Constant}" inputs="reference:210.k,error in (no error):210.err" outputs="Value:211.v,reference out:,error out:211.err" uid="211" uid_parent="200"/>
+    <Call target="VariantType.lvlib:GetTypeInfo.vi" inputs="error in (no error):211.err,Variant:211.v" outputs="error out:212.err,HasTypedef:,Name:,Type Enum:212.t,TypedefInfo:" uid="212" uid_parent="200"/>
+    <Node _name="Equal?" inputs="x:212.t,y:203.value" outputs="x = y?:213.eq" uid="213" uid_parent="200"/>
+    <Node _name="Select" inputs="t:204.value,s:213.eq,f:205.value" outputs="s? t\3Af:214.inc" uid="214" uid_parent="200"/>
+    <Node _name="Add" inputs="x:221.cnt,y:214.inc" outputs="x+y:215.sum" uid="215" uid_parent="200"/>
+    <Node _name="Select" inputs="t:210.k,s:213.eq,f:231.acc" outputs="s? t\3Af:216.sel" uid="216" uid_parent="200"/>
+    <ShiftReg uid="220" uid_parent="200">
+      <Left inputs="value:133.value" outputs="value:221.cnt" uid="221" uid_parent="220"/>
+      <Right inputs="value:215.sum" outputs="value:240.count" uid="222" uid_parent="220"/>
+    </ShiftReg>
+    <ShiftReg uid="230" uid_parent="200">
+      <Left inputs="value:131.value" outputs="value:231.acc" uid="231" uid_parent="230"/>
+      <Right inputs="value:216.sel" outputs="value:241.const" uid="232" uid_parent="230"/>
+    </ShiftReg>
+    <Tunnel _id="Out1" inputs="value:212.err" mode="index" outputs="value:250.value" uid="250" uid_parent="200"/>
+  </Structure>
+  <Node _name="Equal?" inputs="x:240.count,y:134.value" outputs="x = y?:300.ok" uid="300" uid_parent="root"/>
+  <Node _name="Unbundle By Name" fields="status" inputs="input cluster:122.err" outputs="status:301.st" uid="301" uid_parent="root"/>
+  <Node _name="Or" inputs="x:300.ok,y:301.st" outputs="x .or. y?:302.pass" uid="302" uid_parent="root"/>
+  <Structure _name="Case Structure" selectin="302.pass" uid="400" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:122.err" uid="402" uid_parent="400"/>
+    <Tunnel _id="In2" inputs="value:240.count" uid="403" uid_parent="400"/>
+    <CaseFrame selector="True" selectout="" uid="410" uid_parent="400">
+      <Tunnel _id="In1" outputs="value:412.value" uid="412" uid_parent="410"/>
+      <Tunnel _id="In2" outputs="value:" uid="413" uid_parent="410"/>
+      <Tunnel _id="Out1" inputs="value:412.value" uid="417" uid_parent="410"/>
+    </CaseFrame>
+    <CaseFrame selector="False" selectout="" uid="420" uid_parent="400">
+      <Tunnel _id="In1" outputs="value:422.value" uid="422" uid_parent="420"/>
+      <Tunnel _id="In2" outputs="value:423.value" uid="423" uid_parent="420"/>
+      <Constant _name="Message Format" outputs="value:424.value" type="string" uid="424" uid_parent="420" value="Find Parameters Constant.vi: Parameters.vi must hold exactly one array constant\2C found %d."/>
+      <Node _name="Format Into String" inputs="initial string:,error in:,input 1:423.value,format string:424.value" outputs="resulting string:425.msg,error out:" uid="425" uid_parent="420"/>
+      <Constant _name="Error True" outputs="value:426.value" type="bool" uid="426" uid_parent="420" value="true"/>
+      <Constant _name="Error Code" outputs="value:427.value" type="int32" uid="427" uid_parent="420" value="5300"/>
+      <Node _name="Bundle By Name" fields="status,code,source" inputs="status:426.value,code:427.value,source:425.msg,input cluster:422.value" outputs="output cluster:428.newerr" uid="428" uid_parent="420"/>
+      <Tunnel _id="Out1" inputs="value:428.newerr" uid="433" uid_parent="420"/>
+    </CaseFrame>
+    <Tunnel _id="Out1" outputs="value:441.value" uid="441" uid_parent="400"/>
+  </Structure>
+  <Indicator _name="VI Reference" conIdx="3" connection="recommended" inputs="value:120.vi" type="ref{LV.VI}" uid="600" uid_parent="root" value=""/>
+  <Indicator _name="Parameters Constant" conIdx="2" connection="recommended" inputs="value:241.const" type="ref{LV.Constant}" uid="601" uid_parent="root" value=""/>
+  <Indicator _name="Array Constants Found" conIdx="1" connection="recommended" inputs="value:240.count" type="int32" uid="602" uid_parent="root" value="0"/>
+  <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:441.value" type="cluster{bool.status,int32.code,string.source}" uid="603" uid_parent="root" value="[false,0,]"/>
+</VI>

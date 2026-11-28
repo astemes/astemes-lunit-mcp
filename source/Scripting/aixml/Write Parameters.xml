@@ -1,0 +1,98 @@
+<VI _name="Write Parameters.vi" description="Writes test cases\2C given as JSON\2C into the parameters array constant of a parameterized LUnit test and saves Parameters.vi.\0A\0ATest Class Path is the test's .lvclass. Cases JSON is a JSON array with one element per case\2C in the shape Read Parameters.vi returns. It is converted with JSONtext using the constant's current value as the type\2C and set as the constant's value in memory.\0A\0AThe constant is then read back as JSON and compared with the input (JSONtext Not Equivalent). Any difference means a field was unknown\2C missing\2C of the wrong type or an unknown enum item. Then the old value is put back and nothing is saved. Written JSON returns what was read back.\0A\0AErrors\3A 5301 Parameters.vi has unsaved changes (nothing is touched)\2C 5302 Cases JSON does not match the parameters type. On any error the VI is not saved.">
+  <Control _name="Test Class Path" conIdx="11" connection="required" outputs="value:100.value" type="path" uid="100" uid_parent="root" value=""/>
+  <Control _name="Cases JSON" conIdx="10" connection="required" outputs="value:102.value" type="string" uid="102" uid_parent="root" value=""/>
+  <Control _name="error in (no error)" conIdx="8" connection="recommended" outputs="value:101.value" type="cluster{bool.status,int32.code,string.source}" uid="101" uid_parent="root" value="[false,0,]"/>
+  <Call target="Find Parameters Constant.vi" inputs="Test Class Path:100.value,error in (no error):101.value" outputs="VI Reference:110.vi,Parameters Constant:110.const,Array Constants Found:,error out:110.err" uid="110" uid_parent="root"/>
+  <Node _name="Property Node" fields="read+Modifications\3AUser Changes" type="{LV.VI}" inputs="reference:110.vi,error in (no error):110.err" outputs="Modifications\3AUser Changes:111.mods,reference out:,error out:111.err" uid="111" uid_parent="root"/>
+  <Node _name="Property Node" fields="read+Value" type="{LV.Constant}" inputs="reference:110.const,error in (no error):111.err" outputs="Value:112.old,reference out:,error out:112.err" uid="112" uid_parent="root"/>
+  <Call target="JSONtext.lvlib:JSON text to Variant.vi" inputs="Data Type:112.old,error in (no error):112.err,JSON:102.value,Offset:,LVClass Serializer:" outputs="Variant out:113.nv,error out:113.err" uid="113" uid_parent="root"/>
+  <Structure _name="Case Structure" selectin="111.mods" uid="200" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:113.err" uid="201" uid_parent="200"/>
+    <CaseFrame selector="True" selectout="" uid="210" uid_parent="200">
+      <Tunnel _id="In1" outputs="value:211.value" uid="211" uid_parent="210"/>
+      <Constant _name="Error True" outputs="value:212.value" type="bool" uid="212" uid_parent="210" value="true"/>
+      <Constant _name="Error Code" outputs="value:213.value" type="int32" uid="213" uid_parent="210" value="5301"/>
+      <Constant _name="Error Message" outputs="value:214.value" type="string" uid="214" uid_parent="210" value="Write Parameters.vi: Parameters.vi has unsaved changes. Save or revert them in LabVIEW first. Nothing was written."/>
+      <Node _name="Bundle By Name" fields="status,code,source" inputs="status:212.value,code:213.value,source:214.value,input cluster:211.value" outputs="output cluster:215.newerr" uid="215" uid_parent="210"/>
+      <Node _name="Unbundle By Name" fields="status" inputs="input cluster:211.value" outputs="status:216.st" uid="216" uid_parent="210"/>
+      <Node _name="Select" inputs="t:211.value,s:216.st,f:215.newerr" outputs="s? t\3Af:217.err" uid="217" uid_parent="210"/>
+      <Tunnel _id="Out1" inputs="value:217.err" uid="218" uid_parent="210"/>
+    </CaseFrame>
+    <CaseFrame selector="False" selectout="" uid="220" uid_parent="200">
+      <Tunnel _id="In1" outputs="value:221.value" uid="221" uid_parent="220"/>
+      <Tunnel _id="Out1" inputs="value:221.value" uid="222" uid_parent="220"/>
+    </CaseFrame>
+    <Tunnel _id="Out1" outputs="value:230.value" uid="230" uid_parent="200"/>
+  </Structure>
+  <Structure _name="Case Structure" selectin="230.value" uid="400" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:230.value" uid="401" uid_parent="400"/>
+    <Tunnel _id="In2" inputs="value:110.const" uid="402" uid_parent="400"/>
+    <Tunnel _id="In3" inputs="value:113.nv" uid="403" uid_parent="400"/>
+    <Tunnel _id="In4" inputs="value:110.vi" uid="404" uid_parent="400"/>
+    <Tunnel _id="In5" inputs="value:112.old" uid="405" uid_parent="400"/>
+    <Tunnel _id="In6" inputs="value:102.value" uid="406" uid_parent="400"/>
+    <CaseFrame selector="No Error" selectout="" uid="410" uid_parent="400">
+      <Tunnel _id="In1" outputs="value:411.value" uid="411" uid_parent="410"/>
+      <Tunnel _id="In2" outputs="value:412.value" uid="412" uid_parent="410"/>
+      <Tunnel _id="In3" outputs="value:413.value" uid="413" uid_parent="410"/>
+      <Tunnel _id="In4" outputs="value:414.value" uid="414" uid_parent="410"/>
+      <Tunnel _id="In5" outputs="value:418.value" uid="418" uid_parent="410"/>
+      <Tunnel _id="In6" outputs="value:419.value" uid="419" uid_parent="410"/>
+      <Node _name="Property Node" fields="write+Value" type="{LV.Constant}" inputs="reference:412.value,error in (no error):411.value,Value:413.value" outputs="reference out:,error out:415.err" uid="415" uid_parent="410"/>
+      <Node _name="Property Node" fields="read+Value" type="{LV.Constant}" inputs="reference:412.value,error in (no error):415.err" outputs="Value:450.back,reference out:,error out:450.err" uid="450" uid_parent="410"/>
+      <Call target="JSONtext.lvlib:Variant to JSON Text.vi" inputs="error in (no error):450.err,Variant:450.back,Pretty Print?:,enable LabVIEW extensions? (T):,LVClass Serializer:" outputs="error out:451.err,&lt;JSON&gt;:451.json,Name of data in Variant:" uid="451" uid_parent="410"/>
+      <Call target="JSONtext.lvlib:Not Equivalent.vi" inputs="JSON :419.value,Other JSON:451.json,Offset:,Other Offset:" outputs="Not Equivalent:452.ne" uid="452" uid_parent="410"/>
+      <Structure _name="Case Structure" selectin="452.ne" uid="460" uid_parent="410">
+        <Tunnel _id="In1" inputs="value:451.err" uid="461" uid_parent="460"/>
+        <Tunnel _id="In2" inputs="value:412.value" uid="462" uid_parent="460"/>
+        <Tunnel _id="In3" inputs="value:418.value" uid="463" uid_parent="460"/>
+        <Tunnel _id="In4" inputs="value:414.value" uid="464" uid_parent="460"/>
+        <Tunnel _id="In5" inputs="value:451.json" uid="465" uid_parent="460"/>
+        <CaseFrame selector="True" selectout="" uid="470" uid_parent="460">
+          <Tunnel _id="In1" outputs="value:471.value" uid="471" uid_parent="470"/>
+          <Tunnel _id="In2" outputs="value:472.value" uid="472" uid_parent="470"/>
+          <Tunnel _id="In3" outputs="value:473.value" uid="473" uid_parent="470"/>
+          <Tunnel _id="In4" outputs="value:" uid="474" uid_parent="470"/>
+          <Tunnel _id="In5" outputs="value:475.value" uid="475" uid_parent="470"/>
+          <Node _name="Property Node" fields="write+Value" type="{LV.Constant}" inputs="reference:472.value,error in (no error):471.value,Value:473.value" outputs="reference out:,error out:476.err" uid="476" uid_parent="470"/>
+          <Constant _name="Error True" outputs="value:477.value" type="bool" uid="477" uid_parent="470" value="true"/>
+          <Constant _name="Error Code" outputs="value:478.value" type="int32" uid="478" uid_parent="470" value="5302"/>
+          <Constant _name="Message Format" outputs="value:479.value" type="string" uid="479" uid_parent="470" value="Write Parameters.vi: Cases JSON does not match the parameters type (unknown or missing field\2C wrong type or unknown enum item). Nothing was saved. LabVIEW stored it as\3A %s"/>
+          <Node _name="Format Into String" inputs="initial string:,error in:,input 1:475.value,format string:479.value" outputs="resulting string:480.msg,error out:" uid="480" uid_parent="470"/>
+          <Node _name="Bundle By Name" fields="status,code,source" inputs="status:477.value,code:478.value,source:480.msg,input cluster:476.err" outputs="output cluster:481.newerr" uid="481" uid_parent="470"/>
+          <Node _name="Unbundle By Name" fields="status" inputs="input cluster:476.err" outputs="status:482.st" uid="482" uid_parent="470"/>
+          <Node _name="Select" inputs="t:476.err,s:482.st,f:481.newerr" outputs="s? t\3Af:483.err" uid="483" uid_parent="470"/>
+          <Tunnel _id="Out1" inputs="value:483.err" uid="484" uid_parent="470"/>
+        </CaseFrame>
+        <CaseFrame selector="False" selectout="" uid="490" uid_parent="460">
+          <Tunnel _id="In1" outputs="value:491.value" uid="491" uid_parent="490"/>
+          <Tunnel _id="In2" outputs="value:" uid="492" uid_parent="490"/>
+          <Tunnel _id="In3" outputs="value:" uid="493" uid_parent="490"/>
+          <Tunnel _id="In4" outputs="value:494.value" uid="494" uid_parent="490"/>
+          <Tunnel _id="In5" outputs="value:" uid="495" uid_parent="490"/>
+          <Node _name="Invoke Node" target="Save.Instrument" type="{LV.VI}" inputs="reference:494.value,error in (no error):491.value,Path to saved file:,Save a Copy:,Without Diagram:" outputs="reference out:,error out:496.err" uid="496" uid_parent="490"/>
+          <Tunnel _id="Out1" inputs="value:496.err" uid="497" uid_parent="490"/>
+        </CaseFrame>
+        <Tunnel _id="Out1" outputs="value:499.value" uid="499" uid_parent="460"/>
+      </Structure>
+      <Tunnel _id="Out1" inputs="value:499.value" uid="416" uid_parent="410"/>
+      <Tunnel _id="Out2" inputs="value:451.json" uid="417" uid_parent="410"/>
+    </CaseFrame>
+    <CaseFrame selector="Error" selectout="" uid="420" uid_parent="400">
+      <Tunnel _id="In1" outputs="value:421.value" uid="421" uid_parent="420"/>
+      <Tunnel _id="In2" outputs="value:" uid="422" uid_parent="420"/>
+      <Tunnel _id="In3" outputs="value:" uid="423" uid_parent="420"/>
+      <Tunnel _id="In4" outputs="value:" uid="424" uid_parent="420"/>
+      <Tunnel _id="In5" outputs="value:" uid="426" uid_parent="420"/>
+      <Tunnel _id="In6" outputs="value:" uid="427" uid_parent="420"/>
+      <Constant _name="Empty JSON" outputs="value:428.value" type="string" uid="428" uid_parent="420" value=""/>
+      <Tunnel _id="Out1" inputs="value:421.value" uid="425" uid_parent="420"/>
+      <Tunnel _id="Out2" inputs="value:428.value" uid="429" uid_parent="420"/>
+    </CaseFrame>
+    <Tunnel _id="Out1" outputs="value:440.value" uid="440" uid_parent="400"/>
+    <Tunnel _id="Out2" outputs="value:441.value" uid="441" uid_parent="400"/>
+  </Structure>
+  <Node _name="Close Reference" inputs="reference:110.vi,error in (no error):440.value" outputs="error out:500.err" uid="500" uid_parent="root"/>
+  <Indicator _name="Written JSON" conIdx="3" connection="recommended" inputs="value:441.value" type="string" uid="600" uid_parent="root" value=""/>
+  <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:500.err" type="cluster{bool.status,int32.code,string.source}" uid="602" uid_parent="root" value="[false,0,]"/>
+</VI>

@@ -1,8 +1,15 @@
 # MCP tool surface (prototype)
 
 Every tool identifies a parameterized test by the path to its test class
-(`.lvclass`). Cases are exchanged as JSON objects keyed by the field labels in
-`Parameters.ctl`, but they are stored only in `Parameters.vi`.
+(`.lvclass`). Cases are exchanged as JSON objects keyed by the field labels of
+the array constant's element, but they are stored only in `Parameters.vi`.
+
+The element is either `Parameters.ctl` itself (shape A, from the add-on
+template) or a cluster of a `Scenario` string and `Parameters.ctl` (shape B,
+as in the Temperature Converter example). See spike 01, "Findings so far".
+Tools take and return cases in the native shape. Reads also return `index`
+and the scenario `name` LUnit will show. In shape A, `Build Parameters.vi`
+generates the name and the agent cannot set it.
 
 ## Phase A: work with an existing parameterized test
 
@@ -30,8 +37,10 @@ Built directly on the spike 01 VIs.
 `lunit_create_parameterized_test` should reuse the add-on's own
 **Tools » LUnit » New Parameterized Test...** code path
 (`source/Menu/New Parameterized Test Case.vi` in
-astemes-lunit-parameterized-test), not a copy of it. If that VI prompts the user,
-it may need a non-interactive core split out in the add-on.
+astemes-lunit-parameterized-test, installed as
+`<LabVIEW>\project\LUnit\New Parameterized Test Case.vi`), not a copy of it.
+That VI opens a file dialog, so the add-on needs to split out a
+non-interactive core. Spike 01 lists what that core does.
 
 Parameter tools edit the `Parameters.ctl` typedef. Existing case values are
 kept by reading all cases, changing the type, and writing them back mapped by
@@ -39,8 +48,16 @@ field label. A new field gets its default value in every existing case.
 
 ## Rules for every tool
 
-- Validate against the `Parameters.ctl` type first; on any error write nothing.
+- Validate against the constant's own type first; on any error save nothing.
+  Spike 01 does this by writing in memory, reading back and comparing (see
+  `Write Parameters.vi`).
 - Return the resulting state after every write, so the agent can confirm it.
+- Add, update and remove are read-modify-write of the whole array on top of
+  `Read Parameters.vi` and `Write Parameters.vi`. Build them as scripting VIs,
+  not in the server, so the server stays thin.
+- Numbers travel as JSON numbers. NaN and infinities use JSONtext's bare
+  `NaN`, `Infinity` and `-Infinity`; tell the agent so in the tool
+  description. DBL precision must be fixed first (spike 01).
 - Inserting or removing a case shifts the index prefix of later scenario names.
   Say so in the tool result.
 - Refuse to write to a VI with unsaved changes made by someone else.

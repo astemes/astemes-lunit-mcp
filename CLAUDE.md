@@ -2,8 +2,10 @@
 
 ## Non-negotiables
 
-- Test case data is stored only in `Parameters.vi` (array constant typed by
-  `Parameters.ctl`). Never create JSON, CSV or text files that hold test cases.
+- Test case data is stored only in the array constant in `Parameters.vi`.
+  Its element is `Parameters.ctl`, or a cluster of a `Scenario` string and
+  `Parameters.ctl` (see spike 01). Never create JSON, CSV or text files that
+  hold test cases.
 - JSON is allowed only as the in-memory transport of an MCP tool call.
 - Expected values must come from a specification, physics or a standard. Never
   fill expected values by running the code under test unless the user asks for
@@ -15,9 +17,15 @@
   and use no features, functions or properties added after 2020.
 - `.vi`, `.ctl`, `.lvclass`, `.lvlib` and `.lvproj` are binary to git. Do not
   edit them with text tools.
-- Until the scripting library exists, LabVIEW files are created by Anton by
-  hand. When a step needs a new VI, write its specification in `docs/` and
-  list it as a hand task instead of guessing at file contents.
+- VIs are generated from AIXML with the LabVIEW MCP plugin, in the running
+  LabVIEW 2020. The AIXML in `source/Scripting/aixml/` is the source of each
+  VI: change the AIXML and regenerate, never only the VI. Write the VI's
+  specification in `docs/` first.
+- Steps the plugin cannot do (for example opening a project and saving it in
+  the IDE) are hand tasks for Anton. List them instead of guessing at file
+  contents.
+- Test scripting VIs that save files on scratch copies of the fixtures, never
+  on `fixtures/` itself.
 
 ## Design rules
 

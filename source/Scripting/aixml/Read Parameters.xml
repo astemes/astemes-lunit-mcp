@@ -1,0 +1,10 @@
+<VI _name="Read Parameters.vi" description="Reads the test cases of a parameterized LUnit test as JSON.\0A\0ATest Class Path is the test's .lvclass. The cases are the value of the parameters array constant in the class's Parameters.vi (see Find Parameters Constant.vi)\2C converted with JSONtext. Clusters become objects keyed by label\3B enums are written by item name.\0A\0AReads only\3B never modifies or saves the VI.">
+  <Control _name="Test Class Path" conIdx="11" connection="required" outputs="value:100.value" type="path" uid="100" uid_parent="root" value=""/>
+  <Control _name="error in (no error)" conIdx="8" connection="recommended" outputs="value:101.value" type="cluster{bool.status,int32.code,string.source}" uid="101" uid_parent="root" value="[false,0,]"/>
+  <Call target="Find Parameters Constant.vi" inputs="Test Class Path:100.value,error in (no error):101.value" outputs="VI Reference:110.vi,Parameters Constant:110.const,Array Constants Found:,error out:110.err" uid="110" uid_parent="root"/>
+  <Node _name="Property Node" fields="read+Value" type="{LV.Constant}" inputs="reference:110.const,error in (no error):110.err" outputs="Value:111.v,reference out:,error out:111.err" uid="111" uid_parent="root"/>
+  <Call target="JSONtext.lvlib:Variant to JSON Text.vi" inputs="error in (no error):111.err,Variant:111.v,Pretty Print?:,enable LabVIEW extensions? (T):,LVClass Serializer:" outputs="error out:112.err,&lt;JSON&gt;:112.json,Name of data in Variant:" uid="112" uid_parent="root"/>
+  <Node _name="Close Reference" inputs="reference:110.vi,error in (no error):112.err" outputs="error out:113.err" uid="113" uid_parent="root"/>
+  <Indicator _name="Cases JSON" conIdx="3" connection="recommended" inputs="value:112.json" type="string" uid="600" uid_parent="root" value=""/>
+  <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:113.err" type="cluster{bool.status,int32.code,string.source}" uid="602" uid_parent="root" value="[false,0,]"/>
+</VI>

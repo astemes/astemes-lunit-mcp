@@ -3,7 +3,7 @@
 MCP tools that let an AI agent create, read and edit LUnit parameterized
 tests in LabVIEW, and run them.
 
-**Status:** prototype. Nothing is usable yet. Start with
+**Status:** prototype. Spike 01 (read and write test cases) works on fixture A. Start with
 [docs/spike-01-parameters-roundtrip.md](docs/spike-01-parameters-roundtrip.md).
 
 ## Core idea

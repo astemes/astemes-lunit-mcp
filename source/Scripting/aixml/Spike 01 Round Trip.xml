@@ -1,0 +1,24 @@
+<VI _name="Spike 01 Round Trip.vi" description="Spike 01 stability check. Reads the cases of a parameterized test and writes them back unchanged ten times\2C saving Parameters.vi each time\2C then reads once more.\0A\0AStable is true when every cycle had no error and the final read equals the first one (JSONtext Not Equivalent). Use on a scratch copy of a fixture\3B it saves Parameters.vi.">
+  <Control _name="Test Class Path" conIdx="11" connection="required" outputs="value:100.value" type="path" uid="100" uid_parent="root" value=""/>
+  <Control _name="error in (no error)" conIdx="8" connection="recommended" outputs="value:101.value" type="cluster{bool.status,int32.code,string.source}" uid="101" uid_parent="root" value="[false,0,]"/>
+  <Constant _name="Cycles" outputs="value:102.value" type="int32" uid="102" uid_parent="root" value="10"/>
+  <Call target="Read Parameters.vi" inputs="Test Class Path:100.value,error in (no error):101.value" outputs="Cases JSON:110.first,error out:110.err" uid="110" uid_parent="root"/>
+  <Structure _name="For Loop" count="" maxin="102.value" maxout="" uid="200" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:100.value" outputs="value:201.value" uid="201" uid_parent="200"/>
+    <Call target="Read Parameters.vi" inputs="Test Class Path:201.value,error in (no error):211.err" outputs="Cases JSON:212.json,error out:212.err" uid="212" uid_parent="200"/>
+    <Call target="Write Parameters.vi" inputs="Test Class Path:201.value,Cases JSON:212.json,error in (no error):212.err" outputs="Written JSON:,error out:213.err" uid="213" uid_parent="200"/>
+    <ShiftReg uid="210" uid_parent="200">
+      <Left inputs="value:110.err" outputs="value:211.err" uid="211" uid_parent="210"/>
+      <Right inputs="value:213.err" outputs="value:240.err" uid="214" uid_parent="210"/>
+    </ShiftReg>
+  </Structure>
+  <Call target="Read Parameters.vi" inputs="Test Class Path:100.value,error in (no error):240.err" outputs="Cases JSON:300.last,error out:300.err" uid="300" uid_parent="root"/>
+  <Call target="JSONtext.lvlib:Not Equivalent.vi" inputs="JSON :110.first,Other JSON:300.last,Offset:,Other Offset:" outputs="Not Equivalent:301.ne" uid="301" uid_parent="root"/>
+  <Node _name="Unbundle By Name" fields="status" inputs="input cluster:300.err" outputs="status:302.st" uid="302" uid_parent="root"/>
+  <Node _name="Or" inputs="x:301.ne,y:302.st" outputs="x .or. y?:303.bad" uid="303" uid_parent="root"/>
+  <Node _name="Not" inputs="x:303.bad" outputs=".not. x?:304.ok" uid="304" uid_parent="root"/>
+  <Indicator _name="Stable" conIdx="3" connection="recommended" inputs="value:304.ok" type="bool" uid="600" uid_parent="root" value="false"/>
+  <Indicator _name="First JSON" conIdx="2" connection="recommended" inputs="value:110.first" type="string" uid="601" uid_parent="root" value=""/>
+  <Indicator _name="Last JSON" conIdx="1" connection="recommended" inputs="value:300.last" type="string" uid="602" uid_parent="root" value=""/>
+  <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:300.err" type="cluster{bool.status,int32.code,string.source}" uid="603" uid_parent="root" value="[false,0,]"/>
+</VI>

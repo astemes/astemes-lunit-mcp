@@ -1,4 +1,4 @@
-<VI _name="Describe Parameters.vi" description="Describes the fields of a parameterized LUnit test's cases\2C from the type of the array constant in Parameters.vi.\0A\0AFields holds one line per leaf field\2C depth first\3A path TAB type TAB typedef TAB enum items\2C each line ending in LF. path joins cluster labels with a dot (Parameters.In). type is the VariantType type name (Double Float\2C Enum U16\2C String\2C Array...). typedef is the typedef name or empty. enum items are each preceded by the unit separator 0x1F (item text may contain |) and are empty for non-enums. An array field gives its own line (type Array) and then its element under path[] followed by the element's label (Channels[].DAQ Ch.Port)\3B clients drop that element label. Only the first dimension is described.\0A\0AReads only\3B never modifies or saves the VI.">
+<VI _name="Describe Parameters.vi" description="Describes the fields of a parameterized LUnit test's cases\2C from the type of the array constant in Parameters.vi.\0A\0AFields holds one line per leaf field\2C depth first\3A path TAB type TAB typedef TAB enum items\2C each line ending in LF. path joins cluster labels with a dot (Parameters.In). type is the type name from Get Type Information.vi (Double Float\2C Enum U16\2C String\2C Array...). typedef is the typedef name or empty. enum items are each preceded by the unit separator 0x1F (item text may contain |) and are empty for non-enums. An array field gives its own line (type Array) and then its element under path[] followed by the element's label (Channels[].DAQ Ch.Port)\3B clients drop that element label. Only the first dimension is described.\0A\0AReads only\3B never modifies or saves the VI.">
   <Control _name="Test Class Path" conIdx="11" connection="required" outputs="value:100.value" type="path" uid="100" uid_parent="root" value=""/>
   <Control _name="error in (no error)" conIdx="8" connection="recommended" outputs="value:101.value" type="cluster{bool.status,int32.code,string.source}" uid="101" uid_parent="root" value="[false,0,]"/>
   <Constant _name="Zero" outputs="value:102.value" type="int32" uid="102" uid_parent="root" value="0"/>
@@ -12,8 +12,8 @@
   <Call target="Find Parameters Constant.vi" inputs="Test Class Path:100.value,error in (no error):101.value" outputs="VI Reference:110.vi,Parameters Constant:110.const,Array Constants Found:,error out:110.err" uid="110" uid_parent="root"/>
   <Node _name="Property Node" fields="read+Value" type="{LV.Constant}" inputs="reference:110.const,error in (no error):110.err" outputs="Value:111.v,reference out:,error out:111.err" uid="111" uid_parent="root"/>
   <Node _name="Close Reference" inputs="reference:110.vi,error in (no error):111.err" outputs="error out:112.err" uid="112" uid_parent="root"/>
-  <Call target="VariantType.lvlib:GetArrayInfo.vi" inputs="error in (no error):112.err,Variant:111.v" outputs="error out:113.err,ArrayElement:113.elem,Array Lengths:,NDims:" uid="113" uid_parent="root"/>
-  <Call target="VariantType.lvlib:GetClusterInfo.vi" inputs="error in (no error):113.err,Variant:113.elem" outputs="error out:114.err,Cluster Elements:114.kids" uid="114" uid_parent="root"/>
+  <Call target="NI_Data Type.lvlib\3AGet Array Information.vi" inputs="variant:111.v,error in (no error):112.err" outputs="number of dimensions:,array lengths:,array element data type:113.elem,error out:113.err" uid="113" uid_parent="root"/>
+  <Call target="NI_Data Type.lvlib\3AGet Cluster Information.vi" inputs="variant:113.elem,error in (no error):113.err" outputs="cluster elements:114.kids,error out:114.err" uid="114" uid_parent="root"/>
   <Node _name="Array Size" inputs="array:114.kids" outputs="size(s):115.n" uid="115" uid_parent="root"/>
   <Node _name="Initialize Array" inputs="element:104.value,dimension size:115.n" outputs="initialized array:116.pre" uid="116" uid_parent="root"/>
   <Structure _name="While Loop" count="" uid="200" uid_parent="root">
@@ -45,7 +45,7 @@
     <Node _name="Index Array" inputs="array:214.p,index:201.zero" outputs="element:223.pre" uid="223" uid_parent="200"/>
     <Node _name="Delete From Array" inputs="array:211.q,length:202.one,index:201.zero" outputs="array w/ subset deleted:224.rq,deleted portion:" uid="224" uid_parent="200"/>
     <Node _name="Delete From Array" inputs="array:214.p,length:202.one,index:201.zero" outputs="array w/ subset deleted:225.rp,deleted portion:" uid="225" uid_parent="200"/>
-    <Call target="VariantType.lvlib:GetTypeInfo.vi" inputs="error in (no error):220.err,Variant:222.v" outputs="error out:226.err,HasTypedef:,Name:226.name,Type Enum:226.type,TypedefInfo:226.td" uid="226" uid_parent="200"/>
+    <Call target="NI_Data Type.lvlib\3AGet Type Information.vi" inputs="variant:222.v,error in (no error):220.err" outputs="type definition info:226.td,type:226.type,name:226.name,type definition:,error out:226.err" uid="226" uid_parent="200"/>
     <Node _name="Unbundle By Name" fields="Name" inputs="input cluster:226.td" outputs="Name:227.tdname" uid="227" uid_parent="200"/>
     <Node _name="Equal?" inputs="x:223.pre,y:203.empty" outputs="x = y?:228.top" uid="228" uid_parent="200"/>
     <Node _name="Concatenate Strings" inputs="string:223.pre,string:204.dot,string:226.name" outputs="concatenated string:229.joined" uid="229" uid_parent="200"/>
@@ -68,7 +68,7 @@
         <Tunnel _id="In5" outputs="value:415.full" uid="415" uid_parent="410"/>
         <Tunnel _id="In6" outputs="value:" uid="416" uid_parent="410"/>
         <Tunnel _id="In7" outputs="value:417.empty" uid="417" uid_parent="410"/>
-        <Call target="VariantType.lvlib:GetClusterInfo.vi" inputs="error in (no error):414.err,Variant:411.v" outputs="error out:418.err,Cluster Elements:418.kids" uid="418" uid_parent="410"/>
+        <Call target="NI_Data Type.lvlib\3AGet Cluster Information.vi" inputs="variant:411.v,error in (no error):414.err" outputs="cluster elements:418.kids,error out:418.err" uid="418" uid_parent="410"/>
         <Node _name="Array Size" inputs="array:418.kids" outputs="size(s):419.n" uid="419" uid_parent="410"/>
         <Node _name="Initialize Array" inputs="element:415.full,dimension size:419.n" outputs="initialized array:420.kp" uid="420" uid_parent="410"/>
         <Node _name="Insert Into Array" inputs="array:412.rq,index:429.value,new element/subarray:418.kids" outputs="output array:421.q" uid="421" uid_parent="410"/>
@@ -89,7 +89,7 @@
         <Tunnel _id="In5" outputs="value:" uid="435" uid_parent="430"/>
         <Tunnel _id="In6" outputs="value:436.pipe" uid="436" uid_parent="430"/>
         <Tunnel _id="In7" outputs="value:437.empty" uid="437" uid_parent="430"/>
-        <Call target="VariantType.lvlib:GetNumericInfo.vi" inputs="error in (no error):434.err,Variant:431.v" outputs="error out:438.err,representation:,Units:,EnumNames:438.names" uid="438" uid_parent="430"/>
+        <Call target="NI_Data Type.lvlib\3AGet Numeric Information.vi" inputs="variant:431.v,error in (no error):434.err" outputs="enum names:438.names,units:,representation:,error out:438.err" uid="438" uid_parent="430"/>
         <Structure _name="For Loop" count="" maxin="" maxout="" uid="500" uid_parent="430">
           <Tunnel _id="In1" inputs="value:438.names" mode="index" outputs="value:501.nm" uid="501" uid_parent="500"/>
           <Tunnel _id="In2" inputs="value:436.pipe" outputs="value:502.pipe" uid="502" uid_parent="500"/>
@@ -114,7 +114,7 @@
         <Tunnel _id="In5" outputs="value:485.full" uid="485" uid_parent="480"/>
         <Tunnel _id="In6" outputs="value:" uid="486" uid_parent="480"/>
         <Tunnel _id="In7" outputs="value:487.empty" uid="487" uid_parent="480"/>
-        <Call target="VariantType.lvlib:GetArrayInfo.vi" inputs="error in (no error):484.err,Variant:481.v" outputs="error out:488.err,ArrayElement:488.elem,Array Lengths:,NDims:" uid="488" uid_parent="480"/>
+        <Call target="NI_Data Type.lvlib\3AGet Array Information.vi" inputs="variant:481.v,error in (no error):484.err" outputs="number of dimensions:,array lengths:,array element data type:488.elem,error out:488.err" uid="488" uid_parent="480"/>
         <Constant _name="Brackets" outputs="value:489.value" type="string" uid="489" uid_parent="480" value="[]"/>
         <Constant _name="Front" outputs="value:490.value" type="int32" uid="490" uid_parent="480" value="0"/>
         <Node _name="Concatenate Strings" inputs="string:485.full,string:489.value" outputs="concatenated string:491.ep" uid="491" uid_parent="480"/>

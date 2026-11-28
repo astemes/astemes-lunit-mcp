@@ -1,0 +1,30 @@
+<VI _name="Unsaved VIs.vi" description="Names (one per line) of the VIs and controls in VI Paths that have unsaved front panel or block diagram changes (a control has no block diagram\2C so the block diagram read may fail and counts as no changes). Used before a field edit\2C which must not save or revert someone else's changes. Spec: docs/parameter-tools.md.">
+  <Control _name="VI Paths" conIdx="11" connection="required" outputs="value:100.value" type="array{string}" uid="100" uid_parent="root" value="[]"/>
+  <Control _name="error in (no error)" conIdx="8" connection="recommended" outputs="value:101.value" type="cluster{bool.status,int32.code,string.source}" uid="101" uid_parent="root" value="[false,0,]"/>
+  <Constant _name="LF" outputs="value:103.value" type="string" uid="103" uid_parent="root" value="\0A"/>
+  <Constant _name="empty" outputs="value:104.value" type="string" uid="104" uid_parent="root" value=""/>
+  <Structure _name="For Loop" count="" maxin="" maxout="" uid="200" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:100.value" mode="index" outputs="value:201.str" uid="201" uid_parent="200"/>
+    <Tunnel _id="In2" inputs="value:103.value" outputs="value:203.lf" uid="203" uid_parent="200"/>
+    <Tunnel _id="In3" inputs="value:104.value" outputs="value:207.empty" uid="207" uid_parent="200"/>
+    <ShiftReg uid="204" uid_parent="200">
+      <Left inputs="value:101.value" outputs="value:205.e" uid="205" uid_parent="204"/>
+      <Right inputs="value:230.err" outputs="value:206.err" uid="206" uid_parent="204"/>
+    </ShiftReg>
+    <Node _name="String To Path" inputs="string:201.str" outputs="path:210.p" uid="210" uid_parent="200"/>
+    <Node _name="Strip Path" inputs="path:210.p" outputs="stripped path:,name:211.name" uid="211" uid_parent="200"/>
+    <Node _name="Open VI Reference" inputs="vi path:210.p,error in (no error):205.e" outputs="vi reference:212.vi,error out:212.err" uid="212" uid_parent="200"/>
+    <Node _name="Property Node" fields="read+Modifications\3AFront Panel Mods Bitset" type="{LV.VI}" inputs="reference:212.vi,error in (no error):212.err" outputs="Modifications\3AFront Panel Mods Bitset:213.fp,reference out:,error out:213.err" uid="213" uid_parent="200"/>
+    <Node _name="Property Node" fields="read+Modifications\3ABlock Diagram Mods Bitset" type="{LV.VI}" inputs="reference:212.vi,error in (no error):213.err" outputs="Modifications\3ABlock Diagram Mods Bitset:219.bd,reference out:,error out:" uid="219" uid_parent="200"/>
+    <Node _name="Not Equal To 0?" inputs="x:213.fp" outputs="x != 0?:214.a" uid="214" uid_parent="200"/>
+    <Node _name="Not Equal To 0?" inputs="x:219.bd" outputs="x != 0?:215.b" uid="215" uid_parent="200"/>
+    <Node _name="Or" inputs="x:214.a,y:215.b" outputs="x .or. y?:216.mod" uid="216" uid_parent="200"/>
+    <Node _name="Concatenate Strings" inputs="string:211.name,string:203.lf" outputs="concatenated string:217.line" uid="217" uid_parent="200"/>
+    <Node _name="Select" inputs="s:216.mod,t:217.line,f:207.empty" outputs="s? t\3Af:218.out" uid="218" uid_parent="200"/>
+    <Node _name="Close Reference" inputs="reference:212.vi,error in (no error):213.err" outputs="error out:230.err" uid="230" uid_parent="200"/>
+    <Tunnel _id="Out1" inputs="value:218.out" mode="index" outputs="value:290.lines" uid="290" uid_parent="200"/>
+  </Structure>
+  <Node _name="Concatenate Strings" inputs="string:290.lines" outputs="concatenated string:300.s" uid="300" uid_parent="root"/>
+  <Indicator _name="Unsaved" conIdx="3" connection="recommended" inputs="value:300.s" type="string" uid="600" uid_parent="root" value=""/>
+  <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:206.err" type="cluster{bool.status,int32.code,string.source}" uid="602" uid_parent="root" value="[false,0,]"/>
+</VI>

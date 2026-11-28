@@ -175,6 +175,16 @@ def _reload() -> None:
         launcher.start(_project, _lv.port)
 
 
+def _refuse_unsaved(cls: str, members: list[str]) -> None:
+    """A field edit saves the members and may revert Parameters.ctl, so it
+    must not start while someone has unsaved changes in them."""
+    ctl = str(Path(cls).parent / "Parameters.ctl")
+    dirty = [n for n in _call("unsaved", ctl, *members).splitlines() if n]
+    if dirty:
+        raise RuntimeError("unsaved changes in LabVIEW: " + ", ".join(dirty)
+                           + ". Save or revert them first. Nothing was changed.")
+
+
 def _change_field(test_class: str, op: str, label: str, arg: str, items: list[str],
                   new_cases) -> str:
     """Change Parameters.ctl, write the remapped cases, save what changed.
@@ -190,6 +200,7 @@ def _change_field(test_class: str, op: str, label: str, arg: str, items: list[st
                            "or set LUNIT_MCP_PROJECT. Nothing was changed.")
     cls = _path(test_class)
     members = [str(p) for p in P.member_vis(Path(cls))]
+    _refuse_unsaved(cls, members)
     _call("edit_field", cls, str(F.OPS[op]), label, arg, *items)
     _call("save_changed", cls, *members)
     _reload()

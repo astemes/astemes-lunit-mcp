@@ -17,6 +17,10 @@ The Python server (`server/src/lunit_mcp/server.py`, `params.py`) does:
    shape B, `Scenario` is not a parameter. The last field cannot be removed.
    A field edit also needs a project to reload (step 4), so a server not
    started by this MCP server is refused here too.
+   Then `unsaved` → `Unsaved VIs.vi` on `Parameters.ctl` and the member VIs:
+   if any has unsaved changes, refuse. A field edit saves the members and
+   may revert the control, which would take someone else's edits with it.
+   (The refusal path is not measured yet: it needs a VI edited in the IDE.)
 2. **Read the cases** (remove and rename only).
 3. **`edit_field`** → `Edit Parameters Field.vi` changes `Parameters.ctl` and
    saves it. On any error it reverts the control and saves nothing.
@@ -116,5 +120,5 @@ an edit was not tested.
 ## Hand tasks
 
 - Add `Edit Parameters Field.vi`, `Save Changed VIs.vi`,
-  `Update Parameters Typedef.vi` and `Field Types.ctl` to the scripting
+  `Update Parameters Typedef.vi`, `Unsaved VIs.vi` and `Field Types.ctl` to the scripting
   library when the project is created.

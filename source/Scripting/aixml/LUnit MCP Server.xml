@@ -1,4 +1,4 @@
-<VI _name="LUnit MCP Server.vi" description="Command server for the LUnit MCP Python server. Run it from the project that holds the test classes\2C so scripting runs in that application instance.\0A\0AListens on 127.0.0.1\3APort\2C one connection at a time\2C many requests per connection. Each message is a 4-byte big-endian length followed by a flattened 1D string array. Request\3A [command\2C args...]. Reply\3A [code\2C payload]\2C code 0 on success\2C otherwise the LabVIEW error code with the error source as payload.\0A\0ACommands\3A ping\3B read_cases class\3B describe class\3B names class\3B write_cases class json\3B run_tests target report\3B edit_field class op field arg items...\3B save_changed class vis...\3B create_test project folder name\3B shutdown. Unknown command\3A error 5310. Stops on shutdown\2C on Stop\2C or after Idle Stop (ms) without a connection when that is above 0 (for tests). See docs/server.md.">
+<VI _name="LUnit MCP Server.vi" description="Command server for the LUnit MCP Python server. Run it from the project that holds the test classes\2C so scripting runs in that application instance.\0A\0AListens on 127.0.0.1\3APort\2C one connection at a time\2C many requests per connection. Each message is a 4-byte big-endian length followed by a flattened 1D string array. Request\3A [command\2C args...]. Reply\3A [code\2C payload]\2C code 0 on success\2C otherwise the LabVIEW error code with the error source as payload.\0A\0ACommands\3A ping\3B read_cases class\3B describe class\3B names class\3B write_cases class json\3B run_tests target report\3B edit_field class op field arg items...\3B save_changed class vis...\3B create_test project folder name\3B unsaved vis...\3B shutdown. Unknown command\3A error 5310. Stops on shutdown\2C on Stop\2C or after Idle Stop (ms) without a connection when that is above 0 (for tests). See docs/server.md.">
   <Control _name="Port" conIdx="11" connection="recommended" outputs="value:101.value" type="uint16" uid="101" uid_parent="root" value="58431"/>
   <Control _name="Idle Stop (ms)" conIdx="10" connection="recommended" outputs="value:99.value" type="int32" uid="99" uid_parent="root" value="0"/>
   <Constant _name="Address" outputs="value:102.value" type="string" uid="102" uid_parent="root" value="127.0.0.1"/>
@@ -228,6 +228,18 @@
               <Tunnel _id="Out1" inputs="value:969.s" uid="971" uid_parent="960"/>
               <Tunnel _id="Out2" inputs="value:968.err" uid="972" uid_parent="960"/>
               <Tunnel _id="Out3" inputs="value:970.value" uid="973" uid_parent="960"/>
+            </CaseFrame>
+            <CaseFrame selector="&quot;unsaved&quot;" selectout="" uid="980" uid_parent="500">
+              <Tunnel _id="In1" outputs="value:" uid="981" uid_parent="980"/>
+              <Tunnel _id="In2" outputs="value:" uid="982" uid_parent="980"/>
+              <Tunnel _id="In3" outputs="value:983.f" uid="983" uid_parent="980"/>
+              <Constant _name="one" outputs="value:984.value" type="int32" uid="984" uid_parent="980" value="1"/>
+              <Node _name="Array Subset" inputs="array:983.f,index:984.value,length:" outputs="subarray:985.paths" uid="985" uid_parent="980"/>
+              <Call target="Unsaved VIs.vi" inputs="VI Paths:985.paths,error in (no error):" outputs="Unsaved:986.t,error out:986.err" uid="986" uid_parent="980"/>
+              <Constant _name="No Quit" outputs="value:987.value" type="bool" uid="987" uid_parent="980" value="false"/>
+              <Tunnel _id="Out1" inputs="value:986.t" uid="988" uid_parent="980"/>
+              <Tunnel _id="Out2" inputs="value:986.err" uid="989" uid_parent="980"/>
+              <Tunnel _id="Out3" inputs="value:987.value" uid="990" uid_parent="980"/>
             </CaseFrame>
             <CaseFrame selector="&quot;shutdown&quot;" selectout="" uid="560" uid_parent="500">
               <Tunnel _id="In1" outputs="value:" uid="561" uid_parent="560"/>

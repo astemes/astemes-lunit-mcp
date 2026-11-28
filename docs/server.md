@@ -47,6 +47,7 @@ agent ──stdio/MCP──▶ Python server ──TCP 127.0.0.1──▶ LUnit 
 | `run_tests` | target path, report path | `true`/`false` (all passed) | `Run Tests.vi` |
 | `edit_field` | class path, operation (0 add, 1 remove, 2 rename), field, argument, enum items... | `ok` | `Edit Parameters Field.vi` |
 | `create_test` | project path, folder, class name | the new class path | `Create Parameterized Test.vi` |
+| `unsaved` | VI or control paths... | names with unsaved changes, one per line | `Unsaved VIs.vi` |
 | `save_changed` | class path, member VI paths... | one line per VI: name, saved/unchanged, execution state | `Save Changed VIs.vi` |
 | `shutdown` | | `bye` | |
 

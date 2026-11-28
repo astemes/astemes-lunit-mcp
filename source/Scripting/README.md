@@ -16,6 +16,7 @@ See [docs/spike-01-parameters-roundtrip.md](../../docs/spike-01-parameters-round
 | `Edit Parameters Field.vi` | Add, remove or rename a top-level field of `Parameters.ctl` and save it (docs/parameter-tools.md) |
 | `Field Types.ctl` | Typedef with one element per basic type; the source an added field is copied from |
 | `Update Parameters Typedef.vi` | `Update Typedef` on the cases constant in `Parameters.vi`, then save it |
+| `Unsaved VIs.vi` | Names of the given VIs and controls that have unsaved changes |
 | `Save Changed VIs.vi` | After a field edit: update the constant, save the class and the changed members, report broken ones |
 | `Create Parameterized Test.vi` | New test class from the add-on's template, added to a project (docs/create-test.md) |
 | `Run Tests.vi` | Run LUnit tests on a project, library or class; writes a JUnit report |

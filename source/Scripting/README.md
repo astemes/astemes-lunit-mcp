@@ -7,6 +7,7 @@ See [docs/spike-01-parameters-roundtrip.md](../../docs/spike-01-parameters-round
 | --- | --- |
 | `Find Parameters Constant.vi` | Open `Parameters.vi` of a test class and find its array constant |
 | `Read Parameters.vi` | Test cases as JSON |
+| `Scenario Names.vi` | Runs `Parameters.vi` and returns the scenario names LUnit shows |
 | `Describe Parameters.vi` | Field paths, types, typedef names and enum items of the cases |
 | `Show All Cases.vi` | Sizes the array constant so every case is visible (called by Write Parameters) |
 | `Write Parameters.vi` | Validate JSON against the constant's type, write and save |

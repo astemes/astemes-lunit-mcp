@@ -64,6 +64,30 @@ def test_report_skips_parameterized_summary():
     assert [f.index for f in r.failures] == [1, 2]
 
 
+def test_listing_marks_repeated_names():
+    cs = [{"Net": "A", "V": 1}, {"Net": "B", "V": 2}, {"Net": "A", "V": 3}]
+    assert C.listing(cs, ["Net A", "Net B", "Net A"]) == [
+        '#0 "Net A": Net=A, V=1', '#1 "Net B": Net=B, V=2',
+        '#2 "Net A": Net=A, V=3  (same name as #0)']
+    # names that do not map 1:1 to cases are not shown
+    assert C.listing(cs, ["x"]) == ["#0: Net=A, V=1", "#1: Net=B, V=2", "#2: Net=A, V=3"]
+    assert C.parse_names("a\nb\n") == ["a", "b"]
+
+
+def test_failures_grouped_by_case():
+    from lunit_mcp.report import Failure, Result
+    from lunit_mcp.server import failure_lines
+    f = lambda m, i, msg: Failure("T.lvclass", f"{m}:{i} - n{i}", m, i, f"n{i}", "Failed", [msg])
+    res = Result(failures=[f("A.vi", 1, "x"), f("B.vi", 1, "y"), f("A.vi", 2, "z")],
+                 methods={"T.lvclass": {"A.vi", "B.vi", "C.vi"}})
+    cases = [{"V": 0}, {"V": 1}, {"V": 2}]
+    assert failure_lines(res, lambda s: cases) == [
+        "FAIL T #1 'n1' in A.vi, B.vi (2 of 3 methods) [V=1]",
+        "  A.vi: x", "  B.vi: y",
+        "FAIL T #2 'n2' in A.vi (1 of 3 methods) [V=2]",
+        "  z"]
+
+
 def _rows(*rows):
     # Describe Parameters.vi lines: path TAB type TAB typedef TAB items,
     # each item preceded by 0x1F.

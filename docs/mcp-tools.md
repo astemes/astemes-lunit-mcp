@@ -52,19 +52,19 @@ objects.
    {Port: I32, Channel: I32}`). Today an array is a leaf with no element
    type. Keep big enums on one line; they are the values the agent picks
    from, so do not truncate them.
-3. **Show the names LUnit will show.** `lunit_get_test_cases` and every
+3. **Done 2026-11-28** (`Scenario Names.vi`; writes show the changed case only, to save tokens). **Show the names LUnit will show.** `lunit_get_test_cases` and every
    write result list `#index "name"`. Get the names by running `Parameters.vi`
    itself (dynamically, in the project's application instance): its
    `Parameters` output is `array of {Name, Parameters}`. Mark repeated names.
    After a write, run it again so the agent sees the new names.
-4. **Find the constant by its wire.** Take the array constant wired into
+4. **Done 2026-11-28, simpler:** the one array constant whose terminal has a wire, else the only array constant; the wire is not followed to `Build Parameters.vi`. **Find the constant by its wire.** Take the array constant wired into
    the `Parameters` input of the `Build Parameters.vi` call; fall back to
    "the only array constant". Never go by label.
-5. **Refuse computed cases clearly.** No array constant: error 5300 with
+5. **Done 2026-11-28** (for writes and reads of cases). **Refuse computed cases clearly.** No array constant: error 5300 with
    "the cases in Parameters.vi are computed by code, not stored in a
    constant; edit Parameters.vi by hand". Reads may still list the names by
    running `Parameters.vi`.
-6. **Group run results by case.** `lunit_run_tests` lists each failed case
+6. **Done 2026-11-28.** **Group run results by case.** `lunit_run_tests` lists each failed case
    once, with the methods it failed in (`#3 "Net X": failed in Test A, Test
    B (2 of 3)`), then the assertion messages. Cheaper and easier to act on
    than one line per method per case.
@@ -85,7 +85,7 @@ project plus a filter: a class path is the filter. Cases are passed flat.
 | Tool | Inputs | Returns |
 | --- | --- | --- |
 | `lunit_describe_parameters` | test class | Fields of `Parameters.ctl`: label, type, enum items |
-| `lunit_get_test_cases` | test class | All cases, each with its index |
+| `lunit_get_test_cases` | test class | All cases, each with its index and the name LUnit shows |
 | `lunit_add_test_case` | test class, case, optional `insert_at` (default: end) | The full case list after the write |
 | `lunit_update_test_case` | test class, index, fields to change | The full case list after the write |
 | `lunit_remove_test_case` | test class, index | The full case list after the write |

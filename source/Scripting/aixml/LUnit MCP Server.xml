@@ -1,4 +1,4 @@
-<VI _name="LUnit MCP Server.vi" description="Command server for the LUnit MCP Python server. Run it from the project that holds the test classes\2C so scripting runs in that application instance.\0A\0AListens on 127.0.0.1\3APort\2C one connection at a time\2C many requests per connection. Each message is a 4-byte big-endian length followed by a flattened 1D string array. Request\3A [command\2C args...]. Reply\3A [code\2C payload]\2C code 0 on success\2C otherwise the LabVIEW error code with the error source as payload.\0A\0ACommands\3A ping\3B read_cases class\3B write_cases class json\3B run_tests target report\3B shutdown. Unknown command\3A error 5310. Stops on shutdown\2C on Stop\2C or after Idle Stop (ms) without a connection when that is above 0 (for tests). See docs/server.md.">
+<VI _name="LUnit MCP Server.vi" description="Command server for the LUnit MCP Python server. Run it from the project that holds the test classes\2C so scripting runs in that application instance.\0A\0AListens on 127.0.0.1\3APort\2C one connection at a time\2C many requests per connection. Each message is a 4-byte big-endian length followed by a flattened 1D string array. Request\3A [command\2C args...]. Reply\3A [code\2C payload]\2C code 0 on success\2C otherwise the LabVIEW error code with the error source as payload.\0A\0ACommands\3A ping\3B read_cases class\3B describe class\3B names class\3B write_cases class json\3B run_tests target report\3B shutdown. Unknown command\3A error 5310. Stops on shutdown\2C on Stop\2C or after Idle Stop (ms) without a connection when that is above 0 (for tests). See docs/server.md.">
   <Control _name="Port" conIdx="11" connection="recommended" outputs="value:101.value" type="uint16" uid="101" uid_parent="root" value="58431"/>
   <Control _name="Idle Stop (ms)" conIdx="10" connection="recommended" outputs="value:99.value" type="int32" uid="99" uid_parent="root" value="0"/>
   <Constant _name="Address" outputs="value:102.value" type="string" uid="102" uid_parent="root" value="127.0.0.1"/>
@@ -94,7 +94,7 @@
             <CaseFrame selector="&quot;ping&quot;" selectout="" uid="510" uid_parent="500">
               <Tunnel _id="In1" outputs="value:" uid="511" uid_parent="510"/>
               <Tunnel _id="In2" outputs="value:" uid="512" uid_parent="510"/>
-              <Constant _name="Version" outputs="value:513.value" type="string" uid="513" uid_parent="510" value="LUnit MCP 0.2"/>
+              <Constant _name="Version" outputs="value:513.value" type="string" uid="513" uid_parent="510" value="LUnit MCP 0.3"/>
               <Constant _name="No Error" outputs="value:514.value" type="cluster{bool.status,int32.code,string.source}" uid="514" uid_parent="510" value="[false,0,]"/>
               <Constant _name="No Quit" outputs="value:515.value" type="bool" uid="515" uid_parent="510" value="false"/>
               <Tunnel _id="Out1" inputs="value:513.value" uid="516" uid_parent="510"/>
@@ -164,6 +164,16 @@
               <Tunnel _id="Out1" inputs="value:594.f" uid="596" uid_parent="590"/>
               <Tunnel _id="Out2" inputs="value:594.err" uid="597" uid_parent="590"/>
               <Tunnel _id="Out3" inputs="value:595.value" uid="598" uid_parent="590"/>
+            </CaseFrame>
+            <CaseFrame selector="&quot;names&quot;" selectout="" uid="900" uid_parent="500">
+              <Tunnel _id="In1" outputs="value:901.a1" uid="901" uid_parent="900"/>
+              <Tunnel _id="In2" outputs="value:" uid="902" uid_parent="900"/>
+              <Node _name="String To Path" inputs="string:901.a1" outputs="path:903.p" uid="903" uid_parent="900"/>
+              <Call target="Scenario Names.vi" inputs="Test Class Path:903.p,error in (no error):" outputs="Names:,Names Text:904.t,error out:904.err" uid="904" uid_parent="900"/>
+              <Constant _name="No Quit" outputs="value:905.value" type="bool" uid="905" uid_parent="900" value="false"/>
+              <Tunnel _id="Out1" inputs="value:904.t" uid="906" uid_parent="900"/>
+              <Tunnel _id="Out2" inputs="value:904.err" uid="907" uid_parent="900"/>
+              <Tunnel _id="Out3" inputs="value:905.value" uid="908" uid_parent="900"/>
             </CaseFrame>
             <CaseFrame selector="&quot;shutdown&quot;" selectout="" uid="560" uid_parent="500">
               <Tunnel _id="In1" outputs="value:" uid="561" uid_parent="560"/>

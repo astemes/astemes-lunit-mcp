@@ -100,6 +100,29 @@ def _write(test_class: str, new: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return C.loads(_call("write_cases", _path(test_class), C.dumps(new)))
 
 
+def _names(test_class: str) -> list[str] | None:
+    """Scenario names as LUnit shows them, by running Parameters.vi. None if
+    that fails: names are a help, never a reason to fail a read or write."""
+    try:
+        return C.parse_names(_call("names", _path(test_class)))
+    except RuntimeError:
+        return None
+
+
+def _list(test_class: str, cases: list[dict[str, Any]]) -> str:
+    names = _names(test_class)
+    lines = C.listing(cases, names)
+    note = "" if names is None or len(names) == len(cases) else (
+        f"\n(Parameters.vi makes {len(names)} scenarios from {len(cases)} cases;"
+        " names not shown)")
+    return "\n".join(lines) + note
+
+
+def _one(test_class: str, cases: list[dict[str, Any]], i: int) -> str:
+    """Line of case i after a write, named as LUnit will name it."""
+    return C.listing(cases, _names(test_class))[i]
+
+
 def _index(i: int, n: int) -> int:
     if not -n <= i < n:
         raise ValueError(f"index {i} out of range; {n} cases")
@@ -116,12 +139,13 @@ def lunit_describe_parameters(test_class: str) -> str:
 @_tool()
 def lunit_get_test_cases(test_class: str) -> str:
     """List the cases in a parameterized LUnit test's Parameters.vi, one line
-    each: `#index "Scenario": field=value, ...`. test_class: path to the
-    test's .lvclass."""
+    each: `#index "name": field=value, ...`. The name is the one LUnit shows;
+    names can repeat, so always address a case by its index. test_class:
+    path to the test's .lvclass."""
     cs = _read(test_class)
     if not cs:
         return "0 cases"
-    return f"{len(cs)} cases\n" + "\n".join(C.case_line(i, c) for i, c in enumerate(cs))
+    return f"{len(cs)} cases\n" + _list(test_class, cs)
 
 
 @_tool()
@@ -138,7 +162,7 @@ def lunit_add_test_case(test_class: str, case: dict[str, Any],
     cs.insert(i, new_case)
     out = _write(test_class, cs)
     shift = "" if i == len(out) - 1 else f"; cases after #{i} moved up by 1"
-    return f"{len(out)} cases; added {C.case_line(i, out[i])}{shift}"
+    return f"{len(out)} cases; added {_one(test_class, out, i)}{shift}"
 
 
 @_tool()
@@ -149,7 +173,7 @@ def lunit_update_test_case(test_class: str, index: int, fields: dict[str, Any]) 
     i = _index(index, len(cs))
     cs[i] = C.merge(cs[i], fields)
     out = _write(test_class, cs)
-    return f"{len(out)} cases; updated {C.case_line(i, out[i])}"
+    return f"{len(out)} cases; updated {_one(test_class, out, i)}"
 
 
 @_tool()
@@ -170,8 +194,7 @@ def lunit_set_test_cases(test_class: str, cases: list[dict[str, Any]]) -> str:
     cur = _read(test_class)
     like = cur if cur or not cases else [C.to_native(cases[0], [])]
     out = _write(test_class, [C.to_native(c, like) for c in cases])
-    return f"{len(out)} cases written\n" + "\n".join(
-        C.case_line(i, c) for i, c in enumerate(out))
+    return f"{len(out)} cases written\n" + _list(test_class, out)
 
 
 def _class_file(target: Path, suite: str) -> Path | None:
@@ -213,26 +236,46 @@ def lunit_run_tests(target: str) -> str:
     if not res.failures:
         return head
 
-    lines = [head]
     case_cache: dict[str, list[dict[str, Any]] | None] = {}
+
+    def cases_of(suite: str) -> list[dict[str, Any]] | None:
+        if suite not in case_cache:
+            cf = _class_file(tpath, suite)
+            try:
+                case_cache[suite] = _read(str(cf)) if cf else None
+            except RuntimeError:
+                case_cache[suite] = None
+        return case_cache[suite]
+
+    return "\n".join([head] + failure_lines(res, cases_of))
+
+
+def failure_lines(res, cases_of) -> list[str]:
+    """One block per failed case (not per method x case): the methods it
+    failed in, its parameters, then each method's messages."""
+    lines: list[str] = []
+    groups: dict[tuple[str, int], list] = {}
     for f in res.failures:
-        cls = f.suite.removesuffix(".lvclass")
-        if f.index is not None:
-            if f.suite not in case_cache:
-                cf = _class_file(tpath, f.suite)
-                try:
-                    case_cache[f.suite] = _read(str(cf)) if cf else None
-                except RuntimeError:
-                    case_cache[f.suite] = None
-            cs = case_cache[f.suite]
-            line = f"FAIL {cls}:{f.method} #{f.index} {f.scenario!r}"
-            if cs is not None and f.index < len(cs):
-                line += f" [{C.params_text(cs[f.index])}]"
+        if f.index is None:
+            lines.append(f"{f.status.upper()} {f.suite.removesuffix('.lvclass')}:{f.name}")
+            lines.extend(f"  {m}" for m in f.messages)
         else:
-            line = f"{f.status.upper()} {cls}:{f.name}"
+            groups.setdefault((f.suite, f.index), []).append(f)
+    for (suite, index), fs in sorted(groups.items()):
+        cls = suite.removesuffix(".lvclass")
+        total = len(res.methods.get(suite, ())) or len(fs)
+        methods = ", ".join(f.method for f in fs)
+        line = f"FAIL {cls} #{index} {fs[0].scenario!r} in {methods}"
+        if total > 1:
+            line += f" ({len(fs)} of {total} methods)"
+        cs = cases_of(suite)
+        if cs is not None and index < len(cs):
+            line += f" [{C.params_text(cs[index])}]"
         lines.append(line)
-        lines.extend(f"  {m}" for m in f.messages)
-    return "\n".join(lines)
+        for f in fs:
+            pre = f"  {f.method}: " if len(fs) > 1 else "  "
+            lines.extend(pre + m for m in f.messages)
+    return lines
 
 
 @_tool()

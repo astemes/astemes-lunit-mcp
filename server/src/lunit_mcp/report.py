@@ -30,6 +30,8 @@ class Result:
     skipped: int = 0
     time: float = 0.0
     failures: list[Failure] = field(default_factory=list)
+    # parameterized methods per suite, so a failed case can say "2 of 15"
+    methods: dict[str, set[str]] = field(default_factory=dict)
 
 
 def _message(el: ET.Element) -> str:
@@ -51,6 +53,8 @@ def parse(xml_text: str) -> Result:
         # A parameterized method also gets one summary testcase named after
         # the method itself; its scenarios are reported on their own.
         parents = {m["method"] for m in (_PARAM_NAME.match(t.get("name", "")) for t in tcs) if m}
+        if parents:
+            r.methods.setdefault(sname, set()).update(parents)
         for tc in tcs:
             if tc.get("name", "") in parents:
                 continue

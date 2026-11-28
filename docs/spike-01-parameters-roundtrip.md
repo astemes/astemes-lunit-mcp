@@ -153,6 +153,26 @@ Parameters.Expected Out	Double Float
 Parameters.Direction	Enum U16		<US>F to C<US>C to F
 ```
 
+### `Scenario Names.vi`
+
+In: Test Class Path, error in. Out: Names, Names Text (LF-joined), error
+out. Opens the sibling `Parameters.vi`, runs it (Run VI, wait), reads its
+`Parameters` output with Ctrl Val.Get and Variant To Data into
+`array of {Name, LabVIEW class}` (`ref{UDClassInst}` in AIXML), and keeps
+the names. Its `error out` is merged in. Measured on fixture A: Freezing,
+Tiny, Third. Running it from the server between writes does not reserve the
+class: writes and runs after it still work.
+
+### `Find Parameters Constant.vi`: which constant
+
+The parameters constant is the one array constant whose terminal has a wire
+(`{LV.Constant}` Terminal, `{LV.Terminal}` Connected Wire, not an invalid
+refnum). Loose array constants next to it are ignored. If no array constant
+or several are wired, it falls back to the only array constant. Otherwise
+error 5300, which also names the case of cases computed in code. Measured on
+probes: a wired constant beside a loose one of the same type is found; a VI
+with no array constant gives 5300 with "found 0 array constants".
+
 ### `Show All Cases.vi`
 
 In: Parameters Constant ({LV.Constant}), Cases JSON, error in. Out: error

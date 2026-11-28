@@ -94,10 +94,37 @@ def params_text(case: dict[str, Any]) -> str:
     return ", ".join(f"{k}={value_text(v)}" for k, v in f.items())
 
 
-def case_line(i: int, case: dict[str, Any]) -> str:
-    name = case.get(SCENARIO) if is_shape_b(case) else None
+def case_line(i: int, case: dict[str, Any], name: str | None = None) -> str:
+    """`#i "name": k=v, ...`. name is what LUnit shows (from Parameters.vi);
+    without it, shape B falls back to the Scenario field."""
+    if name is None and is_shape_b(case):
+        name = case.get(SCENARIO)
     head = f"#{i} {json.dumps(name, ensure_ascii=False)}" if name is not None else f"#{i}"
     return f"{head}: {params_text(case)}"
+
+
+def parse_names(text: str) -> list[str]:
+    """Scenario Names.vi's Names Text: one name per line."""
+    lines = text.replace("\r", "").split("\n")
+    return lines[:-1] if lines and lines[-1] == "" else lines
+
+
+def listing(cases: list[dict[str, Any]], names: list[str] | None) -> list[str]:
+    """One line per case, named as LUnit names them, with repeats marked."""
+    if names is not None and len(names) != len(cases):
+        names = None  # Build Parameters.vi does not map 1:1; do not guess
+    first: dict[str, int] = {}
+    out = []
+    for i, c in enumerate(cases):
+        n = names[i] if names is not None else None
+        line = case_line(i, c, n)
+        if n is not None:
+            if n in first:
+                line += f"  (same name as #{first[n]})"
+            else:
+                first[n] = i
+        out.append(line)
+    return out
 
 
 def label(i: int, case: dict[str, Any]) -> str:

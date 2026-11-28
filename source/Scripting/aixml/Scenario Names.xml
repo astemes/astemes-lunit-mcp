@@ -1,0 +1,36 @@
+<VI _name="Scenario Names.vi" description="Returns the scenario names LUnit shows for a parameterized test\2C by running its Parameters.vi.\0A\0ATest Class Path is the test's .lvclass\3B Parameters.vi is the sibling file. It is opened in the caller's application instance and run with its default inputs\2C so Build Parameters.vi makes the names exactly as LUnit does. Its Parameters output (array of Name and class) is read through a variant\3B only Name is kept. Names Text is the names joined with LF\2C one per line.\0A\0AParameters.vi's own error out is merged into error out. Nothing is modified or saved.">
+  <Control _name="Test Class Path" conIdx="11" connection="required" outputs="value:100.value" type="path" uid="100" uid_parent="root" value=""/>
+  <Control _name="error in (no error)" conIdx="8" connection="recommended" outputs="value:101.value" type="cluster{bool.status,int32.code,string.source}" uid="101" uid_parent="root" value="[false,0,]"/>
+  <Constant _name="Parameters VI Name" outputs="value:102.value" type="path" uid="102" uid_parent="root" value="Parameters.vi"/>
+  <Constant _name="Wait" outputs="value:103.value" type="bool" uid="103" uid_parent="root" value="true"/>
+  <Constant _name="Parameters Indicator" outputs="value:104.value" type="string" uid="104" uid_parent="root" value="Parameters"/>
+  <Constant _name="Error Indicator" outputs="value:105.value" type="string" uid="105" uid_parent="root" value="error out"/>
+  <Constant _name="Scenarios Type" outputs="value:106.value" type="array{cluster{string.Name,ref{UDClassInst}.Parameters}.Parameter}" uid="106" uid_parent="root" value="[]"/>
+  <Constant _name="Error Type" outputs="value:107.value" type="cluster{bool.status,int32.code,string.source}" uid="107" uid_parent="root" value="[false,0,]"/>
+  <Constant _name="Empty" outputs="value:108.value" type="string" uid="108" uid_parent="root" value=""/>
+  <Constant _name="LF" outputs="value:109.value" type="string" uid="109" uid_parent="root" value="\0A"/>
+  <Node _name="Strip Path" inputs="path:100.value" outputs="stripped path:110.dir,name:" uid="110" uid_parent="root"/>
+  <Node _name="Build Path" inputs="base path:110.dir,name or relative path:102.value" outputs="appended path:111.p" uid="111" uid_parent="root"/>
+  <Node _name="Open VI Reference" inputs="vi path:111.p,error in (no error):101.value" outputs="vi reference:112.vi,error out:112.err" uid="112" uid_parent="root"/>
+  <Node _name="Invoke Node" target="Run VI" type="{LV.VI}" inputs="reference:112.vi,error in (no error):112.err,Wait until done:103.value,Auto Dispose Ref:" outputs="reference out:,error out:113.err" uid="113" uid_parent="root"/>
+  <Node _name="Invoke Node" target="Ctrl Val.Get" type="{LV.VI}" inputs="reference:112.vi,error in (no error):113.err,Control Name:104.value" outputs="reference out:,Value:114.v,error out:114.err" uid="114" uid_parent="root"/>
+  <Node _name="Invoke Node" target="Ctrl Val.Get" type="{LV.VI}" inputs="reference:112.vi,error in (no error):114.err,Control Name:105.value" outputs="reference out:,Value:115.v,error out:115.err" uid="115" uid_parent="root"/>
+  <Node _name="Variant To Data" inputs="variant:114.v,type:106.value,error in:115.err" outputs="data:116.d,error out:116.err" uid="116" uid_parent="root"/>
+  <Node _name="Variant To Data" inputs="variant:115.v,type:107.value,error in:116.err" outputs="data:117.viErr,error out:117.err" uid="117" uid_parent="root"/>
+  <Node _name="Close Reference" inputs="reference:112.vi,error in (no error):117.err" outputs="error out:118.err" uid="118" uid_parent="root"/>
+  <Node _name="Merge Errors" inputs="error in:118.err,error in:117.viErr" outputs="error out:119.err" uid="119" uid_parent="root"/>
+  <Structure _name="For Loop" count="" maxin="" maxout="" uid="200" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:116.d" mode="index" outputs="value:201.e" uid="201" uid_parent="200"/>
+    <Tunnel _id="In2" inputs="value:109.value" outputs="value:202.lf" uid="202" uid_parent="200"/>
+    <ShiftReg uid="210" uid_parent="200">
+      <Left inputs="value:108.value" outputs="value:211.acc" uid="211" uid_parent="210"/>
+      <Right inputs="value:204.acc" outputs="value:212.text" uid="212" uid_parent="210"/>
+    </ShiftReg>
+    <Node _name="Unbundle By Name" fields="Name" inputs="input cluster:201.e" outputs="Name:203.n" uid="203" uid_parent="200"/>
+    <Node _name="Concatenate Strings" inputs="string:211.acc,string:203.n,string:202.lf" outputs="concatenated string:204.acc" uid="204" uid_parent="200"/>
+    <Tunnel _id="Out1" inputs="value:203.n" mode="index" outputs="value:205.names" uid="205" uid_parent="200"/>
+  </Structure>
+  <Indicator _name="Names" conIdx="3" connection="recommended" inputs="value:205.names" type="array{string.Name}" uid="600" uid_parent="root" value="[]"/>
+  <Indicator _name="Names Text" conIdx="2" connection="recommended" inputs="value:212.text" type="string" uid="601" uid_parent="root" value=""/>
+  <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:119.err" type="cluster{bool.status,int32.code,string.source}" uid="602" uid_parent="root" value="[false,0,]"/>
+</VI>

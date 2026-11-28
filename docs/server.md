@@ -42,7 +42,8 @@ agent ──stdio/MCP──▶ Python server ──TCP 127.0.0.1──▶ LUnit 
 | `ping` | | `LUnit MCP <version>` | |
 | `read_cases` | class path | cases JSON | `Read Parameters.vi` |
 | `write_cases` | class path, cases JSON | written JSON | `Write Parameters.vi` |
-| `describe` | class path | one line per leaf field: path, type, typedef, `|`items | `Describe Parameters.vi` |
+| `describe` | class path | one line per field: path, type, typedef, items (each after 0x1F) | `Describe Parameters.vi` |
+| `names` | class path | the scenario names LUnit shows, one per line, from running `Parameters.vi` | `Scenario Names.vi` |
 | `run_tests` | target path, report path | `true`/`false` (all passed) | `Run Tests.vi` |
 | `shutdown` | | `bye` | |
 
@@ -116,12 +117,12 @@ Environment overrides: `LUNIT_MCP_LABVIEW`, `LUNIT_MCP_LABVIEWCLI`,
 | Tool | Does |
 | --- | --- |
 | `lunit_describe_parameters` | Fields: name, type, enum items, shape |
-| `lunit_get_test_cases` | One line per case: `#i "Scenario": field=value, ...` |
+| `lunit_get_test_cases` | One line per case: `#i "name": field=value, ...`, name as LUnit shows it, repeats marked |
 | `lunit_add_test_case` | Add a flat case (`{"Scenario": .., "<field>": ..}`), optional `insert_at` |
 | `lunit_update_test_case` | Change named fields of one case |
 | `lunit_remove_test_case` | Remove one case |
 | `lunit_set_test_cases` | Replace all cases |
-| `lunit_run_tests` | Run a `.lvproj`, `.lvlib` or `.lvclass`; counts plus failures |
+| `lunit_run_tests` | Run a `.lvproj`, `.lvlib` or `.lvclass`; counts, then one block per failed case: the methods it failed in, its parameters, the messages |
 | `lunit_start_server` | Start the server VI in a project via LabVIEWCLI |
 | `lunit_stop_server` | Stop it |
 | `lunit_ping` | Check that the server VI runs |

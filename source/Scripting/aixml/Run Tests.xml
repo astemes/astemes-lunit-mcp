@@ -1,0 +1,10 @@
+<VI _name="Run Tests.vi" description="Runs LUnit tests and writes a report\2C with LUnit Execution API.lvclass\3ALUnit Run Tests.vi on a single thread (deterministic order).\0A\0ATarget Path is a .lvproj\2C .lvlib or .lvclass. Report Path ending in .xml gives a JUnit-style XML report. LUnit does not overwrite an existing report but writes a numbered sibling\2C so pass a new path for every run.">
+  <Control _name="Target Path" conIdx="11" connection="required" outputs="value:10.value" type="path" uid="4200" uid_parent="root" value="" />
+  <Control _name="Report Path" conIdx="10" connection="required" outputs="value:11.value" type="path" uid="4210" uid_parent="root" value="" />
+  <Control _name="error in (no error)" conIdx="8" connection="recommended" outputs="value:12.value" type="cluster{bool.status,int32.code,string.source}" uid="4220" uid_parent="root" value="[false,0,]" />
+  <Constant _name="Parallel" outputs="value:13.value" type="bool" uid="4230" uid_parent="root" value="false" />
+  <Call target="LUnit Execution API.lvclass:LUnit Run Tests.vi" inputs="Project\2C Library\2C or Test Class Path:10.value,Report Output path:11.value,error in (no error):12.value,Run Tests In Parallel? (T):13.value" outputs="error out:30.err,Output:30.out,All Passed?:30.passed" uid="4240" uid_parent="root" />
+  <Indicator _name="All Passed?" conIdx="3" connection="recommended" inputs="value:30.passed" type="bool" uid="4250" uid_parent="root" value="false" />
+  <Indicator _name="Output" conIdx="2" connection="recommended" inputs="value:30.out" type="string" uid="4260" uid_parent="root" value="" />
+  <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:30.err" type="cluster{bool.status,int32.code,string.source}" uid="42" uid_parent="root" value="[false,0,]" />
+</VI>

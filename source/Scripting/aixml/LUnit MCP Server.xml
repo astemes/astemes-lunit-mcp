@@ -1,0 +1,230 @@
+<VI _name="LUnit MCP Server.vi" description="Command server for the LUnit MCP Python server. Run it from the project that holds the test classes\2C so scripting runs in that application instance.\0A\0AListens on 127.0.0.1\3APort\2C one connection at a time\2C many requests per connection. Each message is a 4-byte big-endian length followed by a flattened 1D string array. Request\3A [command\2C args...]. Reply\3A [code\2C payload]\2C code 0 on success\2C otherwise the LabVIEW error code with the error source as payload.\0A\0ACommands\3A ping\3B read_cases class\3B write_cases class json\3B run_tests target report\3B shutdown. Unknown command\3A error 5310. Stops on shutdown\2C on Stop\2C or after Idle Stop (ms) without a connection when that is above 0 (for tests). See docs/server.md.">
+  <Control _name="Port" conIdx="11" connection="recommended" outputs="value:101.value" type="uint16" uid="101" uid_parent="root" value="58431"/>
+  <Control _name="Idle Stop (ms)" conIdx="10" connection="recommended" outputs="value:99.value" type="int32" uid="99" uid_parent="root" value="0"/>
+  <Constant _name="Address" outputs="value:102.value" type="string" uid="102" uid_parent="root" value="127.0.0.1"/>
+  <Constant _name="Wait ms" outputs="value:103.value" type="int32" uid="103" uid_parent="root" value="250"/>
+  <Constant _name="Forever" outputs="value:104.value" type="int32" uid="104" uid_parent="root" value="-1"/>
+  <Constant _name="Four" outputs="value:105.value" type="int32" uid="105" uid_parent="root" value="4"/>
+  <Constant _name="I32 Type" outputs="value:106.value" type="int32" uid="106" uid_parent="root" value="0"/>
+  <Constant _name="Fields Type" outputs="value:107.value" type="array{string}" uid="107" uid_parent="root" value="[]"/>
+  <Constant _name="Zero" outputs="value:108.value" type="int32" uid="108" uid_parent="root" value="0"/>
+  <Constant _name="One" outputs="value:109.value" type="int32" uid="109" uid_parent="root" value="1"/>
+  <Constant _name="Two" outputs="value:110.value" type="int32" uid="110" uid_parent="root" value="2"/>
+  <Constant _name="OK Code" outputs="value:111.value" type="string" uid="111" uid_parent="root" value="0"/>
+  <Node _name="String To IP" inputs="name:102.value" outputs="net address:119.ip" uid="119" uid_parent="root"/>
+  <Node _name="TCP Create Listener" inputs="service name:,port:101.value,timeout ms (25000):,error in (no error):,net address:119.ip" outputs="listener ID:120.lis,port:,error out:120.err" uid="120" uid_parent="root"/>
+  <Structure _name="While Loop" count="" uid="200" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:120.lis" outputs="value:201.lis" uid="201" uid_parent="200"/>
+    <Tunnel _id="In2" inputs="value:103.value" outputs="value:202.wait" uid="202" uid_parent="200"/>
+    <Tunnel _id="In3" inputs="value:104.value" outputs="value:203.forever" uid="203" uid_parent="200"/>
+    <Tunnel _id="In4" inputs="value:105.value" outputs="value:204.four" uid="204" uid_parent="200"/>
+    <Tunnel _id="In5" inputs="value:106.value" outputs="value:205.i32" uid="205" uid_parent="200"/>
+    <Tunnel _id="In6" inputs="value:107.value" outputs="value:206.ftype" uid="206" uid_parent="200"/>
+    <Tunnel _id="In7" inputs="value:108.value" outputs="value:207.zero" uid="207" uid_parent="200"/>
+    <Tunnel _id="In8" inputs="value:109.value" outputs="value:208.one" uid="208" uid_parent="200"/>
+    <Tunnel _id="In9" inputs="value:110.value" outputs="value:209.two" uid="209" uid_parent="200"/>
+    <Tunnel _id="In10" inputs="value:111.value" outputs="value:210.okc" uid="210" uid_parent="200"/>
+    <Tunnel _id="In11" inputs="value:120.err" outputs="value:211.lerr" uid="211" uid_parent="200"/>
+    <Control _name="Stop" outputs="value:212.stop" type="bool" uid="212" uid_parent="200" value="false"/>
+    <Tunnel _id="In12" inputs="value:99.value" outputs="value:213.idlelim" uid="213" uid_parent="200"/>
+    <ShiftReg uid="240" uid_parent="200">
+      <Left inputs="value:108.value" outputs="value:241.idle" uid="241" uid_parent="240"/>
+      <Right inputs="value:244.idle" outputs="value:" uid="242" uid_parent="240"/>
+    </ShiftReg>
+    <Node _name="Add" inputs="x:241.idle,y:202.wait" outputs="x+y:243.more" uid="243" uid_parent="200"/>
+    <Node _name="Select" inputs="t:243.more,s:221.noconn,f:207.zero" outputs="s? t\3Af:244.idle" uid="244" uid_parent="200"/>
+    <Node _name="Greater?" inputs="x:213.idlelim,y:207.zero" outputs="x &gt; y?:245.useidle" uid="245" uid_parent="200"/>
+    <Node _name="Greater Or Equal?" inputs="x:244.idle,y:213.idlelim" outputs="x &gt;= y?:246.over" uid="246" uid_parent="200"/>
+    <Node _name="And" inputs="x:245.useidle,y:246.over" outputs="x .and. y?:247.idlestop" uid="247" uid_parent="200"/>
+    <Node _name="TCP Wait On Listener" inputs="listener ID in:201.lis,resolve remote address (T):,timeout ms (wait forever\3A -1):202.wait,error in (no error):211.lerr" outputs="connection ID:220.conn,listener ID out:,remote address:,remote port:,error out:220.err" uid="220" uid_parent="200"/>
+    <Node _name="Unbundle By Name" fields="status" inputs="input cluster:220.err" outputs="status:221.noconn" uid="221" uid_parent="200"/>
+    <Node _name="Unbundle By Name" fields="status" inputs="input cluster:211.lerr" outputs="status:222.lbad" uid="222" uid_parent="200"/>
+    <Structure _name="Case Structure" selectin="221.noconn" uid="300" uid_parent="200">
+      <Tunnel _id="In1" inputs="value:220.conn" uid="301" uid_parent="300"/>
+      <Tunnel _id="In2" inputs="value:203.forever" uid="302" uid_parent="300"/>
+      <Tunnel _id="In3" inputs="value:204.four" uid="303" uid_parent="300"/>
+      <Tunnel _id="In4" inputs="value:205.i32" uid="304" uid_parent="300"/>
+      <Tunnel _id="In5" inputs="value:206.ftype" uid="305" uid_parent="300"/>
+      <Tunnel _id="In6" inputs="value:207.zero" uid="306" uid_parent="300"/>
+      <Tunnel _id="In7" inputs="value:208.one" uid="307" uid_parent="300"/>
+      <Tunnel _id="In8" inputs="value:209.two" uid="308" uid_parent="300"/>
+      <Tunnel _id="In9" inputs="value:210.okc" uid="309" uid_parent="300"/>
+      <CaseFrame selector="True" selectout="" uid="310" uid_parent="300">
+        <Tunnel _id="In1" outputs="value:" uid="311" uid_parent="310"/>
+        <Tunnel _id="In2" outputs="value:" uid="312" uid_parent="310"/>
+        <Tunnel _id="In3" outputs="value:" uid="313" uid_parent="310"/>
+        <Tunnel _id="In4" outputs="value:" uid="314" uid_parent="310"/>
+        <Tunnel _id="In5" outputs="value:" uid="315" uid_parent="310"/>
+        <Tunnel _id="In6" outputs="value:" uid="316" uid_parent="310"/>
+        <Tunnel _id="In7" outputs="value:" uid="317" uid_parent="310"/>
+        <Tunnel _id="In8" outputs="value:" uid="318" uid_parent="310"/>
+        <Tunnel _id="In9" outputs="value:" uid="319" uid_parent="310"/>
+        <Constant _name="No Quit" outputs="value:320.value" type="bool" uid="320" uid_parent="310" value="false"/>
+        <Tunnel _id="Out1" inputs="value:320.value" uid="321" uid_parent="310"/>
+      </CaseFrame>
+      <CaseFrame selector="False" selectout="" uid="330" uid_parent="300">
+        <Tunnel _id="In1" outputs="value:331.conn" uid="331" uid_parent="330"/>
+        <Tunnel _id="In2" outputs="value:332.forever" uid="332" uid_parent="330"/>
+        <Tunnel _id="In3" outputs="value:333.four" uid="333" uid_parent="330"/>
+        <Tunnel _id="In4" outputs="value:334.i32" uid="334" uid_parent="330"/>
+        <Tunnel _id="In5" outputs="value:335.ftype" uid="335" uid_parent="330"/>
+        <Tunnel _id="In6" outputs="value:336.zero" uid="336" uid_parent="330"/>
+        <Tunnel _id="In7" outputs="value:337.one" uid="337" uid_parent="330"/>
+        <Tunnel _id="In8" outputs="value:338.two" uid="338" uid_parent="330"/>
+        <Tunnel _id="In9" outputs="value:339.okc" uid="339" uid_parent="330"/>
+        <Structure _name="While Loop" count="" uid="400" uid_parent="330">
+          <Tunnel _id="In1" inputs="value:331.conn" outputs="value:401.conn" uid="401" uid_parent="400"/>
+          <Tunnel _id="In2" inputs="value:332.forever" outputs="value:402.forever" uid="402" uid_parent="400"/>
+          <Tunnel _id="In3" inputs="value:333.four" outputs="value:403.four" uid="403" uid_parent="400"/>
+          <Tunnel _id="In4" inputs="value:334.i32" outputs="value:404.i32" uid="404" uid_parent="400"/>
+          <Tunnel _id="In5" inputs="value:335.ftype" outputs="value:405.ftype" uid="405" uid_parent="400"/>
+          <Tunnel _id="In6" inputs="value:336.zero" outputs="value:406.zero" uid="406" uid_parent="400"/>
+          <Tunnel _id="In7" inputs="value:337.one" outputs="value:407.one" uid="407" uid_parent="400"/>
+          <Tunnel _id="In8" inputs="value:338.two" outputs="value:408.two" uid="408" uid_parent="400"/>
+          <Tunnel _id="In9" inputs="value:339.okc" outputs="value:409.okc" uid="409" uid_parent="400"/>
+          <Node _name="TCP Read" inputs="connection ID:401.conn,bytes to read:403.four,timeout ms (25000):402.forever,error in (no error):,mode (standard):" outputs="connection ID out:,data out:410.hdr,error out:410.err" uid="410" uid_parent="400"/>
+          <Node _name="Unflatten From String" inputs="binary string:410.hdr,type:404.i32,error in (no error):410.err" outputs="rest of the binary string:,value:411.n,error out:411.err" uid="411" uid_parent="400"/>
+          <Node _name="TCP Read" inputs="connection ID:401.conn,bytes to read:411.n,timeout ms (25000):402.forever,error in (no error):411.err,mode (standard):" outputs="connection ID out:,data out:412.body,error out:412.err" uid="412" uid_parent="400"/>
+          <Node _name="Unflatten From String" inputs="binary string:412.body,type:405.ftype,error in (no error):412.err" outputs="rest of the binary string:,value:413.fields,error out:413.err" uid="413" uid_parent="400"/>
+          <Node _name="Unbundle By Name" fields="status" inputs="input cluster:413.err" outputs="status:414.tcpbad" uid="414" uid_parent="400"/>
+          <Node _name="Index Array" inputs="array:413.fields,index:406.zero,index:407.one,index:408.two" outputs="element:415.cmd,element:415.a1,element:415.a2" uid="415" uid_parent="400"/>
+          <Structure _name="Case Structure" selectin="415.cmd" uid="500" uid_parent="400">
+            <Tunnel _id="In1" inputs="value:415.a1" uid="501" uid_parent="500"/>
+            <Tunnel _id="In2" inputs="value:415.a2" uid="502" uid_parent="500"/>
+            <CaseFrame selector="&quot;ping&quot;" selectout="" uid="510" uid_parent="500">
+              <Tunnel _id="In1" outputs="value:" uid="511" uid_parent="510"/>
+              <Tunnel _id="In2" outputs="value:" uid="512" uid_parent="510"/>
+              <Constant _name="Version" outputs="value:513.value" type="string" uid="513" uid_parent="510" value="LUnit MCP 0.1"/>
+              <Constant _name="No Error" outputs="value:514.value" type="cluster{bool.status,int32.code,string.source}" uid="514" uid_parent="510" value="[false,0,]"/>
+              <Constant _name="No Quit" outputs="value:515.value" type="bool" uid="515" uid_parent="510" value="false"/>
+              <Tunnel _id="Out1" inputs="value:513.value" uid="516" uid_parent="510"/>
+              <Tunnel _id="Out2" inputs="value:514.value" uid="517" uid_parent="510"/>
+              <Tunnel _id="Out3" inputs="value:515.value" uid="518" uid_parent="510"/>
+            </CaseFrame>
+            <CaseFrame selector="&quot;read_cases&quot;" selectout="" uid="520" uid_parent="500">
+              <Tunnel _id="In1" outputs="value:521.a1" uid="521" uid_parent="520"/>
+              <Tunnel _id="In2" outputs="value:" uid="522" uid_parent="520"/>
+              <Node _name="String To Path" inputs="string:521.a1" outputs="path:523.p" uid="523" uid_parent="520"/>
+              <Call target="Read Parameters.vi" inputs="Test Class Path:523.p,error in (no error):" outputs="Cases JSON:524.json,error out:524.err" uid="524" uid_parent="520"/>
+              <Constant _name="No Quit" outputs="value:525.value" type="bool" uid="525" uid_parent="520" value="false"/>
+              <Tunnel _id="Out1" inputs="value:524.json" uid="526" uid_parent="520"/>
+              <Tunnel _id="Out2" inputs="value:524.err" uid="527" uid_parent="520"/>
+              <Tunnel _id="Out3" inputs="value:525.value" uid="528" uid_parent="520"/>
+            </CaseFrame>
+            <CaseFrame selector="&quot;write_cases&quot;" selectout="" uid="530" uid_parent="500">
+              <Tunnel _id="In1" outputs="value:531.a1" uid="531" uid_parent="530"/>
+              <Tunnel _id="In2" outputs="value:532.a2" uid="532" uid_parent="530"/>
+              <Node _name="String To Path" inputs="string:531.a1" outputs="path:533.p" uid="533" uid_parent="530"/>
+              <Call target="Write Parameters.vi" inputs="Test Class Path:533.p,Cases JSON:532.a2,error in (no error):" outputs="Written JSON:534.json,error out:534.err" uid="534" uid_parent="530"/>
+              <Constant _name="No Quit" outputs="value:535.value" type="bool" uid="535" uid_parent="530" value="false"/>
+              <Tunnel _id="Out1" inputs="value:534.json" uid="536" uid_parent="530"/>
+              <Tunnel _id="Out2" inputs="value:534.err" uid="537" uid_parent="530"/>
+              <Tunnel _id="Out3" inputs="value:535.value" uid="538" uid_parent="530"/>
+            </CaseFrame>
+            <CaseFrame selector="&quot;run_tests&quot;" selectout="" uid="540" uid_parent="500">
+              <Tunnel _id="In1" outputs="value:541.a1" uid="541" uid_parent="540"/>
+              <Tunnel _id="In2" outputs="value:542.a2" uid="542" uid_parent="540"/>
+              <Node _name="String To Path" inputs="string:541.a1" outputs="path:543.p" uid="543" uid_parent="540"/>
+              <Node _name="String To Path" inputs="string:542.a2" outputs="path:544.r" uid="544" uid_parent="540"/>
+              <Node _name="Current VI's Path" outputs="path:5400.self" uid="5400" uid_parent="540"/>
+              <Node _name="Strip Path" inputs="path:5400.self" outputs="stripped path:5401.dir,name:" uid="5401" uid_parent="540"/>
+              <Constant _name="Runner Name" outputs="value:5402.value" type="string" uid="5402" uid_parent="540" value="Run Tests.vi"/>
+              <Node _name="Build Path" inputs="base path:5401.dir,name or relative path:5402.value" outputs="appended path:5403.rp" uid="5403" uid_parent="540"/>
+              <Node _name="Open VI Reference" inputs="application reference (local):,vi path:5403.rp,error in (no error):" outputs="vi reference:5404.vi,error out:5404.err" uid="5404" uid_parent="540"/>
+              <Constant _name="Target Name" outputs="value:5405.value" type="string" uid="5405" uid_parent="540" value="Target Path"/>
+              <Constant _name="Report Name" outputs="value:5406.value" type="string" uid="5406" uid_parent="540" value="Report Path"/>
+              <Constant _name="Passed Name" outputs="value:5407.value" type="string" uid="5407" uid_parent="540" value="All Passed?"/>
+              <Constant _name="Error Name" outputs="value:5408.value" type="string" uid="5408" uid_parent="540" value="error out"/>
+              <Constant _name="Wait" outputs="value:5409.value" type="bool" uid="5409" uid_parent="540" value="true"/>
+              <Node _name="Invoke Node" target="Ctrl Val.Set" type="{LV.VI}" inputs="reference:5404.vi,error in (no error):5404.err,Control Name:5405.value,Value:543.p" outputs="reference out:,error out:5410.err" uid="5410" uid_parent="540"/>
+              <Node _name="Invoke Node" target="Ctrl Val.Set" type="{LV.VI}" inputs="reference:5404.vi,error in (no error):5410.err,Control Name:5406.value,Value:544.r" outputs="reference out:,error out:5411.err" uid="5411" uid_parent="540"/>
+              <Node _name="Invoke Node" target="Run VI" type="{LV.VI}" inputs="reference:5404.vi,error in (no error):5411.err,Wait until done:5409.value" outputs="reference out:,error out:5412.err" uid="5412" uid_parent="540"/>
+              <Node _name="Invoke Node" target="Ctrl Val.Get" type="{LV.VI}" inputs="reference:5404.vi,error in (no error):5412.err,Control Name:5407.value" outputs="reference out:,error out:5413.err,Value:5413.pv" uid="5413" uid_parent="540"/>
+              <Node _name="Invoke Node" target="Ctrl Val.Get" type="{LV.VI}" inputs="reference:5404.vi,error in (no error):5413.err,Control Name:5408.value" outputs="reference out:,error out:5414.err,Value:5414.ev" uid="5414" uid_parent="540"/>
+              <Constant _name="Bool Type" outputs="value:5415.value" type="bool" uid="5415" uid_parent="540" value="false"/>
+              <Constant _name="Error Type" outputs="value:5416.value" type="cluster{bool.status,int32.code,string.source}" uid="5416" uid_parent="540" value="[false,0,]"/>
+              <Node _name="Variant To Data" inputs="variant:5413.pv,type:5415.value,error in:5414.err" outputs="data:545.passed,error out:5417.err" uid="5417" uid_parent="540"/>
+              <Node _name="Variant To Data" inputs="variant:5414.ev,type:5416.value,error in:5417.err" outputs="data:5418.verr,error out:5418.err" uid="5418" uid_parent="540"/>
+              <Node _name="Close Reference" inputs="reference:5404.vi,error in (no error):5418.err" outputs="error out:5419.err" uid="5419" uid_parent="540"/>
+              <Node _name="Merge Errors" inputs="error in:5418.verr,error in:5419.err" outputs="error out:545.err" uid="545" uid_parent="540"/>
+              <Constant _name="True Text" outputs="value:546.value" type="string" uid="546" uid_parent="540" value="true"/>
+              <Constant _name="False Text" outputs="value:547.value" type="string" uid="547" uid_parent="540" value="false"/>
+              <Node _name="Select" inputs="t:546.value,s:545.passed,f:547.value" outputs="s? t\3Af:548.txt" uid="548" uid_parent="540"/>
+              <Constant _name="No Quit" outputs="value:549.value" type="bool" uid="549" uid_parent="540" value="false"/>
+              <Tunnel _id="Out1" inputs="value:548.txt" uid="550" uid_parent="540"/>
+              <Tunnel _id="Out2" inputs="value:545.err" uid="551" uid_parent="540"/>
+              <Tunnel _id="Out3" inputs="value:549.value" uid="552" uid_parent="540"/>
+            </CaseFrame>
+            <CaseFrame selector="&quot;shutdown&quot;" selectout="" uid="560" uid_parent="500">
+              <Tunnel _id="In1" outputs="value:" uid="561" uid_parent="560"/>
+              <Tunnel _id="In2" outputs="value:" uid="562" uid_parent="560"/>
+              <Constant _name="Bye" outputs="value:563.value" type="string" uid="563" uid_parent="560" value="bye"/>
+              <Constant _name="No Error" outputs="value:564.value" type="cluster{bool.status,int32.code,string.source}" uid="564" uid_parent="560" value="[false,0,]"/>
+              <Constant _name="Quit" outputs="value:565.value" type="bool" uid="565" uid_parent="560" value="true"/>
+              <Tunnel _id="Out1" inputs="value:563.value" uid="566" uid_parent="560"/>
+              <Tunnel _id="Out2" inputs="value:564.value" uid="567" uid_parent="560"/>
+              <Tunnel _id="Out3" inputs="value:565.value" uid="568" uid_parent="560"/>
+            </CaseFrame>
+            <CaseFrame selector="Default" selectout="" uid="570" uid_parent="500">
+              <Tunnel _id="In1" outputs="value:" uid="571" uid_parent="570"/>
+              <Tunnel _id="In2" outputs="value:" uid="572" uid_parent="570"/>
+              <Constant _name="Empty" outputs="value:573.value" type="string" uid="573" uid_parent="570" value=""/>
+              <Constant _name="Unknown Command" outputs="value:574.value" type="cluster{bool.status,int32.code,string.source}" uid="574" uid_parent="570" value="[true,5310,Unknown command]"/>
+              <Constant _name="No Quit" outputs="value:575.value" type="bool" uid="575" uid_parent="570" value="false"/>
+              <Tunnel _id="Out1" inputs="value:573.value" uid="576" uid_parent="570"/>
+              <Tunnel _id="Out2" inputs="value:574.value" uid="577" uid_parent="570"/>
+              <Tunnel _id="Out3" inputs="value:575.value" uid="578" uid_parent="570"/>
+            </CaseFrame>
+            <Tunnel _id="Out1" outputs="value:580.payload" uid="580" uid_parent="500"/>
+            <Tunnel _id="Out2" outputs="value:581.err" uid="581" uid_parent="500"/>
+            <Tunnel _id="Out3" outputs="value:582.quit" uid="582" uid_parent="500"/>
+          </Structure>
+          <Node _name="Unbundle By Name" fields="status,code,source" inputs="input cluster:581.err" outputs="status:420.st,code:420.code,source:420.src" uid="420" uid_parent="400"/>
+          <Node _name="Number To Decimal String" inputs="number:420.code" outputs="decimal integer string:421.cs" uid="421" uid_parent="400"/>
+          <Node _name="Select" inputs="t:421.cs,s:420.st,f:409.okc" outputs="s? t\3Af:422.code" uid="422" uid_parent="400"/>
+          <Node _name="Select" inputs="t:420.src,s:420.st,f:580.payload" outputs="s? t\3Af:423.payload" uid="423" uid_parent="400"/>
+          <Node _name="Build Array" inputs="element:422.code,element:423.payload" outputs="appended array:424.reply" uid="424" uid_parent="400"/>
+          <Node _name="Flatten To String" inputs="anything:424.reply,prepend array or string size? (T):" outputs="data string:425.body" uid="425" uid_parent="400"/>
+          <Node _name="String Length" inputs="string:425.body" outputs="length:426.len" uid="426" uid_parent="400"/>
+          <Node _name="Flatten To String" inputs="anything:426.len" outputs="data string:427.hdr" uid="427" uid_parent="400"/>
+          <Node _name="Concatenate Strings" inputs="string:427.hdr,string:425.body" outputs="concatenated string:428.msg" uid="428" uid_parent="400"/>
+          <Structure _name="Case Structure" selectin="414.tcpbad" uid="600" uid_parent="400">
+            <Tunnel _id="In1" inputs="value:401.conn" uid="601" uid_parent="600"/>
+            <Tunnel _id="In2" inputs="value:428.msg" uid="602" uid_parent="600"/>
+            <Tunnel _id="In3" inputs="value:402.forever" uid="603" uid_parent="600"/>
+            <CaseFrame selector="False" selectout="" uid="610" uid_parent="600">
+              <Tunnel _id="In1" outputs="value:611.conn" uid="611" uid_parent="610"/>
+              <Tunnel _id="In2" outputs="value:612.msg" uid="612" uid_parent="610"/>
+              <Tunnel _id="In3" outputs="value:" uid="613" uid_parent="610"/>
+              <Node _name="TCP Write" inputs="connection ID:611.conn,data in:612.msg,timeout ms (25000):,error in (no error):" outputs="connection ID out:,bytes written:,error out:614.err" uid="614" uid_parent="610"/>
+              <Node _name="Unbundle By Name" fields="status" inputs="input cluster:614.err" outputs="status:615.bad" uid="615" uid_parent="610"/>
+              <Tunnel _id="Out1" inputs="value:615.bad" uid="616" uid_parent="610"/>
+            </CaseFrame>
+            <CaseFrame selector="True" selectout="" uid="620" uid_parent="600">
+              <Tunnel _id="In1" outputs="value:" uid="621" uid_parent="620"/>
+              <Tunnel _id="In2" outputs="value:" uid="622" uid_parent="620"/>
+              <Tunnel _id="In3" outputs="value:" uid="623" uid_parent="620"/>
+              <Constant _name="Closed" outputs="value:624.value" type="bool" uid="624" uid_parent="620" value="true"/>
+              <Tunnel _id="Out1" inputs="value:624.value" uid="625" uid_parent="620"/>
+            </CaseFrame>
+            <Tunnel _id="Out1" outputs="value:630.closed" uid="630" uid_parent="600"/>
+          </Structure>
+          <Node _name="Or" inputs="x:630.closed,y:582.quit" outputs="x .or. y?:431.done" uid="431" uid_parent="400"/>
+          <Condition inputs="value:431.done" uid="432" uid_parent="400" value="stop"/>
+          <Tunnel _id="Out1" inputs="value:582.quit" outputs="value:440.quit" uid="440" uid_parent="400"/>
+          <Tunnel _id="Out2" inputs="value:401.conn" outputs="value:441.conn" uid="441" uid_parent="400"/>
+        </Structure>
+        <Node _name="TCP Close Connection" inputs="connection ID:441.conn,abort (F):,error in (no error):" outputs="connection ID out:,error out:" uid="450" uid_parent="330"/>
+        <Tunnel _id="Out1" inputs="value:440.quit" uid="451" uid_parent="330"/>
+      </CaseFrame>
+      <Tunnel _id="Out1" outputs="value:350.quit" uid="350" uid_parent="300"/>
+    </Structure>
+    <Node _name="Or" inputs="x:350.quit,y:212.stop" outputs="x .or. y?:230.q" uid="230" uid_parent="200"/>
+    <Node _name="Or" inputs="x:230.q,y:222.lbad" outputs="x .or. y?:248.d1" uid="248" uid_parent="200"/>
+    <Node _name="Or" inputs="x:248.d1,y:247.idlestop" outputs="x .or. y?:231.done" uid="231" uid_parent="200"/>
+    <Condition inputs="value:231.done" uid="232" uid_parent="200" value="stop"/>
+    <Tunnel _id="Out1" inputs="value:201.lis" outputs="value:250.lis" uid="250" uid_parent="200"/>
+  </Structure>
+  <Node _name="TCP Close Connection" inputs="connection ID:250.lis,abort (F):,error in (no error):120.err" outputs="connection ID out:,error out:700.err" uid="700" uid_parent="root"/>
+  <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:700.err" type="cluster{bool.status,int32.code,string.source}" uid="701" uid_parent="root" value="[false,0,]"/>
+</VI>

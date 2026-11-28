@@ -1,0 +1,82 @@
+"""Parse LUnit's JUnit-style XML report into a short failure summary."""
+
+from __future__ import annotations
+
+import re
+import xml.etree.ElementTree as ET
+from dataclasses import dataclass, field
+
+# "Test Convert.vi:1 - Tiny.vi" -> method, index, scenario
+_PARAM_NAME = re.compile(r"^(?P<method>.+?\.vi):(?P<index>\d+) - (?P<scenario>.*?)(?:\.vi)?$")
+_TYPE_TAG = re.compile(r"\((?:Double|Single|Extended) Float\)|\((?:I|U)(?:8|16|32|64)\)|\((?:String|Boolean)\)")
+
+
+@dataclass
+class Failure:
+    suite: str          # "Temperature Converter Test.lvclass"
+    name: str           # testcase name as LUnit shows it
+    method: str
+    index: int | None
+    scenario: str | None
+    status: str
+    messages: list[str] = field(default_factory=list)
+
+
+@dataclass
+class Result:
+    tests: int = 0
+    passed: int = 0
+    failed: int = 0
+    skipped: int = 0
+    time: float = 0.0
+    failures: list[Failure] = field(default_factory=list)
+
+
+def _message(el: ET.Element) -> str:
+    msg = (el.get("message") or "").strip()
+    text = (el.text or "").strip()
+    kind = el.get("type") or el.tag
+    body = msg or text
+    body = _TYPE_TAG.sub("", body)
+    body = re.sub(r"\s*[\r\n]+\s*", "; ", body).strip("; ")
+    return f"{kind}: {body}" if body else ""
+
+
+def parse(xml_text: str) -> Result:
+    root = ET.fromstring(xml_text)
+    r = Result()
+    for suite in root.iter("testsuite"):
+        sname = suite.get("name", "")
+        tcs = list(suite.iter("testcase"))
+        # A parameterized method also gets one summary testcase named after
+        # the method itself; its scenarios are reported on their own.
+        parents = {m["method"] for m in (_PARAM_NAME.match(t.get("name", "")) for t in tcs) if m}
+        for tc in tcs:
+            if tc.get("name", "") in parents:
+                continue
+            r.tests += 1
+            r.time += float(tc.get("time") or 0)
+            status = tc.get("status") or ""
+            probs = tc.findall("failure") + tc.findall("error")
+            if tc.find("skipped") is not None or status.lower() == "skipped":
+                r.skipped += 1
+                continue
+            if not probs and status.lower() in ("", "passed", "pass"):
+                r.passed += 1
+                continue
+            r.failed += 1
+            name = tc.get("name", "")
+            m = _PARAM_NAME.match(name)
+            msgs = [t for t in (_message(p) for p in probs) if t]
+            # LUnit adds a generic "Test Case: Failed" entry; drop it when
+            # there is something more specific.
+            specific = [t for t in msgs if not t.startswith("Test Case: ")]
+            r.failures.append(Failure(
+                suite=sname, name=name,
+                method=m["method"] if m else name,
+                index=int(m["index"]) if m else None,
+                scenario=m["scenario"] if m else None,
+                status=status or ("Error" if tc.find("error") is not None else "Failed"),
+                messages=specific or msgs,
+            ))
+    return r

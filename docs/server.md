@@ -1,0 +1,111 @@
+# MCP server design
+
+Decided 2026-11-28: a Python MCP server (stdio) that talks to a small command
+server VI running inside LabVIEW, over a local TCP connection. This replaces
+the "Server implementation" options in [mcp-tools.md](mcp-tools.md).
+
+```
+agent ──stdio/MCP──▶ Python server ──TCP 127.0.0.1──▶ LUnit MCP Server.vi ──▶ scripting VIs
+                     (server/)                         (in the project's
+                                                        application instance)
+```
+
+## Why this shape
+
+- **Fast.** LabVIEW stays loaded and the VIs stay in memory. A call costs one
+  local TCP round trip plus the VI's own work. Starting LabVIEWCLI per call
+  costs seconds.
+- **Right application instance.** The command server VI is started from the
+  project that holds the test classes, so every scripting VI it calls opens
+  `Parameters.vi` in that instance (CLAUDE.md, design rules).
+- **Thin server.** LabVIEW does everything that touches LabVIEW files. Python
+  does MCP, JSON reshaping and making results short.
+
+## `LUnit MCP Server.vi`
+
+- Front panel: `Port` (default 58431), `Idle Stop (ms)` (default 0, off),
+  `Stop`. `Idle Stop` ends the VI after that long without a connection; it
+  is for automated tests, which cannot press `Stop`.
+- Listens on `127.0.0.1:Port`, one connection at a time, many requests per
+  connection. Stops on `Stop` or on the `shutdown` command.
+- **Framing.** Each message is a 4-byte big-endian length followed by a
+  LabVIEW flattened 1D string array (I32 count, then I32 length + bytes per
+  string). This is exactly what `Flatten To String` / `Unflatten From String`
+  of an `array of string` give, so LabVIEW needs no parser, and any byte
+  (newline, tab) is safe.
+- **Request:** `[command, arg1, arg2, ...]`.
+- **Reply:** `[code, payload]`. `code` is `"0"` on success, otherwise the
+  LabVIEW error code; then `payload` is the error source text.
+
+| Command | Args | Payload on success | Calls |
+| --- | --- | --- | --- |
+| `ping` | | `LUnit MCP <version>` | |
+| `read_cases` | class path | cases JSON | `Read Parameters.vi` |
+| `write_cases` | class path, cases JSON | written JSON | `Write Parameters.vi` |
+| `run_tests` | target path, report path | `true`/`false` (all passed) | `Run Tests.vi` |
+| `shutdown` | | `bye` | |
+
+An unknown command is error 5310.
+
+**`run_tests` calls `Run Tests.vi` dynamically** (Open VI Reference, Ctrl
+Val.Set, Run VI, Ctrl Val.Get, Close Reference), never as a static subVI.
+Measured 2026-11-28: with a static call, LUnit is part of the server VI's
+running hierarchy, which reserves the test classes, and every
+`write_cases` then fails with error 1073 on the constant's `Value` property,
+even before any test has run. With the dynamic call, writes work before and
+after a run.
+
+## `Run Tests.vi`
+
+- In: Target Path (`.lvproj`, `.lvlib` or `.lvclass`), Report Path (`.xml`),
+  error in. Out: All Passed?, Output, error out.
+- Calls `LUnit Execution API.lvclass:LUnit Run Tests.vi`, single thread
+  (deterministic order). The report format follows the extension; `.xml` is
+  JUnit-style.
+- LUnit never overwrites a report; it writes `name (1).xml` next to it. The
+  caller passes a new path per run (the Python server uses a fresh temp file).
+
+## Python server (`server/`)
+
+- Python 3.10+, the `mcp` package (FastMCP), stdio transport. No other
+  runtime dependency.
+- Connects lazily and reconnects once on a broken connection. If nothing
+  listens, the tool error says: open the project and run
+  `LUnit MCP Server.vi`.
+- Add, update and remove are read-modify-write in Python on top of
+  `read_cases` and `write_cases`. They only reshape JSON; validation and
+  saving stay in `Write Parameters.vi`. (This changes the rule in
+  mcp-tools.md, which planned them as scripting VIs.)
+
+### Tools
+
+| Tool | Does |
+| --- | --- |
+| `lunit_get_test_cases` | One line per case: `#i "Scenario": field=value, ...` |
+| `lunit_add_test_case` | Add a flat case (`{"Scenario": .., "<field>": ..}`), optional `insert_at` |
+| `lunit_update_test_case` | Change named fields of one case |
+| `lunit_remove_test_case` | Remove one case |
+| `lunit_set_test_cases` | Replace all cases |
+| `lunit_run_tests` | Run a `.lvproj`, `.lvlib` or `.lvclass`; counts plus failures |
+| `lunit_ping` | Check that the server VI runs |
+
+Cases are flat for the agent; Python maps them onto the native shape A or B.
+`lunit_describe_parameters` is not built yet: it needs a LabVIEW command that
+reads the `Parameters.ctl` field types and enum items.
+
+LUnit adds one summary testcase per parameterized method (named after the
+method, `Number of Parameters: n`). The report parser drops it, because its
+scenarios are reported on their own. `LUNIT_MCP_KEEP_REPORTS=1` keeps each
+report and names its path in the result.
+
+### Low token use
+
+- Results are compact text, not echoed JSON blobs, unless asked.
+- Writes return a one-line summary (`5 cases; added #5 "0 C"`), not the full
+  list. `get_test_cases` returns one line per case.
+- Tool descriptions are short; field types come from `describe` only when
+  needed.
+- `run_tests` returns counts and only the failures. Each failure has the
+  scenario index and name, the case's parameters, and the assertion's
+  expected/actual text from the report, so the agent can tell whether the
+  expected value or the code is wrong without opening files.

@@ -62,3 +62,16 @@ def test_report_skips_parameterized_summary():
     r = parse((Path(__file__).parent / "report_parent.xml").read_text(encoding="utf-8"))
     assert (r.tests, r.passed, r.failed) == (4, 2, 2)
     assert [f.index for f in r.failures] == [1, 2]
+
+
+def test_describe_shape_b():
+    t = ("Scenario\tString\t\t\nParameters.In\tDouble Float\t\t\n"
+         "Parameters.Direction\tEnum U16\tDirection.ctl\t|F to C|C to F\n")
+    assert C.describe(t) == (
+        "shape B: Scenario + Parameters (cases are flat: Scenario and the fields below)\n"
+        "Scenario: string\nIn: DBL\nDirection: enum {F to C, C to F} (typedef Direction.ctl)")
+
+
+def test_describe_shape_a_u16():
+    t = "Raw\tU16\t\t\nExpected Error Code\tI32\t\t\n"
+    assert C.describe(t).splitlines()[1:] == ["Raw: U16", "Expected Error Code: I32"]

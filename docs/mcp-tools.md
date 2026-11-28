@@ -13,7 +13,9 @@ generates the name and the agent cannot set it.
 
 ## Phase A: work with an existing parameterized test
 
-Built directly on the spike 01 VIs.
+Built directly on the spike 01 VIs. All built (2026-11-28), see
+[server.md](server.md). `lunit_run_tests` takes one target instead of a
+project plus a filter: a class path is the filter. Cases are passed flat.
 
 | Tool | Inputs | Returns |
 | --- | --- | --- |
@@ -22,7 +24,7 @@ Built directly on the spike 01 VIs.
 | `lunit_add_test_case` | test class, case, optional `insert_at` (default: end) | The full case list after the write |
 | `lunit_update_test_case` | test class, index, fields to change | The full case list after the write |
 | `lunit_remove_test_case` | test class, index | The full case list after the write |
-| `lunit_run_tests` | project, optional test class filter | Per scenario: index, name, pass/fail, assertion messages, error |
+| `lunit_run_tests` | one target: `.lvproj`, `.lvlib` or `.lvclass` | Counts, then per failed scenario: index, name, the case's parameters, assertion messages |
 
 ## Phase B: create tests and edit parameters
 
@@ -53,8 +55,9 @@ field label. A new field gets its default value in every existing case.
   `Write Parameters.vi`).
 - Return the resulting state after every write, so the agent can confirm it.
 - Add, update and remove are read-modify-write of the whole array on top of
-  `Read Parameters.vi` and `Write Parameters.vi`. Build them as scripting VIs,
-  not in the server, so the server stays thin.
+  `Read Parameters.vi` and `Write Parameters.vi`. Decided 2026-11-28: they
+  live in the Python server, because they only reshape JSON; every value is
+  still validated and saved by `Write Parameters.vi`.
 - Numbers travel as JSON numbers. NaN and infinities use JSONtext's bare
   `NaN`, `Infinity` and `-Infinity`; tell the agent so in the tool
   description. DBLs are read and written exactly (spike 01).
@@ -71,4 +74,4 @@ field label. A new field gets its default value in every existing case.
   running LabVIEW through VI Server. Faster to iterate on the MCP side, but a
   second runtime and an extra connection to keep alive.
 
-Current preference: A.
+Decided: B, in Python, over TCP to a server VI. See [server.md](server.md).

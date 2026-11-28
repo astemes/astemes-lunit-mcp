@@ -107,6 +107,13 @@ def _index(i: int, n: int) -> int:
 
 
 @_tool()
+def lunit_describe_parameters(test_class: str) -> str:
+    """Fields of a parameterized test's cases: name, type, enum items. Use it
+    before adding cases to a test you have not seen. test_class: .lvclass path."""
+    return C.describe(_call("describe", _path(test_class)))
+
+
+@_tool()
 def lunit_get_test_cases(test_class: str) -> str:
     """List the cases in a parameterized LUnit test's Parameters.vi, one line
     each: `#index "Scenario": field=value, ...`. test_class: path to the

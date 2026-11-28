@@ -7,6 +7,7 @@ See [docs/spike-01-parameters-roundtrip.md](../../docs/spike-01-parameters-round
 | --- | --- |
 | `Find Parameters Constant.vi` | Open `Parameters.vi` of a test class and find its array constant |
 | `Read Parameters.vi` | Test cases as JSON |
+| `Describe Parameters.vi` | Field paths, types, typedef names and enum items of the cases |
 | `Write Parameters.vi` | Validate JSON against the constant's type, write and save |
 | `Variant to Exact JSON.vi` | Like JSONtext `Variant to JSON Text`, but DBLs keep full precision |
 | `JSON Number Items.vi` | Offsets and texts of the decimal numbers in a JSON text |

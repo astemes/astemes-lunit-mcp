@@ -42,6 +42,7 @@ agent ──stdio/MCP──▶ Python server ──TCP 127.0.0.1──▶ LUnit 
 | `ping` | | `LUnit MCP <version>` | |
 | `read_cases` | class path | cases JSON | `Read Parameters.vi` |
 | `write_cases` | class path, cases JSON | written JSON | `Write Parameters.vi` |
+| `describe` | class path | one line per leaf field: path, type, typedef, `|`items | `Describe Parameters.vi` |
 | `run_tests` | target path, report path | `true`/`false` (all passed) | `Run Tests.vi` |
 | `shutdown` | | `bye` | |
 
@@ -114,6 +115,7 @@ Environment overrides: `LUNIT_MCP_LABVIEW`, `LUNIT_MCP_LABVIEWCLI`,
 
 | Tool | Does |
 | --- | --- |
+| `lunit_describe_parameters` | Fields: name, type, enum items, shape |
 | `lunit_get_test_cases` | One line per case: `#i "Scenario": field=value, ...` |
 | `lunit_add_test_case` | Add a flat case (`{"Scenario": .., "<field>": ..}`), optional `insert_at` |
 | `lunit_update_test_case` | Change named fields of one case |
@@ -125,8 +127,6 @@ Environment overrides: `LUNIT_MCP_LABVIEW`, `LUNIT_MCP_LABVIEWCLI`,
 | `lunit_ping` | Check that the server VI runs |
 
 Cases are flat for the agent; Python maps them onto the native shape A or B.
-`lunit_describe_parameters` is not built yet: it needs a LabVIEW command that
-reads the `Parameters.ctl` field types and enum items.
 
 LUnit adds one summary testcase per parameterized method (named after the
 method, `Number of Parameters: n`). The report parser drops it, because its

@@ -104,3 +104,34 @@ def label(i: int, case: dict[str, Any]) -> str:
     if is_shape_b(case):
         return f'#{i} {json.dumps(case[SCENARIO], ensure_ascii=False)}'
     return f"#{i}"
+
+
+_SHORT = {"Double Float": "DBL", "Single Float": "SGL", "Extended Float": "EXT",
+          "String": "string", "Boolean": "bool", "Path": "path", "Timestamp": "timestamp"}
+
+
+def describe(fields_text: str) -> str:
+    """Format Describe Parameters.vi output (path TAB type TAB typedef TAB
+    |items, one per line) for an agent: one line per field, flat names."""
+    rows = []
+    for line in fields_text.replace("\r", "").split("\n"):
+        if not line.strip():
+            continue
+        path, typ, td, items = (line.split("\t") + ["", "", ""])[:4]
+        rows.append((path, typ, td, [i for i in items.split("|") if i]))
+    shape_b = any(p == SCENARIO for p, *_ in rows) and \
+        any(p.startswith(PARAMS + ".") for p, *_ in rows)
+    out = ["shape B: Scenario + Parameters (cases are flat: Scenario and the fields below)"
+           if shape_b else "shape A: Parameters only (no Scenario; LUnit names scenarios)"]
+    for path, typ, td, items in rows:
+        name = path[len(PARAMS) + 1:] if shape_b and path.startswith(PARAMS + ".") else path
+        t = _SHORT.get(typ, typ)
+        if typ.startswith("Enum"):
+            t = "enum {" + ", ".join(items) + "}"
+        if td:
+            t += f" (typedef {td})"
+        out.append(f"{name}: {t}")
+    if any("." in (p[len(PARAMS) + 1:] if shape_b and p.startswith(PARAMS + ".") else p)
+           for p, *_ in rows):
+        out.append("dotted names are nested clusters: pass {\"A\": {\"b\": ...}}")
+    return "\n".join(out)

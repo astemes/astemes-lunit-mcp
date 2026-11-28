@@ -134,6 +134,21 @@ earlier version of this spec did.
   byte by byte.
 - Limits: SGL, EXT and complex values are left as JSONtext writes them.
 
+### `Describe Parameters.vi`
+
+In: Test Class Path. Out: Fields, error out. Reads the array constant's
+value, takes its element type (`VariantType.lvlib:GetArrayInfo.vi`) and
+walks it depth first with `GetClusterInfo`, `GetTypeInfo` and, for enums,
+`GetNumericInfo` (EnumNames). One line per leaf field:
+`path TAB type TAB typedef TAB |item|item LF`. On fixture A:
+
+```
+Scenario	String
+Parameters.In	Double Float
+Parameters.Expected Out	Double Float
+Parameters.Direction	Enum U16		|F to C|C to F
+```
+
 ### `Spike 01 Round Trip.vi`
 
 - **In:** Test Class Path. **Out:** Stable, First JSON, Last JSON, error out.
@@ -184,8 +199,13 @@ earlier version of this spec did.
       `Parameters.vi` changed on disk (file timestamps). Not yet checked in a
       project, where LabVIEW may also mark the class as modified.
 - [ ] Does the write appear in LabVIEW's undo history? Open.
-- [ ] (new) Does it all work when run in the project's application instance
-      instead of the main one? Open, needs the project.
+- [x] (new) Does it all work when run in the project's application instance
+      instead of the main one? **Yes** (2026-11-28): `Start LUnit MCP
+      Server.vi` runs the server in the project's instance; read, write,
+      describe and LUnit runs all work there. Found on the way: a static call
+      to the LUnit API from the running server reserves the test classes and
+      every write fails with error 1073, so `Run Tests.vi` is called
+      dynamically (server.md).
 
 ## Exit criteria
 

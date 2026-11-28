@@ -49,7 +49,29 @@ the case passes only because `Test Convert.vi` compares with a tolerance of
 Adds the types fixture A does not exercise: U16, an enum typedef and an
 expected error. Build it after spike 01 works on fixture A.
 
-### Code under test (by hand)
+### Status (2026-11-28)
+
+Generated in LabVIEW 2026 (save back to 2020 with the rest):
+
+- `Temperature Unit.ctl`: typedef enum `uint16{Celsius,Fahrenheit}`.
+- `Convert Raw Temperature.vi`, from `aixml/Convert Raw Temperature.xml`.
+  Checked against the specification: 0x313E Celsius gives
+  24.99968749999999, 0x7D00 Fahrenheit 257, 0x7D01 error 5100 and NaN.
+
+Hand tasks for Anton:
+
+1. Create `Raw Temperature.lvproj` in `fixtures/Raw Temperature/` and add
+   the VI and the typedef.
+2. In `Convert Raw Temperature.vi`, replace the `Unit` control with
+   `Temperature Unit.ctl` (right-click » Replace » Select a Control). A
+   generated VI cannot carry a typedef on its own panel. Keep it on the same
+   connector pane terminal.
+3. Create the parameterized test as below, with **Tools » LUnit » New
+   Parameterized Test...**, and fill `Parameters.ctl` and the test method.
+   The six cases can then be written with `lunit_add_test_case` or
+   `lunit_set_test_cases`: that is the fixture B test of the MCP tools.
+
+### Code under test
 
 `fixtures/Raw Temperature/Convert Raw Temperature.vi`
 

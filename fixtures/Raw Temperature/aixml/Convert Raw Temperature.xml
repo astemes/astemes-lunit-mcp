@@ -1,0 +1,34 @@
+<VI _name="Convert Raw Temperature.vi" description="Converts a raw ADC temperature value to Celsius or Fahrenheit.\0A\0AValid Raw is 0x0000 to 0x7D00 (0 to 32000). Celsius = -40.0 + Raw x 165 / 32000. Fahrenheit = Celsius x 9 / 5 + 32.\0ARaw above 0x7D00 returns error 5100 (Raw temperature out of range). Temperature is NaN whenever error out has an error\2C including an incoming error.\0A\0AFixture B code under test (fixtures/README.md). Keep it correct.">
+  <Control _name="Raw" conIdx="11" connection="required" outputs="value:100.raw" type="uint16" uid="100" uid_parent="root" value="0"/>
+  <Control _name="Unit" conIdx="10" connection="recommended" outputs="value:101.unit" type="uint16{Celsius,Fahrenheit}" uid="101" uid_parent="root" value="0"/>
+  <Control _name="error in (no error)" conIdx="8" connection="recommended" outputs="value:102.err" type="cluster{bool.status,int32.code,string.source}" uid="102" uid_parent="root" value="[false,0,]"/>
+  <Constant _name="Offset C" outputs="value:110.value" type="double" uid="110" uid_parent="root" value="-40"/>
+  <Constant _name="Span" outputs="value:111.value" type="double" uid="111" uid_parent="root" value="165"/>
+  <Constant _name="Full Scale" outputs="value:112.value" type="double" uid="112" uid_parent="root" value="32000"/>
+  <Constant _name="Nine" outputs="value:113.value" type="double" uid="113" uid_parent="root" value="9"/>
+  <Constant _name="Five" outputs="value:114.value" type="double" uid="114" uid_parent="root" value="5"/>
+  <Constant _name="Offset F" outputs="value:115.value" type="double" uid="115" uid_parent="root" value="32"/>
+  <Constant _name="Max Raw" outputs="value:116.value" type="uint16" uid="116" uid_parent="root" value="32000"/>
+  <Constant _name="Zero" outputs="value:117.value" type="double" uid="117" uid_parent="root" value="0"/>
+  <Constant _name="Fahrenheit Index" outputs="value:118.value" type="uint16" uid="118" uid_parent="root" value="1"/>
+  <Constant _name="Out Of Range" outputs="value:119.value" type="cluster{bool.status,int32.code,string.source}" uid="119" uid_parent="root" value="[true,5100,Convert Raw Temperature.vi: Raw temperature out of range]"/>
+  <Constant _name="No Error" outputs="value:120.value" type="cluster{bool.status,int32.code,string.source}" uid="120" uid_parent="root" value="[false,0,]"/>
+  <Node _name="To Double Precision Float" inputs="number:100.raw" outputs="double precision float:130.r" uid="130" uid_parent="root"/>
+  <Node _name="Multiply" inputs="x:130.r,y:111.value" outputs="x*y:131.a" uid="131" uid_parent="root"/>
+  <Node _name="Divide" inputs="x:131.a,y:112.value" outputs="x/y:132.b" uid="132" uid_parent="root"/>
+  <Node _name="Add" inputs="x:110.value,y:132.b" outputs="x+y:133.c" uid="133" uid_parent="root"/>
+  <Node _name="Multiply" inputs="x:133.c,y:113.value" outputs="x*y:134.d" uid="134" uid_parent="root"/>
+  <Node _name="Divide" inputs="x:134.d,y:114.value" outputs="x/y:135.e" uid="135" uid_parent="root"/>
+  <Node _name="Add" inputs="x:135.e,y:115.value" outputs="x+y:136.f" uid="136" uid_parent="root"/>
+  <Node _name="To Unsigned Word Integer" inputs="number:101.unit" outputs="unsigned 16bit integer:137.u" uid="137" uid_parent="root"/>
+  <Node _name="Equal?" inputs="x:137.u,y:118.value" outputs="x = y?:138.isf" uid="138" uid_parent="root"/>
+  <Node _name="Select" inputs="t:136.f,s:138.isf,f:133.c" outputs="s? t\3Af:139.t" uid="139" uid_parent="root"/>
+  <Node _name="Greater?" inputs="x:100.raw,y:116.value" outputs="x &gt; y?:140.over" uid="140" uid_parent="root"/>
+  <Node _name="Select" inputs="t:119.value,s:140.over,f:120.value" outputs="s? t\3Af:141.rerr" uid="141" uid_parent="root"/>
+  <Node _name="Merge Errors" inputs="error in:102.err,error in:141.rerr" outputs="error out:142.err" uid="142" uid_parent="root"/>
+  <Node _name="Unbundle By Name" fields="status" inputs="input cluster:142.err" outputs="status:143.bad" uid="143" uid_parent="root"/>
+  <Node _name="Divide" inputs="x:117.value,y:117.value" outputs="x/y:144.nan" uid="144" uid_parent="root"/>
+  <Node _name="Select" inputs="t:144.nan,s:143.bad,f:139.t" outputs="s? t\3Af:145.temp" uid="145" uid_parent="root"/>
+  <Indicator _name="Temperature" conIdx="3" connection="recommended" inputs="value:145.temp" type="double" uid="600" uid_parent="root" value="0"/>
+  <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:142.err" type="cluster{bool.status,int32.code,string.source}" uid="601" uid_parent="root" value="[false,0,]"/>
+</VI>

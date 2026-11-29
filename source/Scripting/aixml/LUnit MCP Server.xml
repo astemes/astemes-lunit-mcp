@@ -229,6 +229,20 @@
               <Tunnel _id="Out2" inputs="value:968.err" uid="972" uid_parent="960"/>
               <Tunnel _id="Out3" inputs="value:970.value" uid="973" uid_parent="960"/>
             </CaseFrame>
+            <CaseFrame selector="&quot;finish_method&quot;" selectout="" uid="9700" uid_parent="500">
+              <Tunnel _id="In1" outputs="value:9701.a1" uid="9701" uid_parent="9700"/>
+              <Tunnel _id="In2" outputs="value:9702.a2" uid="9702" uid_parent="9700"/>
+              <Tunnel _id="In3" outputs="value:9703.f" uid="9703" uid_parent="9700"/>
+              <Node _name="String To Path" inputs="string:9701.a1" outputs="path:9704.c" uid="9704" uid_parent="9700"/>
+              <Node _name="String To Path" inputs="string:9702.a2" outputs="path:9705.v" uid="9705" uid_parent="9700"/>
+              <Constant _name="three" outputs="value:9706.value" type="int32" uid="9706" uid_parent="9700" value="3"/>
+              <Node _name="Index Array" inputs="array:9703.f,index:9706.value" outputs="element:9707.icon" uid="9707" uid_parent="9700"/>
+              <Call target="Finish Test Method.vi" inputs="Class Path:9704.c,VI Path:9705.v,Icon Text:9707.icon,error in (no error):" outputs="Report:9708.r,error out:9708.err" uid="9708" uid_parent="9700"/>
+              <Constant _name="No Quit" outputs="value:9709.value" type="bool" uid="9709" uid_parent="9700" value="false"/>
+              <Tunnel _id="Out1" inputs="value:9708.r" uid="9710" uid_parent="9700"/>
+              <Tunnel _id="Out2" inputs="value:9708.err" uid="9711" uid_parent="9700"/>
+              <Tunnel _id="Out3" inputs="value:9709.value" uid="9712" uid_parent="9700"/>
+            </CaseFrame>
             <CaseFrame selector="&quot;unsaved&quot;" selectout="" uid="980" uid_parent="500">
               <Tunnel _id="In1" outputs="value:" uid="981" uid_parent="980"/>
               <Tunnel _id="In2" outputs="value:" uid="982" uid_parent="980"/>

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import functools
 import os
+import re
 import tempfile
 import threading
 import time
@@ -25,6 +26,7 @@ except ImportError:  # mcp 1.x
 from . import cases as C
 from . import launcher
 from . import params as F
+from . import methods as M
 from . import project as P
 from .labview import DEFAULT_PORT, LabVIEW, LabVIEWError, NotRunning
 from .report import parse
@@ -310,7 +312,67 @@ def lunit_create_parameterized_test(project: str, class_name: str, folder: str,
     lines = [f"created {cls}", C.describe(_call("describe", str(cls)))]
     lines += F.report_lines(report)
     lines.append("0 cases; add them with lunit_add_test_case. The class has no test method "
-                 "yet: add one in the IDE from its Test Method Template.vit.")
+                 "yet: start one with lunit_test_method_skeleton.")
+    return "\n".join(lines)
+
+
+def _class_path(test_class: str) -> Path:
+    cls = Path(_path(test_class))
+    if cls.suffix.lower() != ".lvclass" or not cls.is_file():
+        raise ValueError(f"not a .lvclass file: {cls}")
+    return cls
+
+
+@_tool()
+def lunit_test_method_skeleton(test_class: str, method_name: str,
+                               description: str = "") -> str:
+    """AIXML to start a new test method of an LUnit test class (plain or
+    parameterized). Fill in the body, generate the VI with your LabVIEW
+    code-generation tool into the class folder, then call
+    lunit_add_test_method. The class terminals are stand-ins (AIXML cannot
+    name a class): keep their names "Test Case In" / "Test Case Out" and
+    wire them as if they were the class. In a parameterized test the case is
+    read with the Unbundle By Name node already placed (net
+    4110.Parameters.<field>). method_name: e.g. "Test Reading Is Parsed"
+    (LUnit runs VIs whose name starts with "test")."""
+    cls = _class_path(test_class)
+    name = method_name.strip()
+    if not re.match(r"^_*test", name, re.IGNORECASE):
+        raise ValueError("LUnit only runs methods whose name starts with 'test'")
+    fields = _call("describe", str(cls)) if M.is_parameterized(cls) else None
+    vi = cls.parent / (name if name.lower().endswith(".vi") else name + ".vi")
+    if vi.exists():
+        raise ValueError(f"already exists: {vi}")
+    return (f"Generate into: {vi}\n"
+            "Then: lunit_add_test_method(test_class, vi_path)\n\n"
+            + M.skeleton(name, description, fields))
+
+
+@_tool()
+def lunit_add_test_method(test_class: str, vi_path: str, icon_text: str = "") -> str:
+    """Finish a generated test method VI: retype its "Test Case In"/"Test
+    Case Out" stand-ins to the test class, make it a class member, save, set
+    the text icon with the class banner (Quick Drop Ctrl+K; icon_text, or
+    empty for the VI name), arrange the front panel and save again. Reports
+    whether the VI is executable. Run lunit_run_tests afterwards."""
+    cls = _class_path(test_class)
+    vi = Path(_path(vi_path))
+    if vi.suffix.lower() != ".vi" or not vi.is_file():
+        raise ValueError(f"not a .vi file: {vi}")
+    if any(c in icon_text for c in "\r\n\t"):
+        raise ValueError("icon_text: one line, no tabs")
+    r = M.parse_finish(_call("finish_method", str(cls), str(vi), icon_text))
+    retyped = int(r.get("retyped", "0") or 0)
+    state = r.get("state", "")
+    lines = [f"{vi.name}: member of {cls.name}"]
+    if retyped < 2:
+        lines.append(f"WARNING: retyped {retyped} of 2 class terminals; name the stand-ins "
+                     f'"{M.IN}" and "{M.OUT}"')
+    if r.get("icon"):
+        lines.append(f"icon: {r['icon']}")
+    lines.append("executable" if state not in ("", "0") else
+                 "BROKEN: open the VI in LabVIEW and read its error list; most often a wire "
+                 "of the wrong type or a subVI that was not loaded when it was generated")
     return "\n".join(lines)
 
 

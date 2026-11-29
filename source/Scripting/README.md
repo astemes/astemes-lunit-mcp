@@ -19,6 +19,7 @@ See [docs/spike-01-parameters-roundtrip.md](../../docs/spike-01-parameters-round
 | `Unsaved VIs.vi` | Names of the given VIs and controls that have unsaved changes |
 | `Save Changed VIs.vi` | After a field edit: update the constant, save the class and the changed members, report broken ones |
 | `Create Parameterized Test.vi` | New test class from the add-on's template, added to a project (docs/create-test.md) |
+| `Finish Test Method.vi` | Retype a generated test method's class stand-ins, make it a member, save, icon, arrange (docs/test-methods.md) |
 | `Run Tests.vi` | Run LUnit tests on a project, library or class; writes a JUnit report |
 | `LUnit MCP Server.vi` | TCP command server for the Python MCP server (docs/server.md); run it from the project |
 | `Start LUnit MCP Server.vi` | LabVIEWCLI RunVI entry: open a project and run the server VI in it |

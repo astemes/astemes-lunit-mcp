@@ -245,3 +245,56 @@ def test_create_checks():
             pass
         else:
             raise AssertionError(bad)
+
+
+# --- test method skeletons (methods.py) ---
+
+from lunit_mcp import methods as M
+
+
+def test_stand_in_shape_b_typedef_enum():
+    t = _rows(("Scenario", "String"), ("Parameters.In", "Double Float"),
+              ("Parameters.Expected Out", "Double Float"),
+              ("Parameters.Direction", "Enum U16", "Direction.ctl", "F to C", "C to F"))
+    typ, val, fields = M.stand_in(t)
+    # Measured on the Temperature Converter fixture, 2026-11-29.
+    assert typ == "cluster{cluster{double.In,double.Expected Out,uint16{F to C,C to F}.Direction}.Parameters}"
+    assert val == "[[0,0,0]]"
+    assert fields == ["In", "Expected Out", "Direction"]
+
+
+def test_stand_in_shape_a_nested():
+    t = _rows(("Raw", "U16"), ("Limits.Lo", "I32"), ("Limits.Hi", "I32"),
+              ("Name", "String"), ("Relays", "Array"), ("Relays[].Numeric", "I32"))
+    typ, val, fields = M.stand_in(t)
+    assert typ == ("cluster{cluster{uint16.Raw,cluster{int32.Lo,int32.Hi}.Limits,"
+                   "string.Name,array{int32}.Relays}.Parameters}")
+    assert val == "[[0,[0,0],,[]]]"
+
+
+def test_skeleton_plain_and_parameterized():
+    plain = M.skeleton("Test Parse", "why", None)
+    assert '_name="Test Parse.vi"' in plain and 'type="path"' in plain
+    assert "Unbundle" not in plain
+    par = M.skeleton("Test Convert", "", _rows(("In", "Double Float")))
+    assert 'fields="Parameters.In"' in par
+    assert 'outputs="Parameters.In:4110.Parameters.In"' in par
+
+
+def test_skeleton_refuses_comma_field():
+    import pytest
+    with pytest.raises(ValueError):
+        M.stand_in(_rows(("a,b", "I32")))
+
+
+def test_is_parameterized(tmp_path):
+    f = tmp_path / "T.lvclass"
+    f.write_text('<Item Name="Parameterized Test Case.lvclass" Type="Parent" URL="x"/>')
+    assert M.is_parameterized(f)
+    f.write_text('<Item Name="Test Case.lvclass" Type="Parent" URL="x"/>')
+    assert not M.is_parameterized(f)
+
+
+def test_parse_finish():
+    assert M.parse_finish("retyped\t2\r\nicon\t\nstate\t1\n") == {
+        "retyped": "2", "icon": "", "state": "1"}

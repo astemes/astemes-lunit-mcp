@@ -49,6 +49,7 @@ agent ──stdio/MCP──▶ Python server ──TCP 127.0.0.1──▶ LUnit 
 | `create_test` | project path, folder, class name | the new class path | `Create Parameterized Test.vi` |
 | `unsaved` | VI or control paths... | names with unsaved changes, one per line | `Unsaved VIs.vi` |
 | `save_changed` | class path, member VI paths... | one line per VI: name, saved/unchanged, execution state | `Save Changed VIs.vi` |
+| `finish_method` | class path, VI path, icon text | `retyped N`, `icon <msg>`, `state S`, one per line | `Finish Test Method.vi` (docs/test-methods.md) |
 | `shutdown` | | `bye` | |
 
 An unknown command is error 5310.

@@ -1,0 +1,225 @@
+"""Side-effect check: classify the nodes that Read Diagram Nodes.vi lists.
+
+Read Diagram Nodes.vi gives, per node on a block diagram (structures
+included), "<class name>\\t<label text>\\t<callee path>". A primitive's label
+is its palette name unless someone relabelled it. This module walks the call
+tree from the VI under test (callees outside the LabVIEW installation only),
+and names each side effect with the call path to it.
+
+A call through a DynamicDispatchSubVI node into another class is a seam: the
+object comes from outside the VI (an input, or private data set by a
+constructor), so an LMock mock of that class can stand in for it.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Callable
+
+# (kind, regex on the label of a primitive or the name of a vi.lib VI)
+_BY_NAME: list[tuple[str, re.Pattern[str]]] = [
+    ("file I/O", re.compile(
+        r"^(Open/Create/Replace File|Close File|Read from (Text|Binary) File|"
+        r"Write to (Text|Binary) File|Read from Spreadsheet File|Write to Spreadsheet File|"
+        r"Read Delimited Spreadsheet|Write Delimited Spreadsheet|Read Key|Write Key|"
+        r"Open Config Data|Close Config Data|Delete|Copy|Move|Create Folder|List Folder|"
+        r"Recursive File List|File/Directory Info|Get File Size|Set File Position|"
+        r"Flush File|Refnum to Path|Read Characters From File|Read Lines From File|"
+        r"Write Characters To File|Read File|Write File|Open File|Create File|"
+        r"Read JSON From File|Write JSON To File|Load From XML File|Save To XML File)"
+        r"(\.vi|\.vim)?$", re.I)),
+    ("network", re.compile(r"^(TCP|UDP|HTTP|IrDA|Bluetooth|WebSocket)\b|^(GET|POST|PUT|DELETE|HEAD)(\.vi)?$|"
+                           r"OpenHandle|CloseHandle|^Open Handle|^Close Handle", re.I)),
+    ("instrument I/O", re.compile(r"^(VISA|GPIB|Serial|DAQmx|DAQ Assistant|IMAQ|FPGA|NI-)", re.I)),
+    ("command line", re.compile(r"^System Exec(\.vi)?$", re.I)),
+    ("registry or environment", re.compile(r"Registry|Environment Variable", re.I)),
+    ("timing", re.compile(r"^(Wait \(ms\)|Wait Until Next ms Multiple|Wait|Time Delay|"
+                          r"Get Date/Time In Seconds|Tick Count \(ms\)|High Resolution Relative Seconds)"
+                          r"(\.vi)?$", re.I)),
+    ("user dialog", re.compile(r"^(One Button Dialog|Two Button Dialog|Three Button Dialog|"
+                               r"Display Message to User|Prompt User for Input|File Dialog)(\.vi)?$", re.I)),
+]
+
+_BY_CLASS: dict[str, str] = {
+    "GlobalVariable": "global variable",
+    "SharedVariable": "shared variable",
+    "SharedVariableNode": "shared variable",
+    "CallLibrary": "external code (Call Library Function)",
+    "CallLibraryFunction": "external code (Call Library Function)",
+    "CIN": "external code (CIN)",
+    "PythonNode": "external code (Python node)",
+    "DotNetConstructor": "external code (.NET)",
+    "ActiveXConstructor": "external code (ActiveX)",
+}
+
+# vi.lib folders whose VIs reach the outside world.
+_BY_PATH: list[tuple[str, re.Pattern[str]]] = [
+    ("file I/O", re.compile(r"[\\/](file\.llb|config\.llb)[\\/]", re.I)),
+    ("network", re.compile(r"[\\/](httpClient|tcp\.llb|Utility[\\/]tcp|webservices|SMTP)", re.I)),
+    ("instrument I/O", re.compile(r"[\\/](DAQmx|instr\.lib|_visa|serial\.llb|GPIB)", re.I)),
+    ("command line", re.compile(r"[\\/]system\.llb[\\/]", re.I)),
+    ("registry or environment", re.compile(r"registry\.llb", re.I)),
+]
+
+
+@dataclass
+class Effect:
+    kind: str
+    what: str
+    chain: list[str]          # VI names from the VI under test to the one with the node
+    seam: str | None = None   # class reached by dynamic dispatch on the way, if any
+
+
+@dataclass
+class Report:
+    effects: list[Effect] = field(default_factory=list)
+    seams: dict[str, set[str]] = field(default_factory=dict)  # class -> methods
+    visited: int = 0
+    truncated: bool = False
+
+
+def _owner_file(vi: Path) -> Path | None:
+    """The .lvclass a member VI belongs to: an 'X.lvclass' folder above it,
+    or the one .lvclass file in a folder above it."""
+    for p in list(vi.parents)[:4]:  # members may sit in sub-folders (Private, Read Methods)
+        if p.suffix.lower() == ".lvclass":
+            f = p / p.name
+            return f if f.is_file() else p
+        c = [f for f in p.glob("*.lvclass") if f.is_file()]
+        if len(c) == 1:
+            return c[0]
+        if len(c) > 1:
+            return None
+    return None
+
+
+def _owner_class(vi: Path) -> str | None:
+    f = _owner_file(vi)
+    return f.name if f else None
+
+
+_PARENT_URL = re.compile(r'<Item Name="([^"]+)" Type="Parent" URL="([^"]*)"')
+
+
+def _lineage(class_file: Path | None) -> set[str]:
+    """The class and its ancestors in the project (by .lvclass name); a call
+    into one of them is the object calling itself, not a seam."""
+    names: set[str] = set()
+    while class_file is not None and class_file.is_file():
+        names.add(class_file.name)
+        try:
+            m = _PARENT_URL.search(class_file.read_text(encoding="utf-8", errors="replace"))
+        except OSError:
+            break
+        if not m:
+            break
+        name, url = m.group(1), m.group(2)
+        names.add(name)
+        if url.startswith("/&lt;") or url.startswith("/<"):
+            break
+        class_file = Path(os.path.normpath(os.path.join(str(class_file), url.replace("/", os.sep))))
+    return names
+
+
+_LIBRARY = re.compile(r"[\\/](vi\.lib|resource|instr\.lib|user\.lib)[\\/]", re.I)
+
+
+def is_library(callee: str) -> bool:
+    """A VI shipped with LabVIEW or a toolkit: classified, not opened."""
+    return bool(_LIBRARY.search(callee))
+
+
+def classify(cls: str, label: str, callee: str) -> str | None:
+    """The kind of side effect of one node, or None. A project VI is never
+    classified by its name (a class may well have a "Delete.vi")."""
+    if cls in _BY_CLASS:
+        return _BY_CLASS[cls]
+    if callee and not is_library(callee):
+        return None
+    name = Path(callee).name if callee else label
+    for kind, rx in _BY_NAME:
+        if name and rx.search(name):
+            return kind
+    if callee:
+        for kind, rx in _BY_PATH:
+            if rx.search(callee):
+                return kind
+    return None
+
+
+def parse(report: str) -> list[tuple[str, str, str]]:
+    out = []
+    for line in report.splitlines():
+        parts = line.split("\t")
+        if len(parts) >= 3:
+            out.append((parts[0], parts[1], parts[2]))
+    return out
+
+
+def walk(root: Path, nodes_of: Callable[[Path], str], limit: int = 400) -> Report:
+    """Breadth-first over the call tree. nodes_of(vi) returns Read Diagram
+    Nodes.vi's report. Library VIs (vi.lib, resource, instr.lib, user.lib)
+    are classified by name and path, not opened."""
+    rep = Report()
+    self_classes = _lineage(_owner_file(root))
+    queue: list[tuple[Path, list[str], str | None]] = [(root, [root.name], None)]
+    seen: set[str] = set()
+    while queue:
+        vi, chain, seam = queue.pop(0)
+        key = str(vi).lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        if rep.visited >= limit:
+            rep.truncated = True
+            break
+        rep.visited += 1
+        for cls, label, callee in parse(nodes_of(vi)):
+            kind = classify(cls, label, callee)
+            if kind:
+                what = Path(callee).name if callee else (label or cls)
+                rep.effects.append(Effect(kind, what, chain, seam))
+                continue
+            if not callee:
+                continue
+            cp = Path(callee)
+            if is_library(callee):
+                continue
+            next_seam = seam
+            if cls == "DynamicDispatchSubVI":
+                owner = _owner_class(cp)
+                if owner and owner not in self_classes:
+                    rep.seams.setdefault(owner, set()).add(cp.name)
+                    next_seam = next_seam or owner
+            queue.append((cp, chain + [cp.name], next_seam))
+    return rep
+
+
+def format_report(root: Path, rep: Report) -> str:
+    lines = [f"{root.name}: {rep.visited} VIs read"
+             + (" (stopped at the limit; the rest was not read)" if rep.truncated else "")]
+    direct = [e for e in rep.effects if not e.seam]
+    behind = [e for e in rep.effects if e.seam]
+    if direct:
+        lines.append("SIDE EFFECTS IN THE CODE (not behind an injected object): "
+                     "a test would touch the outside world. Stop and ask the user before "
+                     "writing tests that need a change to the code; propose an interface "
+                     "for each effect, injected into the constructor or the VI.")
+        for e in direct:
+            lines.append(f"  {e.kind}: {e.what} in {' > '.join(e.chain)}")
+    else:
+        lines.append("No side effects in the code itself.")
+    if rep.seams:
+        lines.append("Seams (dynamic dispatch into other classes; if the code under test "
+                     "receives that object, mock it with lmock_create_mock and inject it):")
+        for cls in sorted(rep.seams):
+            lines.append(f"  {cls}: {', '.join(sorted(rep.seams[cls]))}")
+    if behind:
+        lines.append("Side effects behind a seam (the default implementation; a mock "
+                     "replaces them):")
+        for e in behind:
+            lines.append(f"  {e.kind}: {e.what} in {' > '.join(e.chain)} (via {e.seam})")
+    return "\n".join(lines)

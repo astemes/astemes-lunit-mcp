@@ -48,6 +48,7 @@ agent ──stdio/MCP──▶ Python server ──TCP 127.0.0.1──▶ LUnit 
 | `edit_field` | class path, operation (0 add, 1 remove, 2 rename), field, argument, enum items... | `ok` | `Edit Parameters Field.vi` |
 | `create_test` | project path, folder, class name, plain (`1`/`0`), project folder | the new class path | `Create Test Class.vi` (docs/create-test.md) |
 | `create_mock` | interface path, mock class path, project path, project folder | created files, one per line | `Create Mock.vi` (docs/mocks.md) |
+| `nodes` | VI path | one line per diagram object: class, label, callee path | `Read Diagram Nodes.vi` (docs/side-effects.md) |
 | `unsaved` | VI or control paths... | names with unsaved changes, one per line | `Unsaved VIs.vi` |
 | `save_changed` | class path, member VI paths... | one line per VI: name, saved/unchanged, execution state | `Save Changed VIs.vi` |
 | `finish_method` | class path, VI path, icon text | `retyped N`, `icon <msg>`, `state S`, one per line | `Finish Test Method.vi` (docs/test-methods.md) |
@@ -136,6 +137,7 @@ The parameter tools reload the project after each change, see
 | `lunit_run_tests` | Run a `.lvproj`, `.lvlib` or `.lvclass`; counts, then one block per failed case: the methods it failed in, its parameters, the messages |
 | `lunit_create_test` | New plain or parameterized test class from LUnit's template in `<folder>/<class_name>/`, without the `.vit` templates, added to a project folder ([create-test.md](create-test.md)) |
 | `lmock_create_mock` | LMock mock of a class or interface, added to the project ([mocks.md](mocks.md)) |
+| `lunit_check_side_effects` | Side effects of a VI under test and the seams where a mock can go ([side-effects.md](side-effects.md)) |
 | `lunit_add_parameter` | Add a field to `Parameters.ctl` (basic type, enum, `.ctl` typedef, `like:<field>`); cases keep their values, the new field gets a default |
 | `lunit_remove_parameter` | Remove a field from `Parameters.ctl` and every case; lists member VIs it breaks |
 | `lunit_rename_parameter` | Rename a field; values kept |

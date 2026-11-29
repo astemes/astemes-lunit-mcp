@@ -24,6 +24,7 @@ except ImportError:  # mcp 1.x
     from mcp.server.fastmcp.exceptions import ToolError
 
 from . import cases as C
+from . import effects as E
 from . import launcher
 from . import params as F
 from . import methods as M
@@ -376,6 +377,23 @@ def lmock_create_mock(project: str, interface: str, mock_name: str = "",
                  "pass it to the code under test (constructor or VI input), then call "
                  "LMock Verifier.lvclass:Verify.vi.")
     return "\n".join(lines)
+
+
+@_tool()
+def lunit_check_side_effects(vi: str, limit: int = 400) -> str:
+    """Before writing tests: list what the VI under test does to the outside
+    world (file I/O, network, instruments, the command line, registry,
+    timing, dialogs, globals, external code), with the call path to each, and
+    the seams: dynamic dispatch calls into other classes, which an LMock mock
+    can replace when the object is passed in. Effects in the code itself mean
+    a test would need a change to the code: stop and ask the user. Reads the
+    block diagrams of the project VIs below the VI; library VIs (vi.lib,
+    instr.lib) are judged by name and path."""
+    root = Path(_path(vi))
+    if root.suffix.lower() not in (".vi", ".vim") or not root.is_file():
+        raise ValueError(f"not a VI file: {root}")
+    rep = E.walk(root, lambda p: _call("nodes", str(p)), limit=limit)
+    return E.format_report(root, rep)
 
 
 def _class_path(test_class: str) -> Path:

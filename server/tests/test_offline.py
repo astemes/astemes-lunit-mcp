@@ -339,3 +339,43 @@ def test_default_test_folder_without_tests(tmp_path):
                     encoding="utf-8")
     assert P.test_folder(proj) == "Tests"
     assert P.mock_folder(proj) == "Tests/Test Doubles"
+
+
+def test_side_effects_walk(tmp_path):
+    from lunit_mcp import effects as E
+    T = chr(9)
+    (tmp_path / "Driver").mkdir()
+    (tmp_path / "Driver" / "Driver.lvclass").write_text("x")
+    (tmp_path / "Serial" / "Serial.lvclass").mkdir(parents=True)
+    root = tmp_path / "Driver" / "Read Voltage.vi"
+    helper = tmp_path / "Driver" / "Log.vi"
+    read = tmp_path / "Serial" / "Serial.lvclass" / "Read.vi"
+    vilib = r"C:\LV\vi.lib\Utility\system.llb\System Exec.vi"
+    diagrams = {
+        root: [("DynamicDispatchSubVI", "Read.vi", str(read)),
+               ("SubVI", "Log.vi", str(helper)),
+               ("FormatScanString", "Scan From String", "")],
+        helper: [("Function", "Open/Create/Replace File", ""),
+                 ("SubVI", "System Exec.vi", vilib)],
+        read: [("Function", "VISA Read", "")],
+    }
+
+    def nodes_of(p):
+        return "".join(f"{c}{T}{l}{T}{v}\n" for c, l, v in diagrams[p])
+
+    rep = E.walk(root, nodes_of)
+    kinds = {(e.kind, e.what, e.seam) for e in rep.effects}
+    assert ("file I/O", "Open/Create/Replace File", None) in kinds
+    assert ("command line", "System Exec.vi", None) in kinds
+    assert ("instrument I/O", "VISA Read", "Serial.lvclass") in kinds
+    assert rep.seams == {"Serial.lvclass": {"Read.vi"}}
+    text = E.format_report(root, rep)
+    assert "Stop and ask" in text and "Serial.lvclass: Read.vi" in text
+
+
+def test_project_vi_never_classified_by_name():
+    from lunit_mcp import effects as E
+    assert E.classify("SubVI", "Delete.vi", r"C:\proj\My.lvclass\Delete.vi") is None
+    assert E.classify("SubVI", "Delete.vi", r"C:\LV\vi.lib\x\Delete.vi") == "file I/O"
+    assert E.classify("GlobalVariable", "", "") == "global variable"
+    assert E.classify("Function", "Delete From Array", "") is None

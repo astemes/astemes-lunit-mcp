@@ -1,0 +1,35 @@
+<VI _name="Read Diagram Nodes.vi" description="Lists the nodes on a VI's block diagram, structures included, for the side-effect check (docs/side-effects.md). Report: one line per node, class name, label text and, for a subVI call, the callee's path, separated by tabs. The VI is opened by path; nothing is changed or saved. The VI reference is closed only after the loop, because closing it invalidates every object reference.">
+  <Control _name="VI Path" conIdx="11" connection="required" outputs="value:100.value" type="path" uid="100" uid_parent="root" value=""/>
+  <Control _name="error in (no error)" conIdx="8" connection="recommended" outputs="value:101.value" type="cluster{bool.status,int32.code,string.source}" uid="101" uid_parent="root" value="[false,0,]"/>
+  <Constant _name="Node class" outputs="value:102.value" type="ref{LV.Node}" uid="102" uid_parent="root" value=""/>
+  <Constant _name="SubVI class" outputs="value:103.value" type="ref{LV.SubVI}" uid="103" uid_parent="root" value=""/>
+  <Constant _name="TAB" outputs="value:104.value" type="string" uid="104" uid_parent="root" value="\09"/>
+  <Constant _name="LF" outputs="value:105.value" type="string" uid="105" uid_parent="root" value="\0A"/>
+  <Node _name="Open VI Reference" inputs="application reference (local):,vi path:100.value,options:,error in (no error):101.value,type specifier VI Refnum (for type only):,password (&quot;&quot;):" outputs="vi reference:110.vi,error out:110.err" uid="110" uid_parent="root"/>
+  <Node _name="Property Node" fields="read+Block Diagram" type="{LV.VI}" inputs="reference:110.vi,error in (no error):110.err" outputs="Block Diagram:111.bd,reference out:,error out:111.err" uid="111" uid_parent="root"/>
+  <Node _name="Property Node" fields="read+All Objects[]" type="{LV.Diagram}" inputs="reference:111.bd,error in (no error):111.err" outputs="All Objects[]:112.objs,reference out:,error out:112.err" uid="112" uid_parent="root"/>
+  <Structure _name="For Loop" count="" maxin="" maxout="" uid="200" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:112.objs" mode="index" outputs="value:201.o" uid="201" uid_parent="200"/>
+    <Tunnel _id="In2" inputs="value:102.value" outputs="value:202.nc" uid="202" uid_parent="200"/>
+    <Tunnel _id="In3" inputs="value:103.value" outputs="value:203.sc" uid="203" uid_parent="200"/>
+    <Tunnel _id="In4" inputs="value:104.value" outputs="value:204.tab" uid="204" uid_parent="200"/>
+    <Tunnel _id="In5" inputs="value:105.value" outputs="value:205.lf" uid="205" uid_parent="200"/>
+    <ShiftReg uid="206" uid_parent="200">
+      <Left inputs="value:112.err" outputs="value:207.e" uid="207" uid_parent="206"/>
+      <Right inputs="value:207.e" outputs="value:208.err" uid="208" uid_parent="206"/>
+    </ShiftReg>
+    <Node _name="Property Node" fields="read+Class Name" type="{LV.GObject}" inputs="reference:201.o,error in (no error):" outputs="Class Name:210.cn,reference out:,error out:" uid="210" uid_parent="200"/>
+    <Node _name="To More Specific Class" inputs="reference:201.o,error in:,target class:202.nc" outputs="specific class reference:211.n,error out:211.err" uid="211" uid_parent="200"/>
+    <Node _name="Property Node" fields="read+Label" type="{LV.Node}" inputs="reference:211.n,error in (no error):211.err" outputs="Label:212.lbl,reference out:,error out:212.err" uid="212" uid_parent="200"/>
+    <Node _name="Property Node" fields="read+Text" type="{LV.Text}" inputs="reference:212.lbl,error in (no error):212.err" outputs="Text:213.txt,reference out:,error out:" uid="213" uid_parent="200"/>
+    <Node _name="To More Specific Class" inputs="reference:201.o,error in:,target class:203.sc" outputs="specific class reference:214.s,error out:214.err" uid="214" uid_parent="200"/>
+    <Node _name="Property Node" fields="read+VI Path" type="{LV.SubVI}" inputs="reference:214.s,error in (no error):214.err" outputs="VI Path:215.vp,reference out:,error out:" uid="215" uid_parent="200"/>
+    <Node _name="Path To String" inputs="path:215.vp" outputs="string:216.vps" uid="216" uid_parent="200"/>
+    <Node _name="Concatenate Strings" inputs="string:210.cn,string:204.tab,string:213.txt,string:204.tab,string:216.vps,string:205.lf" outputs="concatenated string:217.line" uid="217" uid_parent="200"/>
+    <Tunnel _id="Out1" inputs="value:217.line" mode="index" outputs="value:290.lines" uid="290" uid_parent="200"/>
+  </Structure>
+  <Node _name="Concatenate Strings" inputs="string:290.lines" outputs="concatenated string:300.s" uid="300" uid_parent="root"/>
+  <Node _name="Close Reference" inputs="reference:110.vi,error in (no error):208.err" outputs="error out:301.err" uid="301" uid_parent="root"/>
+  <Indicator _name="Report" conIdx="3" connection="recommended" inputs="value:300.s" type="string" uid="600" uid_parent="root" value=""/>
+  <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:301.err" type="cluster{bool.status,int32.code,string.source}" uid="601" uid_parent="root" value="[false,0,]"/>
+</VI>

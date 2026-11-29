@@ -266,6 +266,17 @@
               <Tunnel _id="Out2" inputs="value:9911.err" uid="9914" uid_parent="9900"/>
               <Tunnel _id="Out3" inputs="value:9912.value" uid="9915" uid_parent="9900"/>
             </CaseFrame>
+            <CaseFrame selector="&quot;nodes&quot;" selectout="" uid="9950" uid_parent="500">
+              <Tunnel _id="In1" outputs="value:9951.a1" uid="9951" uid_parent="9950"/>
+              <Tunnel _id="In2" outputs="value:" uid="9952" uid_parent="9950"/>
+              <Tunnel _id="In3" outputs="value:" uid="9953" uid_parent="9950"/>
+              <Node _name="String To Path" inputs="string:9951.a1" outputs="path:9954.v" uid="9954" uid_parent="9950"/>
+              <Call target="Read Diagram Nodes.vi" inputs="VI Path:9954.v,error in (no error):" outputs="Report:9955.r,error out:9955.err" uid="9955" uid_parent="9950"/>
+              <Constant _name="No Quit" outputs="value:9956.value" type="bool" uid="9956" uid_parent="9950" value="false"/>
+              <Tunnel _id="Out1" inputs="value:9955.r" uid="9957" uid_parent="9950"/>
+              <Tunnel _id="Out2" inputs="value:9955.err" uid="9958" uid_parent="9950"/>
+              <Tunnel _id="Out3" inputs="value:9956.value" uid="9959" uid_parent="9950"/>
+            </CaseFrame>
             <CaseFrame selector="&quot;unsaved&quot;" selectout="" uid="980" uid_parent="500">
               <Tunnel _id="In1" outputs="value:" uid="981" uid_parent="980"/>
               <Tunnel _id="In2" outputs="value:" uid="982" uid_parent="980"/>

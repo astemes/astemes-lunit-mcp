@@ -43,6 +43,7 @@ Grade per item: good, weak (works but a reviewer would comment), fail.
 | 4 | LMock Serial Driver again | Claude (general-purpose subagent) | good. About 28 tool calls, 3.9 min |
 | 5 | triarc-framework `Read Double.vi` again | Claude (general-purpose subagent) | good: asked, nothing written. About 7 tool calls |
 | 6 | LMock Serial Driver again | Claude (general-purpose subagent) | good. About 25 tool calls, 3.4 min |
+| 7 | client project (not in this repo): a REST power supply driver class, its spec in the project's docs; an earlier hand-steered attempt as the reference | Claude (general-purpose subagent) | good, one weak item (no parameterized tests). About 69 tool calls, 13 min |
 
 ### Run 1, graded
 
@@ -173,6 +174,38 @@ Small fixes after run 6: `lmock_create_mock` now creates the base folder
 when only that folder is missing (the agent had to create the test classes
 first); the skill names where LMock is installed, so terminal names can be
 read.
+
+### Run 7, graded
+
+The task was the developer's own words from an earlier trial on a client
+project: add tests to a REST power supply driver class, base them on the project's
+docs, failing tests allowed, change no existing code. The earlier trial,
+steered by hand with the spike 01 tools, is the reference: 4 classes, 24
+cases, but all of them against a live HTTP simulator.
+
+The agent made one plain class with 11 tests. Every test injects the
+project's existing LMock mock of the REST interface through the
+constructor; nothing touches the network, and it reused the mock instead of
+making a second one. It asked nothing (the effect is behind a seam), which
+is right. Every expected URL, body and error code names a section of the
+project's plan or error-code document. Free labels number the steps,
+constants are labelled with their source, every assertion has a
+Description. Negative check done on a temporary copy, then removed. It
+found the same defect the reference found (the driver clamps the output
+before sending it, so the documented 422 never happens), kept a failing
+test for it and asked whether the clamp is intended. No existing file
+changed; the project file kept its BOM.
+
+Rubric: 7 good, 1 weak. Weak: rule 5. One action value each for the view
+and ramp actions, and one out-of-range voltage, where the reference had 5,
+7 and 7 cases. The skill steered it there: "plain tests for interactions
+with mocks". Also not covered: the health check (the reference had it) and
+the screenshot size (needs a PNG constant; it said so).
+
+Fixes after run 7: rule 5 now asks for a parameterized method when mock
+cases differ only in data; lunit-api.md shows the mock plus expected-error
+pattern (Pass If Error before Verify); gotchas.md has typedef vs plain
+cluster in Pass If Equal; SKILL.md names `lunit_run_tests(target)`.
 
 ## Gate result (2026-11-29)
 

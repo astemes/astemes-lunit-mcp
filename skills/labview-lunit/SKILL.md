@@ -56,8 +56,12 @@ Two MCP servers are involved:
    - a VI description that says what behaviour is tested and why the expected
      value holds
 5. **Parameterized or plain.** Parameterized when cases differ only in data
-   (a conversion table, limits, boundaries). Plain tests for behaviour and for
-   interactions with mocks. Error paths get their own tests (an out-of-range
+   (a conversion table, limits, boundaries, every value of an enum input).
+   That holds for mock tests too: when each case is the same call with other
+   inputs and another expected request (one case per action name, each with
+   its expected URL and body), make one parameterized method, not one plain
+   method per value or only one value. Plain tests for behaviours that differ
+   in their steps. Error paths get their own tests (an out-of-range
    input must give the error the spec asks for; check it with
    `Pass If Error.vi`).
 6. **Where things go:** test classes in the project's test folder, mocks in
@@ -105,7 +109,7 @@ Two MCP servers are involved:
    `lunit_describe_parameters`. `Scenario` is the case name in the run
    report: say what the case is and where its values come from
    (`"Negative reply, spec example"`, `"Boiling point of water, 100 C"`).
-7. **Run:** `lunit_run_tests(test_class)` or the whole project.
+7. **Run:** `lunit_run_tests(target)`: the test class, or the whole project.
 8. **Negative check, in every test class:** make one assertion fail on
    purpose, run, see it fail with your description, then undo it. A test
    that cannot fail tests nothing. Parameterized: change one case's

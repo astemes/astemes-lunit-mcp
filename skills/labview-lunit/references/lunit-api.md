@@ -26,6 +26,12 @@ other VI with the provider's terminal-names operation.
 4. The method's own `error out` comes from the assertion chain, not from the
    expected error, so the test itself does not end in error.
 
+With a mock (the expected call **and** the expected error, for example a
+mocked error reply): put `Pass If Error.vi` right after the call under
+test, and wire the error out of that assertion, not the code's, on to
+`Destroy` and `Verify.vi`. Otherwise the expected error reaches `Verify.vi`
+and LUnit reports the test as ERROR instead of an assertion result.
+
 ## Parameterized tests
 
 - Fields are the inputs and the expected outputs of one case. Name them for

@@ -380,8 +380,8 @@ def lmock_create_mock(project: str, interface: str, mock_name: str = "",
     folder (disk) to the folder next to the existing mocks or test classes,
     else the project's folder; project_folder to the virtual folder that
     already holds mocks, else "<test folder>/Test Doubles". The mock is added
-    to the project. Expectations and verification: see the skill's
-    references/lmock.md."""
+    to the project. Mock tests: the skill's
+    subskills/mock-tests.md."""
     src = Path(_path(interface))
     if src.suffix.lower() != ".lvclass" or not src.is_file():
         raise ValueError(f"not a .lvclass file: {src}")

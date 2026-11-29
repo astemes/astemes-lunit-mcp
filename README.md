@@ -33,14 +33,14 @@ only 2020 features, and will be saved back to 2020.
 - **Any other MCP client:** register the server (see
   [server/README.md](server/README.md)) and give the agent the skill,
   [skills/labview-lunit/SKILL.md](skills/labview-lunit/SKILL.md) with its
-  `references/`. The server's MCP instructions also point there. A harness
+  `subskills/` and `references/`. The server's MCP instructions also point there. A harness
   that reads `AGENTS.md` only needs a one-line pointer to that file.
 
 ## Layout
 
 | Path | Contents |
 | --- | --- |
-| `skills/labview-lunit/` | The agent skill: rules, workflow, LUnit and LMock reference, provider table |
+| `skills/labview-lunit/` | The agent skill: a short core (rules, workflow), subskills read when their situation comes up (mocks, parameterized, dependencies, hand-written AIXML), references (method specs, LUnit API, provider table, gotchas) |
 | `server/` | The MCP server (Python, stdio). Thin: it calls the LabVIEW server VI |
 | `source/Scripting/` | LabVIEW VI scripting library, generated from `aixml/` |
 | `fixtures/` | Small LabVIEW projects the tools are tested against |

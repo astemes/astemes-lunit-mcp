@@ -12,7 +12,7 @@ other VI with the provider's terminal-names operation.
 | `Test Case.lvclass\3APass If Error.vi` | `LUnit Test Case In`, `Assert error`, `Description`, `error in (no error)` | the error path: wire the code's `error out` to `Assert error`, not to `error in` |
 | `Test Case.lvclass\3AFail If Error.vi` | same as Pass If Error | the call must not give an error |
 | `LUnit Advanced Assertions.lvlib\3APass If Specific Error.vi` | `LUnit Test Case In`, `Assert error`, `Error Codes`, `Description`, `error in (no error)` | the error path with the spec's error code(s), in one assertion |
-| `LMock.lvlib\3ALMock Verifier.lvclass\3AVerify.vi` | `LUnit Test Case In`, `Mock`, `Description`, `error in (no error)` | all expectations set on a mock were met ([lmock.md](lmock.md)) |
+| `LMock.lvlib\3ALMock Verifier.lvclass\3AVerify.vi` | `LUnit Test Case In`, `Mock`, `Description`, `error in (no error)` | all expectations set on a mock were met ([mock-tests.md](../subskills/mock-tests.md)) |
 
 `\3A` is the AIXML escape for `:` in a `target`.
 
@@ -36,15 +36,4 @@ this assertion; it sets no expectation and calls no `Verify.vi`. A test of
 the calls gives the mock a success reply, so no error reaches `Verify.vi`
 (an error there makes LUnit report ERROR instead of an assertion result).
 
-## Parameterized tests
-
-- Fields are the inputs and the expected outputs of one case. Name them for
-  what they are (`Temperature (°C)`, `Expected Output (°F)`).
-- The skeleton unbundles every field but `Scenario`. Use them; a field you
-  do not use should not exist.
-- Each case is one row in `Parameters.vi`, added with `lunit_add_test_case`.
-  A case's values come from the spec, like any expected value.
-- Every class made by `lunit_create_test` has a string field `Scenario`
-  first: the case's name in the run report. The skeleton does not unbundle
-  it; the test does not use it.
-- The run reports each case by its scenario name; failing cases are grouped.
+Parameterized tests: [../subskills/parameterized-tests.md](../subskills/parameterized-tests.md).

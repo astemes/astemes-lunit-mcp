@@ -139,7 +139,10 @@ Two MCP servers are involved:
 9. **Report:** what is tested, the source of each expected value, the run
    result. A failing test against a correct expected value is a defect in the
    code: report it as such, with the spec reference. Do not change the
-   expected value to make it pass.
+   expected value to make it pass. When the spec is clear and the code does
+   something else, write the test with the spec's value and let it fail;
+   do not leave the behaviour untested to ask first. Ask only when the spec
+   is unclear or contradicts itself.
 
 ## Writing the AIXML
 

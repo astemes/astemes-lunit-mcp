@@ -326,6 +326,11 @@ def lunit_create_test(project: str, class_name: str, folder: str,
         raise ValueError("fields are for a parameterized test only")
     adds, removes = F.plan_new_fields(fields or [])
     target = Path(_path(folder)) / class_name
+    room = MAX_PATH - len(str(target)) - 1
+    if room < METHOD_ROOM:
+        raise ValueError(f"class name too long for this folder: {target} leaves {room} characters "
+                         f"for method file names (need {METHOD_ROOM}; Windows and LabVIEW stop at "
+                         f"{MAX_PATH}). Use a shorter class name; nothing was written.")
     if target.exists() and any(target.iterdir()):
         raise ValueError(f"folder is not empty: {target}")
     proj = _use_project(project)
@@ -416,8 +421,21 @@ def lunit_check_side_effects(vi: str, limit: int = 400) -> str:
     return E.format_report(root, rep)
 
 
+# Windows and LabVIEW paths stop at 259 characters. Leave room for the
+# test method names that go next to the class file.
+MAX_PATH = 259
+METHOD_ROOM = 70
+
+
+def _check_length(path: Path, what: str) -> None:
+    if len(str(path)) > MAX_PATH:
+        raise ValueError(f"path too long for Windows and LabVIEW ({len(str(path))} characters, "
+                         f"limit {MAX_PATH}): {what} {path}. Use a shorter name.")
+
+
 def _class_path(test_class: str) -> Path:
     cls = Path(_path(test_class))
+    _check_length(cls, "class")
     if cls.suffix.lower() != ".lvclass" or not cls.is_file():
         raise ValueError(f"not a .lvclass file: {cls}")
     return cls
@@ -446,6 +464,7 @@ def lunit_test_method_skeleton(test_class: str, method_name: str,
         raise ValueError("LUnit only runs methods whose name starts with 'test'")
     fields = _call("describe", str(cls)) if M.is_parameterized(cls) else None
     vi = cls.parent / (name if name.lower().endswith(".vi") else name + ".vi")
+    _check_length(vi, "method")
     if vi.exists():
         raise ValueError(f"already exists: {vi}")
     return (f"Generate into: {vi}\n"

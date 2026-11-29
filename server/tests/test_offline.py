@@ -397,3 +397,12 @@ def test_project_vi_never_classified_by_name():
     lib = r"C:\LV\vi.lib\Utility\config.llb"
     assert E.classify("SubVI", "x", lib + r"\Not A Config Data Refnum.vi") is None
     assert E.classify("SubVI", "x", lib + r"\Read Key (Double).vi") == "file I/O"
+
+
+def test_create_test_refuses_long_class_path(tmp_path):
+    import pytest
+    from lunit_mcp import server as S
+    deep = tmp_path / ("d" * 120) / ("e" * 60)
+    with pytest.raises(Exception, match="too long"):
+        S.lunit_create_test(str(tmp_path / "p.lvproj"), "Example Instrument Driver Output Action Parameterized Test",
+                            str(deep), parameterized=False)

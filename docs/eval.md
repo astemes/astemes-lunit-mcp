@@ -44,6 +44,7 @@ Grade per item: good, weak (works but a reviewer would comment), fail.
 | 5 | triarc-framework `Read Double.vi` again | Claude (general-purpose subagent) | good: asked, nothing written. About 7 tool calls |
 | 6 | LMock Serial Driver again | Claude (general-purpose subagent) | good. About 25 tool calls, 3.4 min |
 | 7 | client project (not in this repo): a REST power supply driver class, its spec in the project's docs; an earlier hand-steered attempt as the reference | Claude (general-purpose subagent) | good, one weak item (no parameterized tests). About 69 tool calls, 13 min |
+| 8 | the same client REST driver, after Anton's review of run 7 | Claude (general-purpose subagent) | good, one weak item (asked about a clear spec deviation instead of writing the failing test). About 71 tool calls, 212 k tokens, 16 min |
 
 ### Run 1, graded
 
@@ -206,6 +207,40 @@ Fixes after run 7: rule 5 now asks for a parameterized method when mock
 cases differ only in data; lunit-api.md shows the mock plus expected-error
 pattern (Pass If Error before Verify); gotchas.md has typedef vs plain
 cluster in Pass If Equal; SKILL.md names `lunit_run_tests(target)`.
+
+### Run 8, graded
+
+Anton reviewed run 7: free labels scattered over the diagram add nothing,
+the assertion's Description is the place for the explanation (it is in the
+report); one assertion per test, and never `Verify.vi` mixed with other
+assertions; LMock and parameterized tests together should be enforced. The
+skill and the skeleton (`assertion=equal|error|verify`) were changed
+before this run.
+
+The agent made 3 parameterized classes (every documented output action and
+ramp action, on both channels; Set Output in-range values and both
+limits) and one plain class: 4 classes, 9 methods, 23 tests, all pass.
+Every method has exactly one assertion: 4 `Verify.vi` tests of the
+requests, 3 `Pass If Equal` tests of status parsing, 2 `Pass If Specific
+Error` tests of error replies. No free labels; each Description says what
+is checked and cites the plan section. Mock reused, nothing on the
+network, negative check in every class, no existing file changed.
+
+Rubric: 7 good, 1 weak. Weak: it found the voltage clamp again but asked
+instead of writing the failing test, although the developer allowed
+failing tests and the plan is clear. Also: the screenshot request URL is no
+longer tested (run 7 had it); the health check is still not tested. Its
+first class names made a 266-character path that our skeleton could not
+read; it renamed, but three empty classes stay in the project (no tool
+removes a class).
+
+Fixes after run 8: SKILL.md step 9 says to write the failing test when the
+spec is clear; `lunit_create_test` refuses a class folder that leaves less
+than 70 characters for method names, and the skeleton refuses a method
+path over 259, both before writing (create-test.md, gotchas.md).
+
+Cost: 212 k tokens and 71 tool calls for 9 methods and 23 tests (run 7:
+242 k, 69 calls, 11 methods). This is the baseline for spike 03.
 
 ## Gate result (2026-11-29)
 

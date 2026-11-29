@@ -55,7 +55,10 @@ empty folder gives My Computer.
 name is a valid file name; `<folder>\<class_name>\` does not exist or is
 empty; the server is not running in another project; `fields` only with
 `parameterized`; each field is valid, as for `lunit_add_parameter`; the
-project folder has no empty names.
+project folder has no empty names. `<folder>\<class_name>\` leaves at least 70 of the
+259 characters Windows and LabVIEW allow for method file names (eval run 8
+made a 266-character class path; the skeleton could not read it). The
+skeleton refuses a method path over 259 characters.
 
 **Default project folder:** the virtual folder that holds most of the
 project's test classes (classes whose parent is `Test Case.lvclass` or

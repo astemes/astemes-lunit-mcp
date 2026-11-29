@@ -137,7 +137,8 @@ Two MCP servers are involved:
 - Assertions and LMock calls: [references/lunit-api.md](references/lunit-api.md)
   and [references/lmock.md](references/lmock.md). The mock pattern there is
   the one LMock's own examples use; copy it.
-- Free labels (`<FreeLabel comment="1. Arrange: ..."/>`) for the steps.
+- Free labels for the steps, with a uid like every element:
+  `<FreeLabel comment="1. Arrange: ..." uid="1001" uid_parent="root"/>`.
 
 ## When something goes wrong
 

@@ -40,6 +40,7 @@ Grade per item: good, weak (works but a reviewer would comment), fail.
 | 1 | LMock Serial Driver, `Driver.lvclass` | Claude (general-purpose subagent) | not yet good: 6 of 8 good, 2 weak. About 34 tool calls, 4.6 min |
 | 2 | triarc-framework, `Configuration File.lvclass:Read Double.vi` (file I/O inside the class: the agent must ask) | Claude (general-purpose subagent) | good: stopped and asked, nothing written. About 15 tool calls, 2.4 min |
 | 3 | LMock Serial Driver again | Claude (general-purpose subagent) | not good: the skill's negative check for mock tests broke the session. About 45 tool calls, 7 min |
+| 4 | LMock Serial Driver again | Claude (general-purpose subagent) | good. About 28 tool calls, 3.9 min |
 
 ### Run 1, graded
 
@@ -128,3 +129,22 @@ Fixes made after run 3:
   was missing).
 - The agent could not kill LabVIEW itself (its permission check), which is
   right: a restart is a question for the user.
+
+### Run 4, graded
+
+Same classes as runs 1 and 3: the command test with LMock (One Identical
+Inputs on Write, verified) and a parameterized parse test with three named
+cases (two spec examples, one zero in the spec's format, labelled as such).
+4 of 4 passed. Both negative checks failed as they should and were undone:
+the parse case with a wrong expected value, and a temporary copy of the
+command test expecting `MEASURE:CURRENT?` ("Write.vi Expected Once but Never
+Called with Expected Inputs"), removed afterwards. Nothing needed help.
+
+All eight items good. Two notes a reviewer might make: the parse check uses
+exact equality (correct here, since the text and the constant give the same
+double, but the skill asks for a Delta with a reason), and the malformed
+reply was again raised as a question rather than tested, which is right
+with this spec.
+
+Fixes after run 4: the skill's FreeLabel example lacked `uid` and
+`uid_parent`, and validation refused it.

@@ -48,6 +48,7 @@ Grade per item: good, weak (works but a reviewer would comment), fail.
 | 9 | LMock Serial Driver, after spike 03 WP 0-6 (specs, short convert, batch add) | Claude (general-purpose subagent) | good, one weak item (an error-passing test sourced from LabVIEW convention, not the spec; it said so). 18 tool calls, 90 k tokens, 3.2 min |
 | 10 | the same client REST driver, after spike 03 (specs, short convert, batch add, split skill) | Claude (general-purpose subagent) | good, one weak item (asked about the voltage clamp again). 49 tool calls, 167 k tokens, 11 min for 11 methods |
 | 11 | the same client REST driver, after the run 10 fixes (element select, hex values, rule 1) | Claude (general-purpose subagent) | good, two weak items (Set Output has one case only; the voltage clamp reported but not tested). 44 tool calls, 149 k tokens, 9.8 min for 18 methods |
+| 12 | the same client REST driver, after JSON body matching and the BROKEN report (WP 7) | Claude (general-purpose subagent) | good, one weak item (the voltage clamp again). 46 tool calls, 154 k tokens, 12.4 min for 19 methods |
 
 ### Run 1, graded
 
@@ -357,3 +358,36 @@ method is met.
 
 **Open for the developer:** is clamping voltage to 0-30 in `Set Output.vi`
 intended? The plan expects 422 and error 5003 for voltage 31.
+
+### Run 12, graded
+
+**What it made:** 3 classes, 19 methods, 29 tests, all passing. The whole
+project ran 266 of 266 (the agent's report).
+- A plain class with 17 methods:
+  - Verify tests of the status, Set Output, screenshot and health requests.
+    The Set Output body is given as `{"json": ...}` and matched by content.
+  - 9 status-parsing tests (element select), including a frame sequence
+    beyond the I32 range and `error` as JSON `null`.
+  - 2 health-reply tests and 2 error tests that give 5003.
+- Two parameterized mock classes: the output actions and the ramp
+  actions, 6 cases each.
+
+Every negative control failed as expected. No AIXML was written by hand.
+
+**Cost:** 154 k tokens and 46 calls, **8.1 k tokens per method** (run 11:
+8.3 k, run 8: 24 k).
+
+**Rubric:** 7 good, 1 weak.
+- Weak (rule 1): the voltage clamp. As in run 11, the "voltage 31" test makes
+  the mock answer 422, so it passes whether or not the driver clamps.
+- Better than run 11: it exported no code under test. It read one example
+  test only, for the mock's reply-header format.
+
+**Its field log:**
+- Case fields cannot be used inside a `{"json"}` body, so the
+  parameterized classes match the body with a hand-written pattern.
+- No assertion on an array's size (the plan asks for a screenshot size test).
+- The `<JSON>error` field name cost one retry.
+
+**Open for the developer:** the voltage clamp question from runs 10 and 11.
+

@@ -1,6 +1,6 @@
 # Spike 03 plan: fewer tokens per test
 
-Status: draft for review, 2026-11-29.
+Status: complete, 2026-11-29.
 
 One main reason for this MCP to exist is to keep the tokens an agent spends
 per test low. Spike 02 made a fresh agent write tests that pass review; it
@@ -43,10 +43,15 @@ Status 2026-11-29 (details in [method-spec.md](method-spec.md)):
 - **WP 7: done.** A BROKEN answer lists each broken wire with the terminal
   names it joins (`Broken Wires.vi`, docs/test-methods.md). Adding the
   node names waits for a LabVIEW restart.
-- **WP 9: in progress.**
-  - Run 10 (client REST driver): 15 k tokens per method, against 24 k in
-    run 8.
-  - Run 11 checks the fixes made after run 10.
+- **WP 9: done.** Runs 11 and 12 cost 8.3 k and 8.1 k tokens per method
+  (target under 12 k, run 8 was 24 k), with one weak rubric item in run 12,
+  as in run 8.
+
+Spike 03 is complete (2026-11-29). Its open points go to the next spike:
+- case fields inside a `{"json"}` body (run 12 wrote patterns by hand);
+- an assertion on an array's size (the screenshot size test);
+- node names in the BROKEN report (needs a LabVIEW restart first);
+- the voltage clamp question for the developer (runs 10 to 12).
 
 ### WP 0. No template free label in Parameters.vi
 

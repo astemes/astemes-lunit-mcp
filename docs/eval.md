@@ -47,6 +47,7 @@ Grade per item: good, weak (works but a reviewer would comment), fail.
 | 8 | the same client REST driver, after Anton's review of run 7 | Claude (general-purpose subagent) | good, one weak item (asked about a clear spec deviation instead of writing the failing test). About 71 tool calls, 212 k tokens, 16 min |
 | 9 | LMock Serial Driver, after spike 03 WP 0-6 (specs, short convert, batch add) | Claude (general-purpose subagent) | good, one weak item (an error-passing test sourced from LabVIEW convention, not the spec; it said so). 18 tool calls, 90 k tokens, 3.2 min |
 | 10 | the same client REST driver, after spike 03 (specs, short convert, batch add, split skill) | Claude (general-purpose subagent) | good, one weak item (asked about the voltage clamp again). 49 tool calls, 167 k tokens, 11 min for 11 methods |
+| 11 | the same client REST driver, after the run 10 fixes (element select, hex values, rule 1) | Claude (general-purpose subagent) | good, two weak items (Set Output has one case only; the voltage clamp reported but not tested). 44 tool calls, 149 k tokens, 9.8 min for 18 methods |
 
 ### Run 1, graded
 
@@ -317,3 +318,42 @@ per method. The target of 12 k per method is not met. Where it went:
 - Rule 1 now says: when the code differs from a document, write the test
   with the document's value, let it fail and report it. Do not export the
   code under test to read it.
+
+### Run 11, graded
+
+**What it made:** 3 classes, 18 methods, 36 tests, all passing. The whole
+project ran 273 of 273.
+- A plain class with 16 methods:
+  - Verify tests of the status, screenshot and Set Output requests. The
+    screenshot mock replies with an 8x8 PNG given as `hex`.
+  - 11 status-parsing tests, each reading one field with the new element
+    select (`@Status.channels[1].output.voltage` and the like). The values are
+    the plan's probe values.
+  - 2 error tests that give 5003.
+- Two parameterized mock classes: every output action and every ramp
+  action, each on both channels (10 cases each).
+
+No AIXML was written by hand, and every convert and finish worked first
+time.
+
+**Cost:** 149 k tokens and 44 calls, **8.3 k tokens per method**. Run 10
+was 15 k per method and run 8 was 24 k, so the spike 03 target of 12 k per
+method is met.
+
+**Rubric:** 6 good, 2 weak.
+- Weak (rule 5): Set Output has one case. Run 10 had a parameterized class
+  with both documented limits.
+- Weak (rule 8 / rule 1): the voltage clamp. Its "voltage 31 gives 5003" test
+  makes the mock answer 422, so it passes whether or not the driver
+  clamps. It reported the clamp to the developer instead of writing a test
+  that would show it.
+- It still exported two production VIs to read the JSON format. The
+  rule against this did not stop it; the docs leave the format open.
+
+**Its field log:**
+- A JSON-aware match mode for request bodies would remove the need to read
+  code.
+- LUnit prints a 1e-9 delta as `0.000000`.
+
+**Open for the developer:** is clamping voltage to 0-30 in `Set Output.vi`
+intended? The plan expects 422 and error 5003 for voltage 31.

@@ -265,6 +265,10 @@ def lunit_remove_parameter(test_class: str, label: str) -> str:
     methods that read the field break and are listed. Returns the new fields."""
     f = _fields(test_class)
     F.check_remove(f, label)
+    if label == "Input" and (Path(_path(test_class)).parent / "Build Parameters.vi").is_file():
+        raise ValueError("Build Parameters.vi names each case from the field Input, so removing "
+                         "it breaks the class. Keep Input and give it the case number or a "
+                         "value that identifies the case. Nothing was changed.")
     before = _read(test_class)
     return _change_field(test_class, "remove", label, "", [],
                          lambda after: F.remove_field(before, label))

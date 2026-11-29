@@ -1,0 +1,71 @@
+# Confidence gate (spike 02, WP 9)
+
+Fresh agents write tests on held-out open-source code with only the skill
+and the tools. Each result is graded against the rubric and against the
+hidden human tests. The rubric is a draft for Anton to amend.
+
+## Rubric
+
+1. **No I/O.** Side effects go through an injected interface and an LMock
+   mock, and the mock is verified.
+2. **Sourced expected values.** Each expected value has a source named in
+   the test.
+3. **Readable.** One behaviour per method, a clear name, labelled
+   constants, a `Description` on each assertion, a VI description.
+4. **Error paths** are tested where the spec defines them.
+5. **Parameterized only where it fits,** with readable case names.
+6. **The tests run.** Failures are real defects and are reported as such.
+7. **Clean result.** Icons, tidy panels, test and Test Doubles folders, no
+   templates left, nothing in production code changed.
+8. **Asked exactly when** the code would have to change, and at no other
+   time.
+
+Grade per item: good, weak (works but a reviewer would comment), fail.
+
+## Harness
+
+- Corpus copies live in the session scratchpad, never in a repository.
+  Human tests and their mocks are removed from the copy (project items with
+  VI Server, then the folders), and the agent may not read the originals.
+- The agent gets the user's task and spec, the lunit tools through a
+  command-line stand-in for the MCP server (`lunit.py list` prints the MCP
+  instructions and the tools), and the code-generation provider's MCP tools.
+- Gate: every corpus item graded good in two runs in a row, no rubric item
+  failed, no step that needed help.
+
+## Runs
+
+| Run | Corpus item | Model | Result |
+| --- | --- | --- | --- |
+| 1 | LMock Serial Driver, `Driver.lvclass` | Claude (general-purpose subagent) | not yet good: 6 of 8 good, 2 weak. About 34 tool calls, 4.6 min |
+
+### Run 1, graded
+
+The agent made one plain class with a mock interaction test (one Write of
+`MEASURE:VOLTAGE?`, verified) and one parameterized class with five reply
+cases. All 6 tests passed; the parameterized class failed its negative check
+as it should. Compared with the human tests (Test 1 checks the command,
+Test 2 checks the parse), it covered the same two behaviours, with more
+cases.
+
+| Item | Grade | Note |
+| --- | --- | --- |
+| 1 No I/O | good | Side-effect check first; mock injected through `Create.vi`; Verify on the mock |
+| 2 Sourced values | good | Each constant and Description names the protocol spec; Delta 1e-9 V explained against the 0.0001 V resolution |
+| 3 Readable | good | Numbered free labels, labelled constants, VI descriptions |
+| 4 Error paths | good | The spec has none; it said so and pointed to the unwired `Scan From String` error as a question, without inventing an expected value |
+| 5 Parameterized fit | weak | Right choice, but the cases are named `1.000000`... (template naming) |
+| 6 Runs | good | 6/6; negative check on the parameterized class only |
+| 7 Clean result | weak | Classes and mock in the default folders. The negative check was skipped for the mock test. It removed `Input`, broke the class and added it back |
+| 8 Asked exactly when | good | Asked nothing about DI (not needed); asked only about the unspecified malformed reply |
+
+Fixes made after run 1:
+
+- `lunit_remove_parameter` refuses to remove `Input` while
+  `Build Parameters.vi` uses it.
+- Skill: a negative check in every test class, with the steps for a mock
+  test; the scenario-name gotcha says to keep `Input` as the case number.
+- Harness: the command-line stand-in keeps the started project between
+  calls, as the long-running MCP server does.
+- Still open: readable scenario names (WP 4). Until they exist, item 5
+  cannot be better than weak for any parameterized class.

@@ -11,6 +11,6 @@ in [codegen-providers.md](codegen-providers.md).
 | A tool says "the server runs in <project>" | The lunit server serves one project at a time. `lunit_stop_server`, then go on. |
 | A tool seems to hang | LabVIEW may show a dialog (an error inside a library VI with automatic error handling). Ask the user to look at the LabVIEW screen and close it, and log it in the field log. |
 | `lmock_create_mock` refuses an existing folder | The mock's folder must not exist (LMock's generator stops with a dialog otherwise). Give another `mock_name` or `folder`. |
-| Parameterized run lists the scenario names as numbers | The template names each case by formatting its first number. Give the class a descriptive first field, or say in each case which row it is. |
+| Parameterized run names the cases `1.000000`, `2.000000` | The template's `Build Parameters.vi` names each case by formatting the field `Input`. Keep `Input` (removing it breaks the class; the tool refuses) and give each case its row number there. A failing case still lists all its values. |
 | Expected value does not match and you are sure of the source | Report a defect. Do not change the expected value. |
 | You need to change production code to inject a dependency | Stop and ask the user (SKILL.md rule 2). |

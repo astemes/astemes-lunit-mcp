@@ -98,9 +98,13 @@ Two MCP servers are involved:
    `lunit_set_test_cases`. Each case has every field. Field types and names:
    `lunit_describe_parameters`.
 7. **Run:** `lunit_run_tests(test_class)` or the whole project.
-8. **Negative check:** make one assertion fail on purpose (for example a
-   case with a wrong expected value), run, see it fail with your
-   description, then undo it. A test that cannot fail tests nothing.
+8. **Negative check, in every test class:** make one assertion fail on
+   purpose, run, see it fail with your description, then undo it. A test
+   that cannot fail tests nothing. Parameterized: change one case's
+   expected value. Plain or mock tests: generate the method again from its
+   AIXML with one wrong expected value (a wrong command string, a wrong
+   call count), `lunit_add_test_method`, run, then generate and add it back
+   from the original AIXML.
 9. **Report:** what is tested, the source of each expected value, the run
    result. A failing test against a correct expected value is a defect in the
    code: report it as such, with the spec reference. Do not change the

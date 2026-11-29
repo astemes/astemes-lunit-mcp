@@ -17,6 +17,20 @@ The plan runs in an agent loop. Each work package below has a "done when"
 line. The loop ends only when every package is done and the confidence gate
 in WP 9 is met.
 
+## Progress (2026-11-29)
+
+| WP | State | Where |
+| --- | --- | --- |
+| 1 Provider boundary | done; D1: Calls resolve directly, no stubs | codegen-provider.md |
+| 2 `lunit_add_test_method` | done (plus `lunit_test_method_skeleton`); broken VIs give no error list yet | test-methods.md |
+| 3 Wiring by connector index | not started; not on the normal path since D1 | |
+| 4 Create tool | done: plain or parameterized, `.vit` removed, project folder, same-session methods work. Open: readable scenario names | create-test.md |
+| 5 Side-effect check | done | side-effects.md |
+| 6 LMock | `lmock_create_mock` done; `lmock_update_mock` open | mocks.md |
+| 7 Skill | done, under `skills/labview-lunit/` (the plugin layout needs `skills/`) | |
+| 8 Housekeeping | field log filed; user.lib stubs **kept** (a trial test in the client repo still links one; hand task); 2020 check done | |
+| 9 Gate | running | eval.md |
+
 ## Decisions (2026-11-29)
 
 - **D-A. Model agnostic.** Claude is the main target, but the skill, the
@@ -317,6 +331,10 @@ the human ones.
   corpus.
 - Name a second model and harness for the WP 9 runs, if you have one in
   mind.
+- `user.lib\LV_MCP` in LabVIEW 2026 holds 19 stubs from the trial. A trial
+  test VI in the client repository still links one, so they were left in
+  place (a copy is in the session scratchpad). Remove them when that test is
+  dealt with.
 
 ## Out of scope
 

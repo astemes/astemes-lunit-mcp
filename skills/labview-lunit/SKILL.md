@@ -83,7 +83,11 @@ Two MCP servers are involved:
 6. **Where things go:** test classes in the project's test folder, mocks in
    its Test Doubles folder. The tools choose these defaults from the project;
    keep them unless the user says otherwise.
-7. **Do not edit `.vi`, `.ctl`, `.lvclass` or `.lvproj` files as text.**
+7. **Write test names and Descriptions in English** unless the user asks
+   otherwise; the language of the request does not decide it.
+8. **When other agents share the same LabVIEW**, do not open or close
+   projects; say so and stop at the step that needs it.
+9. **Do not edit `.vi`, `.ctl`, `.lvclass` or `.lvproj` files as text.**
    Test cases live only in the class's `Parameters.vi`; never write them to
    JSON, CSV or text files.
 

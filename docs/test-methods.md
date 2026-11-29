@@ -71,6 +71,28 @@ Both Quick Drop VIs exist in LabVIEW 2020 at the same paths
   row (`Test Convert Probe.vi`, 0 assertions). Through the server, in the
   project's instance, it did not. Keep to the server.
 
+## `lunit_remove_test_method(test_class, method)` → `remove_members`
+
+`Remove Class Members.vi` (Class Path, Pattern) deletes each class member
+whose item name matches the pattern, saves the class and deletes the
+files. The tool passes `^<name>$` with Match Pattern's special characters
+escaped, and only for names starting with `Test`.
+
+Measured 2026-11-29 on a copy of the Serial Driver example:
+
+- With the project not open in the IDE: remove, generate the same path,
+  add, run: works.
+- With the project open in the IDE (as for any method that calls project
+  code): the second generate to a removed path answers 1357, because the
+  first generate left the VI in memory. `lvai_close_active_project`, then
+  `lvai_open_file` with the project pair, then generate: works, and the
+  server keeps working. The `.lvproj` gained no items.
+- Opening the callees loose instead (gate run 3) left the server unable to
+  finish methods (56002) or run tests (1003) until LabVIEW restarted.
+
+The run report now gives each assertion's Description after expected and
+actual: LUnit writes them to the failure's `message` and text.
+
 ## Open
 
 - A broken VI is reported as broken without LabVIEW's reasons. The error

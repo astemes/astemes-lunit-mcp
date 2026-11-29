@@ -13,6 +13,7 @@ stub tools.
 | Validate AIXML | `lvai_validate_aixml` (`lvai_generate_vi` validates too) | |
 | Terminal names of a VI to call | `lvai_vi_terminals(viPath)`: gives a ready `Call` element; for a polymorphic VI it lists each instance | |
 | Export a VI to AIXML | `lvai_convert_vi_to_aixml(viPath)` | |
+| Close the project, to generate a path again | `lvai_close_active_project`, then load again with `lvai_open_file(projectPath, projectName, viPaths)` | |
 | Is a VI executable? | `lvai_exec_state(viPath)` (`lunit_add_test_method` also reports it) | |
 | AIXML syntax and node terminal names | `lvai_aixml_reference(node=...)` | |
 
@@ -37,9 +38,13 @@ stub tools.
   open is not enough (the convert answers error 53).
 - Error 53 although everything is loaded: a VI of the same name is loaded in
   another project. Close that project or restart LabVIEW.
-- Error 1357 ("already in memory"): the target path is open; close it in
-  LabVIEW, or pick the path the skeleton gave and make sure no older copy is
-  open.
+- Error 1357 ("already in memory") when generating a method again: the
+  first generate left the VI in memory, and removing it from the class does
+  not unload it. `lunit_remove_test_method`, `lvai_close_active_project`,
+  `lvai_open_file` with the project pair and the callees, then generate.
+  Measured 2026-11-29. Do not open project VIs loose (without the project
+  pair) to get around it: afterwards `lunit_add_test_method` fails with
+  56002 and `lunit_run_tests` with 1003 until LabVIEW restarts (gate run 3).
 - Error 1051 after a failed attempt: the VI name is burned until LabVIEW
   restarts. Regenerate under the same path after a restart.
 - Always generate through `lvai_generate_vi` (it validates first). Converting

@@ -288,6 +288,17 @@
               <Tunnel _id="Out2" inputs="value:9965.err" uid="9968" uid_parent="9960"/>
               <Tunnel _id="Out3" inputs="value:9966.value" uid="9969" uid_parent="9960"/>
             </CaseFrame>
+            <CaseFrame selector="&quot;remove_members&quot;" selectout="" uid="9970" uid_parent="500">
+              <Tunnel _id="In1" outputs="value:9971.a1" uid="9971" uid_parent="9970"/>
+              <Tunnel _id="In2" outputs="value:9972.a2" uid="9972" uid_parent="9970"/>
+              <Tunnel _id="In3" outputs="value:" uid="9973" uid_parent="9970"/>
+              <Node _name="String To Path" inputs="string:9971.a1" outputs="path:9974.v" uid="9974" uid_parent="9970"/>
+              <Call target="Remove Class Members.vi" inputs="Class Path:9974.v,Pattern:9972.a2,error in (no error):" outputs="Report:9975.r,error out:9975.err" uid="9975" uid_parent="9970"/>
+              <Constant _name="No Quit" outputs="value:9976.value" type="bool" uid="9976" uid_parent="9970" value="false"/>
+              <Tunnel _id="Out1" inputs="value:9975.r" uid="9977" uid_parent="9970"/>
+              <Tunnel _id="Out2" inputs="value:9975.err" uid="9978" uid_parent="9970"/>
+              <Tunnel _id="Out3" inputs="value:9976.value" uid="9979" uid_parent="9970"/>
+            </CaseFrame>
             <CaseFrame selector="&quot;unsaved&quot;" selectout="" uid="980" uid_parent="500">
               <Tunnel _id="In1" outputs="value:" uid="981" uid_parent="980"/>
               <Tunnel _id="In2" outputs="value:" uid="982" uid_parent="980"/>

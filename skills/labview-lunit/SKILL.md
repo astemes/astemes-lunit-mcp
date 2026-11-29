@@ -94,6 +94,12 @@ Two MCP servers are involved:
       and tidies the panel. It must answer `executable`. If it says BROKEN,
       export the VI with the provider and compare each wire with the callee's
       terminal types.
+   5. **To generate a method again** (after a fix): a VI path you have
+      generated stays in LabVIEW's memory, and a second generate to it fails
+      (error 1357). `lunit_remove_test_method`, close the project in the
+      provider and load it again with the project and the callees, then
+      generate and add as above. Never load project VIs without their
+      project: the lunit server then fails until LabVIEW is restarted.
 6. **Cases** (parameterized): `lunit_add_test_case` or
    `lunit_set_test_cases`. Each case has every field. Field types and names:
    `lunit_describe_parameters`. `Scenario` is the case name in the run
@@ -103,10 +109,12 @@ Two MCP servers are involved:
 8. **Negative check, in every test class:** make one assertion fail on
    purpose, run, see it fail with your description, then undo it. A test
    that cannot fail tests nothing. Parameterized: change one case's
-   expected value. Plain or mock tests: generate the method again from its
-   AIXML with one wrong expected value (a wrong command string, a wrong
-   call count), `lunit_add_test_method`, run, then generate and add it back
-   from the original AIXML.
+   expected value. Plain or mock tests: generate a copy of the method under
+   a new name (`Test ... Negative Check.vi`, from the same AIXML with its
+   `_name` changed and one wrong expected value: a wrong command string, a
+   wrong call count), `lunit_add_test_method`, run, see that copy fail and
+   the original pass, then `lunit_remove_test_method` the copy. Do not
+   regenerate the original for this.
 9. **Report:** what is tested, the source of each expected value, the run
    result. A failing test against a correct expected value is a defect in the
    code: report it as such, with the spec reference. Do not change the

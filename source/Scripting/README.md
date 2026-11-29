@@ -23,6 +23,7 @@ See [docs/spike-01-parameters-roundtrip.md](../../docs/spike-01-parameters-round
 | `Find Project Folder.vi` | Project item of a virtual folder, created if missing (docs/create-test.md) |
 | `Create Mock.vi` | LMock mock of a class or interface, added to a project folder (docs/mocks.md) |
 | `Read Diagram Nodes.vi` | Class, label and callee of each block diagram node, inside structures too (docs/side-effects.md) |
+| `Remove Class Members.vi` | Deletes the class members whose name matches a pattern, saves the class, deletes the files |
 | `Name Scenarios By Field.vi` | Points a parameterized class's `Build Parameters.vi` at the field that names each case (docs/create-test.md) |
 | `Finish Test Method.vi` | Retype a generated test method's class stand-ins, make it a member, save, icon, arrange (docs/test-methods.md) |
 | `Run Tests.vi` | Run LUnit tests on a project, library or class; writes a JUnit report |

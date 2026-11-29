@@ -475,6 +475,29 @@ def lunit_add_test_method(test_class: str, vi_path: str, icon_text: str = "") ->
 
 
 @_tool()
+def lunit_remove_test_method(test_class: str, method: str) -> str:
+    """Remove a test method from its class and delete the file: for a
+    temporary method (the negative check of a mock test) or to start a
+    method again. method: the VI name ("Test X.vi") or path; it must start
+    with "Test". After this, a VI of the same name can be generated at the
+    same path again."""
+    cls = _class_path(test_class)
+    name = Path(_path(method)).name
+    if not name.lower().endswith(".vi"):
+        name += ".vi"
+    if not re.match(r"_*test", name, re.I):
+        raise ValueError(f"{name}: only test methods (names starting with Test) are removed")
+    if not (cls.parent / name).is_file():
+        raise ValueError(f"no {name} in {cls.parent}")
+    # Match Pattern's special characters only; ( ) | and spaces are literal there.
+    pattern = "^" + re.sub(r"([.*+?\[\]^$\\~])", r"\\\1", name) + "$"
+    out = [n for n in _call("remove_members", str(cls), pattern).splitlines() if n]
+    if out != [name]:
+        raise RuntimeError(f"removed {out or 'nothing'}; expected {name}")
+    return f"removed {name} from {cls.name} and deleted the file"
+
+
+@_tool()
 def lunit_get_test_cases(test_class: str) -> str:
     """List the cases in a parameterized LUnit test's Parameters.vi, one line
     each: `#index "name": field=value, ...`. The name is the one LUnit shows;

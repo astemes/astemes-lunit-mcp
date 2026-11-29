@@ -49,6 +49,7 @@ agent ──stdio/MCP──▶ Python server ──TCP 127.0.0.1──▶ LUnit 
 | `create_test` | project path, folder, class name, plain (`1`/`0`), project folder | the new class path | `Create Test Class.vi` (docs/create-test.md) |
 | `create_mock` | interface path, mock class path, project path, project folder | created files, one per line | `Create Mock.vi` (docs/mocks.md) |
 | `nodes` | VI path | one line per diagram node, nested ones too: class, label, callee path | `Read Diagram Nodes.vi` (docs/side-effects.md) |
+| `remove_members` | class path, pattern | removed file names | `Remove Class Members.vi` |
 | `name_by` | class path, field | the unbundled names in `Build Parameters.vi` after the change | `Name Scenarios By Field.vi` (docs/create-test.md) |
 | `unsaved` | VI or control paths... | names with unsaved changes, one per line | `Unsaved VIs.vi` |
 | `save_changed` | class path, member VI paths... | one line per VI: name, saved/unchanged, execution state | `Save Changed VIs.vi` |
@@ -137,6 +138,7 @@ The parameter tools reload the project after each change, see
 | `lunit_set_test_cases` | Replace all cases |
 | `lunit_run_tests` | Run a `.lvproj`, `.lvlib` or `.lvclass`; counts, then one block per failed case: the methods it failed in, its parameters, the messages |
 | `lunit_create_test` | New plain or parameterized test class from LUnit's template in `<folder>/<class_name>/`, without the `.vit` templates, added to a project folder ([create-test.md](create-test.md)) |
+| `lunit_remove_test_method` | Remove a test method (temporary negative-check copy, or to generate it again) |
 | `lmock_create_mock` | LMock mock of a class or interface, added to the project ([mocks.md](mocks.md)) |
 | `lunit_check_side_effects` | Side effects of a VI under test and the seams where a mock can go ([side-effects.md](side-effects.md)) |
 | `lunit_add_parameter` | Add a field to `Parameters.ctl` (basic type, enum, `.ctl` typedef, `like:<field>`); cases keep their values, the new field gets a default |

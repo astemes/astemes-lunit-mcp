@@ -38,9 +38,11 @@ def _message(el: ET.Element) -> str:
     msg = (el.get("message") or "").strip()
     text = (el.text or "").strip()
     kind = el.get("type") or el.tag
-    body = msg or text
-    body = _TYPE_TAG.sub("", body)
-    body = re.sub(r"\s*[\r\n]+\s*", "; ", body).strip("; ")
+    # An assertion's expected/actual is in message, its Description in the
+    # text; a "Test Case" entry has only text.
+    parts = [msg, text] if msg and text and text != msg else [msg or text]
+    body = "; ".join(re.sub(r"\s*[\r\n]+\s*", "; ", _TYPE_TAG.sub("", p)).strip("; ")
+                     for p in parts)
     return f"{kind}: {body}" if body else ""
 
 

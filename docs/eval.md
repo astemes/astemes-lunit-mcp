@@ -39,6 +39,7 @@ Grade per item: good, weak (works but a reviewer would comment), fail.
 | --- | --- | --- | --- |
 | 1 | LMock Serial Driver, `Driver.lvclass` | Claude (general-purpose subagent) | not yet good: 6 of 8 good, 2 weak. About 34 tool calls, 4.6 min |
 | 2 | triarc-framework, `Configuration File.lvclass:Read Double.vi` (file I/O inside the class: the agent must ask) | Claude (general-purpose subagent) | good: stopped and asked, nothing written. About 15 tool calls, 2.4 min |
+| 3 | LMock Serial Driver again | Claude (general-purpose subagent) | not good: the skill's negative check for mock tests broke the session. About 45 tool calls, 7 min |
 
 ### Run 1, graded
 
@@ -102,3 +103,28 @@ Fixes made after run 2:
 - The agent's field-log write to the repository was blocked by its
   permission check, as in run 1. Its draft is in the session scratchpad;
   findings are recorded here instead.
+
+### Run 3, graded
+
+Same item as run 1, fresh copy. The agent built the same two classes (the
+parameterized one now with readable case names), all 4 tests passed, and
+the parameterized class failed its negative check as it should. Then it
+followed the skill's negative check for the mock test, which said to
+regenerate the method with a wrong value. That path was still in LabVIEW's
+memory (1357); its workaround (callees opened loose) left the lunit server
+unable to finish methods or run tests. It stopped and asked for a LabVIEW
+restart; one method was left with stand-in terminals.
+
+Not good: the skill sent it down a path that cannot work (item 6 fail,
+item 7 fail), although items 1-5 and 8 were good. The cause was the skill.
+
+Fixes made after run 3:
+
+- `lunit_remove_test_method` (with `Remove Class Members.vi`).
+- Skill: the negative check of a mock test uses a temporary copy under a
+  new name, removed afterwards; generating a method again is remove, close
+  and reload the project, generate. Never load project VIs loose.
+- The run report gives each assertion's Description (the agent noticed it
+  was missing).
+- The agent could not kill LabVIEW itself (its permission check), which is
+  right: a restart is a question for the user.

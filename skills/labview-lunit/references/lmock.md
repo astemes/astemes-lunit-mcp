@@ -8,18 +8,23 @@ real object. Make it with `lmock_create_mock(project, interface)`; it adds
 
 ## The pattern (from LMock's Serial Driver example)
 
-Test that a call happens with the right inputs:
+Each test is one of two kinds; never both in one method (SKILL.md rule 3).
+
+Test that a call happens with the right inputs (the only assertion is
+`Verify.vi`):
 
 ```
 1. Mock Serial.lvclass:Create.vi                     -> the mock
 2. LMock.lvlib:One.vi (instance One Identical Inputs) -> "expect exactly one call ..."
 3. Mock Serial.lvclass:Write.vi (write buffer = "MEASURE:VOLTAGE?")
                                                      -> "... of Write with these inputs"
-4. Driver.lvclass:Create.vi (Serial = the mock), Read Voltage.vi, Destroy.vi
-5. LMock Verifier.lvclass:Verify.vi (Mock = the mock from step 3, Description)
+4. When ... for any reply the code needs to finish without error
+5. Driver.lvclass:Create.vi (Serial = the mock), Read Voltage.vi, Destroy.vi
+6. LMock Verifier.lvclass:Verify.vi (Mock = the mock from step 4, Description)
 ```
 
-Test what the code does with an answer:
+Test what the code does with an answer (no expectation, no `Verify.vi`, one
+assertion):
 
 ```
 1. Mock Serial.lvclass:Create.vi
@@ -27,6 +32,16 @@ Test what the code does with an answer:
 3. Driver.lvclass:Create.vi (Serial = the mock), Read Voltage.vi -> Voltage, Destroy.vi
 4. Pass If Equal.vim (Expected 0.1234, Actual Voltage, Description)
 ```
+
+An error reply is the same kind: `When ...` with the error reply, then
+`Pass If Specific Error.vi` with the spec's code.
+
+Parameterized with a mock: when the cases differ only in data (each action
+name with its expected URL and body; each reply with its expected value),
+make the test class parameterized and read the case's inputs and expected
+request or value from the case cluster. The mock steps stay the same; their
+constants become case fields. One method then covers every documented
+value.
 
 Order: the expectation (`One`, `Exactly`, ...) is set **before** the
 expected call; `When` VIs set outputs for later calls; then inject, act,

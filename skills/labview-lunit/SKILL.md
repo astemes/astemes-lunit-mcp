@@ -44,24 +44,40 @@ Two MCP servers are involved:
      The user decides. Do not change production code yourself.
    - Pure code with no effects needs nothing.
    Ask the user only in that second case. Everything else you decide.
-3. **One behaviour per test method.** The name says it as a sentence:
-   `Test Read Voltage Sends Measure Command.vi`. It must start with `Test`.
+3. **One behaviour per test method, and one assertion.** The name says the
+   behaviour as a sentence: `Test Read Voltage Sends Measure Command.vi`. It
+   must start with `Test`. A failing test then points at one thing.
+   - A test of the **calls** the code makes checks them with LMock's
+     `Verify.vi` and nothing else. Give the mock the replies the code needs
+     to run without error (`When ...`).
+   - A test of what the code **does with a reply** sets the reply with
+     `When ...` and has one assertion (`Pass If Equal`, or `Pass If Specific
+     Error` for an error). It sets no expectation and does not call
+     `Verify.vi`.
+   - Never mix `Verify.vi` with other assertions in one method. Use a second
+     assertion only when one value cannot be checked otherwise, and then
+     give each its own Description.
+   `lunit_test_method_skeleton(..., assertion=)` places the one assertion:
+   `equal`, `error` or `verify`.
 4. **Readable at a glance:**
-   - arrange, act, assert from left to right; numbered free labels
-     `1. ...`, `2. ...` for the steps when there are more than two
+   - arrange, act, assert from left to right; no free labels or comments
+     on the diagram (they end up scattered and add nothing)
    - every constant has a label that says what it is, with the unit
      (`Expected voltage (V)`)
-   - a `Description` on every assertion: what is checked and where the
-     expected value comes from
+   - the assertion's `Description` is the explanation. It is printed in the
+     run report, so write it for the person reading a failure: what is
+     checked, the expected value and its source, in one sentence:
+     `Read Voltage sends MEASURE:VOLTAGE? (protocol spec, Measure command)`.
+     The report alone should say what broke.
    - a VI description that says what behaviour is tested and why the expected
      value holds
-5. **Parameterized or plain.** Parameterized when cases differ only in data
-   (a conversion table, limits, boundaries, every value of an enum input).
-   That holds for mock tests too: when each case is the same call with other
-   inputs and another expected request (one case per action name, each with
-   its expected URL and body), make one parameterized method, not one plain
-   method per value or only one value. Plain tests for behaviours that differ
-   in their steps. Error paths get their own tests (an out-of-range
+5. **Parameterized when cases differ only in data**: a conversion table,
+   limits and boundaries, every value of an enum input. This is required for
+   mock tests too: when the cases are the same calls with other inputs and
+   other expected requests or replies (one case per action name, each with
+   its expected URL and body), write one parameterized method with the mock
+   in it, not one plain method per value and not one value only. Cover every
+   documented value. Plain tests for behaviours that differ in their steps. Error paths get their own tests (an out-of-range
    input must give the error the spec asks for; check it with
    `Pass If Error.vi`).
 6. **Where things go:** test classes in the project's test folder, mocks in
@@ -85,8 +101,9 @@ Two MCP servers are involved:
    (inputs and expected outputs) now. Create each mock:
    `lmock_create_mock(project, interface)`.
 5. **For each test method:**
-   1. `lunit_test_method_skeleton(test_class, method_name, description)`. It
-      returns the target path and an AIXML skeleton.
+   1. `lunit_test_method_skeleton(test_class, method_name, description,
+      assertion)`. It returns the target path and an AIXML skeleton with the
+      one assertion in place.
    2. Fill in the body (see "Writing the AIXML" below). Find terminal names
       with the provider's *terminal names* operation; never guess them.
    3. Load the project and every VI the method calls with the provider's
@@ -136,13 +153,13 @@ Two MCP servers are involved:
   from `Test Case In` through each assertion to `Test Case Out`.
 - Parameterized: read the case fields from the skeleton's `Unbundle By Name`
   outputs (`4110.Parameters.<field>`). Do not call `Read Parameters.vi`.
-- Several assertions: chain them on the class wire. The skeleton has one
-  `Pass If Equal.vim`; add more with new uids.
+- One assertion, from the skeleton (rule 3). If a second is truly needed,
+  chain it on the class wire with a new uid and its own Description.
 - Assertions and LMock calls: [references/lunit-api.md](references/lunit-api.md)
   and [references/lmock.md](references/lmock.md). The mock pattern there is
   the one LMock's own examples use; copy it.
-- Free labels for the steps, with a uid like every element:
-  `<FreeLabel comment="1. Arrange: ..." uid="1001" uid_parent="root"/>`.
+- No `FreeLabel` elements: the explanation goes in the Description and the
+  VI description.
 
 ## When something goes wrong
 

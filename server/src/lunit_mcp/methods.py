@@ -27,6 +27,17 @@ IN, OUT = "Test Case In", "Test Case Out"
 ERR = "cluster{bool.status,int32.code,string.source}"
 _PASS_IF_EQUAL = "Test Case.lvclass\\3APass If Equal.vim"
 
+# The one assertion a skeleton places: (target, extra inputs, Description hint).
+ASSERTIONS = {
+    "equal": (_PASS_IF_EQUAL, "Expected:,Actual:,Delta:",
+              "<what> is <expected> (<source of the expected value>)"),
+    "error": ("LUnit Advanced Assertions.lvlib\\3APass If Specific Error.vi",
+              "Assert error:,Error Codes:",
+              "<call> with <invalid input> gives error <code> (<source>)"),
+    "verify": ("LMock.lvlib\\3ALMock Verifier.lvclass\\3AVerify.vi", "Mock:",
+               "<code> calls <method> with <inputs> (<source>)"),
+}
+
 # Describe Parameters.vi type names -> AIXML type and default literal.
 _SCALAR = {
     "Double Float": ("double", "0"), "Single Float": ("single", "0"),
@@ -124,9 +135,14 @@ def _a(s: str) -> str:
     return escape(s, {'"': "&quot;"})
 
 
-def skeleton(name: str, description: str, fields_text: str | None) -> str:
+def skeleton(name: str, description: str, fields_text: str | None,
+             assertion: str = "equal") -> str:
     """AIXML for a new test method. fields_text is Describe Parameters.vi
-    output for a parameterized test, None for a plain one."""
+    output for a parameterized test, None for a plain one. assertion: the
+    one assertion to place (ASSERTIONS)."""
+    if assertion not in ASSERTIONS:
+        raise ValueError(f"assertion must be one of {sorted(ASSERTIONS)}")
+    target, extra, hint = ASSERTIONS[assertion]
     if not name.lower().endswith(".vi"):
         name += ".vi"
     if fields_text is None:
@@ -150,9 +166,9 @@ def skeleton(name: str, description: str, fields_text: str | None) -> str:
                      f'uid_parent="root"/>')
     lines += [
         '  <Constant _name="Description" outputs="value:4120.value" type="string" uid="4120" '
-        'uid_parent="root" value="TODO: what is checked, and the source of the expected value"/>',
-        '  <Call target="' + _PASS_IF_EQUAL + '" inputs="LUnit Test Case In:4100.value,'
-        'Expected:,Actual:,error in (no error):4101.value,Description:4120.value,Delta:" '
+        f'uid_parent="root" value="{_a("TODO: " + hint)}"/>',
+        f'  <Call target="{target}" inputs="LUnit Test Case In:4100.value,'
+        f'{extra},error in (no error):4101.value,Description:4120.value" '
         'outputs="LUnit Test Case Out:4190.t,error out:4190.e" uid="4190" uid_parent="root"/>',
         f'  <Indicator _name="{OUT}" conIdx="3" connection="recommended" '
         'inputs="value:4190.t" type="path" uid="4191" uid_parent="root" value=""/>',

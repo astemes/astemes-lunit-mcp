@@ -10,7 +10,7 @@ lunit_test_method_skeleton ──AIXML──▶ agent fills the body ──▶ p
 lunit_run_tests ◀── lunit_add_test_method (Finish Test Method.vi) ◀─────┘
 ```
 
-## `lunit_test_method_skeleton(test_class, method_name, description)`
+## `lunit_test_method_skeleton(test_class, method_name, description, assertion)`
 
 Returns the target VI path (the class folder) and an AIXML document:
 
@@ -20,7 +20,7 @@ Returns the target VI path (the class folder) and an AIXML document:
 | `error in (no error)`, conIdx 8 | 4101 | |
 | `Unbundle By Name` (parameterized only) | 4110 | every top-level field of `Parameters.ctl` as `Parameters.<field>`; nets `4110.Parameters.<field>` |
 | `Description` constant | 4120 | to be replaced: what is checked and the source of the expected value |
-| `Pass If Equal.vim` | 4190 | `Expected` and `Actual` left for the agent |
+| the one assertion | 4190 | `assertion`: `equal` = `Pass If Equal.vim` (`Expected`, `Actual`, `Delta` left for the agent), `error` = `Pass If Specific Error.vi` (`Assert error`, `Error Codes`), `verify` = LMock `Verify.vi` (`Mock`). One assertion per method (skill rule 3); the Description placeholder says what to write, for the run report. Measured 2026-11-29: an `error` skeleton generated, added (`executable`) and passed. |
 | `Test Case Out`, conIdx 3 | 4191 | stand-in for the class |
 | `error out`, conIdx 0 | 4192 | |
 

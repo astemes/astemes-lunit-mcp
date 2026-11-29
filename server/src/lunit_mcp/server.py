@@ -425,7 +425,7 @@ def _class_path(test_class: str) -> Path:
 
 @_tool()
 def lunit_test_method_skeleton(test_class: str, method_name: str,
-                               description: str = "") -> str:
+                               description: str = "", assertion: str = "equal") -> str:
     """AIXML to start a new test method of an LUnit test class (plain or
     parameterized). Fill in the body, generate the VI with your LabVIEW
     code-generation tool into the class folder, then call
@@ -434,7 +434,12 @@ def lunit_test_method_skeleton(test_class: str, method_name: str,
     wire them as if they were the class. In a parameterized test the case is
     read with the Unbundle By Name node already placed (net
     4110.Parameters.<field>). method_name: e.g. "Test Reading Is Parsed"
-    (LUnit runs VIs whose name starts with "test")."""
+    (LUnit runs VIs whose name starts with "test"). assertion: the method's
+    one assertion: "equal" (Pass If Equal), "error" (Pass If Specific Error:
+    the code's error out to Assert error, the spec's codes to Error Codes) or
+    "verify" (LMock Verify.vi: the mock wire to Mock). Its Description is
+    what the run report shows on a failure: write it so the report alone
+    says what broke and where the expected value comes from."""
     cls = _class_path(test_class)
     name = method_name.strip()
     if not re.match(r"^_*test", name, re.IGNORECASE):
@@ -445,7 +450,7 @@ def lunit_test_method_skeleton(test_class: str, method_name: str,
         raise ValueError(f"already exists: {vi}")
     return (f"Generate into: {vi}\n"
             "Then: lunit_add_test_method(test_class, vi_path)\n\n"
-            + M.skeleton(name, description, fields))
+            + M.skeleton(name, description, fields, assertion))
 
 
 @_tool()

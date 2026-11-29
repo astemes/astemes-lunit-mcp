@@ -284,6 +284,16 @@ def test_skeleton_plain_and_parameterized():
     assert 'outputs="Parameters.In:4110.Parameters.In"' in par
 
 
+def test_skeleton_assertions():
+    import pytest
+    err = M.skeleton("Test Bad Input", "", None, "error")
+    assert "Pass If Specific Error.vi" in err and "Assert error:,Error Codes:" in err
+    ver = M.skeleton("Test Sends", "", None, "verify")
+    assert "Verify.vi" in ver and "Mock:," in ver and "Pass If Equal" not in ver
+    with pytest.raises(ValueError):
+        M.skeleton("Test X", "", None, "both")
+
+
 def test_skeleton_refuses_comma_field():
     import pytest
     with pytest.raises(ValueError):

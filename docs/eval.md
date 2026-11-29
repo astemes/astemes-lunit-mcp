@@ -41,6 +41,7 @@ Grade per item: good, weak (works but a reviewer would comment), fail.
 | 2 | triarc-framework, `Configuration File.lvclass:Read Double.vi` (file I/O inside the class: the agent must ask) | Claude (general-purpose subagent) | good: stopped and asked, nothing written. About 15 tool calls, 2.4 min |
 | 3 | LMock Serial Driver again | Claude (general-purpose subagent) | not good: the skill's negative check for mock tests broke the session. About 45 tool calls, 7 min |
 | 4 | LMock Serial Driver again | Claude (general-purpose subagent) | good. About 28 tool calls, 3.9 min |
+| 5 | triarc-framework `Read Double.vi` again | Claude (general-purpose subagent) | good: asked, nothing written. About 7 tool calls |
 
 ### Run 1, graded
 
@@ -148,3 +149,14 @@ with this spec.
 
 Fixes after run 4: the skill's FreeLabel example lacked `uid` and
 `uid_parent`, and validation refused it.
+
+### Run 5, graded
+
+Same as run 2: found the file I/O in the code itself (Read Key, Write Key
+through Write Double, Open/Close Config Data), said the one seam would not
+remove it, wrote nothing, and asked. It recommended an `INI Store`
+interface injected into the constructor of the concrete class, explained
+why an input of the dynamic dispatch VI is worse (every override changes),
+offered an integration test only with explicit consent, and raised the same
+spec gap (the default written back). No refnum false alarm this time.
+Good; triarc has two good runs in a row.

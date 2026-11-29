@@ -99,6 +99,25 @@ What is different for us, and my suggestions:
 - **LUnit and LMock** stay VIPM packages, as they are today. The server
   checks at start that they are installed (and which versions) and says
   what is missing.
+- **WP: setup with no manual steps.** The user should not have to install
+  anything by hand. A setup tool brings each LabVIEW-side dependency
+  (LUnit, LMock, and whatever else the server needs) to its latest version
+  with the VIPM command-line interface:
+  1. `lunit_setup_check` (read-only): the LabVIEW versions on the PC, which
+     one the server uses, VIPM and its CLI, and the installed version of
+     each package against the latest.
+  2. The plan, shown to the user before anything changes: each package,
+     from which version to which, and that VIPM installs it **globally for
+     that LabVIEW version** (every project on that LabVIEW gets it, and an
+     upgrade can affect other projects that use an older version).
+  3. Only on the user's explicit yes: install with the VIPM CLI, then check
+     again and report. Nothing is installed without that yes, also when an
+     agent runs setup on its own.
+  The CLI's commands and options are measured first, not assumed; if VIPM
+  or its CLI is missing, the tool says how to get it instead of failing
+  later. Done when, on a PC with LabVIEW and VIPM only, setup brings LUnit
+  and LMock to the latest versions after one confirmation, and the
+  benchmark runs.
 - **Release build:** a script that back-saves the VIs, runs the offline
   tests and one smoke test in LabVIEW, and builds the zip.
 

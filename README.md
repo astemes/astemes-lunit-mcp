@@ -28,8 +28,8 @@ Parameterized Test add-on, LMock, JSONtext (VIPM), Python 3.10+ with
 labview-mcp on LabVIEW 2026). Source is saved in LabVIEW 2026 for now, using
 only 2020 features, and will be saved back to 2020.
 
-- **Claude Code:** add this repository as a plugin. `.claude-plugin/` and
-  `.mcp.json` start the server and install the skill.
+- **Claude Code:** add this repository as a plugin. `.claude-plugin/plugin.json`
+  starts the server and installs the skill.
 - **Any other MCP client:** register the server (see
   [server/README.md](server/README.md)) and give the agent the skill,
   [skills/labview-lunit/SKILL.md](skills/labview-lunit/SKILL.md) with its

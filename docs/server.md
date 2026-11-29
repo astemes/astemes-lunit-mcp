@@ -51,6 +51,8 @@ agent ──stdio/MCP──▶ Python server ──TCP 127.0.0.1──▶ LUnit 
 | `nodes` | VI path | one line per diagram node, nested ones too: class, label, callee path | `Read Diagram Nodes.vi` (docs/side-effects.md) |
 | `remove_members` | class path, pattern | removed file names | `Remove Class Members.vi` |
 | `name_by` | class path, field | the unbundled names in `Build Parameters.vi` after the change | `Name Scenarios By Field.vi` (docs/create-test.md) |
+| `remove_labels` | VI path | one line per free label: class, deleted or kept | `Remove Free Labels.vi` (docs/create-test.md) |
+| `terminals` | VI path | the VI's qualified name, then per connector pane terminal a 0x1E-led line `T idx in/out rule label` and its Describe Type rows | `Read Terminals.vi` (docs/method-spec.md) |
 | `unsaved` | VI or control paths... | names with unsaved changes, one per line | `Unsaved VIs.vi` |
 | `save_changed` | class path, member VI paths... | one line per VI: name, saved/unchanged, execution state | `Save Changed VIs.vi` |
 | `finish_method` | class path, VI path, icon text | `retyped N`, `icon <msg>`, `state S`, one per line | `Finish Test Method.vi` (docs/test-methods.md) |
@@ -138,6 +140,9 @@ The parameter tools reload the project after each change, see
 | `lunit_set_test_cases` | Replace all cases |
 | `lunit_run_tests` | Run a `.lvproj`, `.lvlib` or `.lvclass`; counts, then one block per failed case: the methods it failed in, its parameters, the messages |
 | `lunit_create_test` | New plain or parameterized test class from LUnit's template in `<folder>/<class_name>/`, without the `.vit` templates, added to a project folder ([create-test.md](create-test.md)) |
+| `lunit_terminals` | A VI's connector pane, one line per terminal: direction, label (`*` required), type ([method-spec.md](method-spec.md)) |
+| `lunit_write_test_methods` | Whole AIXML of one or more test methods from short JSON specs; nothing written if one is wrong; replies one line per method (AIXML -> VI) and the VIs to open first ([method-spec.md](method-spec.md)) |
+| `lunit_add_test_methods` | `lunit_add_test_method` for several VIs, then runs the class (`run=True`); one line per VI |
 | `lunit_remove_test_method` | Remove a test method (temporary negative-check copy, or to generate it again) |
 | `lmock_create_mock` | LMock mock of a class or interface, added to the project ([mocks.md](mocks.md)) |
 | `lunit_check_side_effects` | Side effects of a VI under test and the seams where a mock can go ([side-effects.md](side-effects.md)) |

@@ -69,8 +69,10 @@ XML), else `Tests`.
 `Scenario`; `name_by` (`Name Scenarios By Field.vi`) sets the
 `Unbundle By Name` in `Build Parameters.vi` from `Input` to `Scenario` and
 saves that VI; `edit_field` for each new field; remove the template's
-`Input` and `Output` if `fields` were given and do not list them; then
-`save_changed`, reload, `save_changed` again for the report (see
+`Input` and `Output` if `fields` were given and do not list them;
+`remove_labels` (`Remove Free Labels.vi`) on `Parameters.vi`, which deletes
+the template's explanatory free label (objects of class `Text` on the block
+diagram, nothing else) and saves the VI; then `save_changed`, reload, `save_changed` again for the report (see
 parameter-tools.md).
 
 **Scenario names.** The template (shape A, `Input` and `Output`, DBL) names

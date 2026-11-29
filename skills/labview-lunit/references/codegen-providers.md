@@ -9,7 +9,8 @@ stub tools.
 | Operation | labview-mcp (Zühlke, on NI's LabVIEW AI service) | Emerson (official) |
 | --- | --- | --- |
 | Load a project and VIs, so a `Call` to project code resolves | `lvai_open_file(projectPath, projectName, viPaths)`: the `.lvproj`, its file name, and one absolute VI path per line (every class member or project VI the test calls, at least one per class) | to be added when released |
-| Generate a VI from AIXML | `lvai_generate_vi(aiXmlFilePath, viPath)`: write the AIXML to a file first. `lvai_convert_aixml_to_vi` only in the case below | |
+| Convert AIXML that `lunit_write_test_methods` wrote (short answer, no validation) | `lvai_convert_aixml_to_vi(aiXmlFilePath, viPath)` | |
+| Generate a VI from hand-written AIXML (skeleton) | `lvai_generate_vi(aiXmlFilePath, viPath)`: validates first; long answer | |
 | Validate AIXML | `lvai_validate_aixml` (`lvai_generate_vi` validates too) | |
 | Terminal names of a VI to call | `lvai_vi_terminals(viPath)`: gives a ready `Call` element; for a polymorphic VI it lists each instance | |
 | Export a VI to AIXML | `lvai_convert_vi_to_aixml(viPath)` | |

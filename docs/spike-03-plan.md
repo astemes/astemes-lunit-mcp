@@ -25,6 +25,19 @@ The spike runs in the same agent loop as spike 02: each work package has a
 
 ## Work packages
 
+Status 2026-11-29 (details in [method-spec.md](method-spec.md)):
+
+- **WP 0: done.** A new parameterized class's `Parameters.vi` has no free
+  label left.
+- **WP 3 and WP 4: done.** The tools are `lunit_terminals` and
+  `lunit_write_test_methods`.
+- **WP 2: covered by WP 4.** The spec includes the mock.
+- **WP 5: done.** AIXML from WP 4 goes through the short convert. All 6
+  measured methods were executable on the first try.
+- **WP 6: done.** `lunit_write_test_methods` and `lunit_add_test_methods`
+  each take a list; adding also runs the class.
+- **WP 1, 7, 8 (partly: workflow step 5 rewritten), 9: open.**
+
 ### WP 0. No template free label in Parameters.vi
 
 The parameterized template's `Parameters.vi` carries a free label from the

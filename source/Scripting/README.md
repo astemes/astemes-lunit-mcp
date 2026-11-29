@@ -24,6 +24,9 @@ See [docs/spike-01-parameters-roundtrip.md](../../docs/spike-01-parameters-round
 | `Create Mock.vi` | LMock mock of a class or interface, added to a project folder (docs/mocks.md) |
 | `Read Diagram Nodes.vi` | Class, label and callee of each block diagram node, inside structures too (docs/side-effects.md) |
 | `Remove Class Members.vi` | Deletes the class members whose name matches a pattern, saves the class, deletes the files |
+| `Remove Free Labels.vi` | Deletes the free labels (class `Text`) on a VI's block diagram and saves it; used on a new class's `Parameters.vi` (docs/create-test.md) |
+| `Describe Type.vi` | One line per element of a value's type: path, type, typedef, enum items (docs/method-spec.md) |
+| `Read Terminals.vi` | Connector pane of a VI: qualified name, then per terminal index, direction, wiring rule, label and type (docs/method-spec.md) |
 | `Name Scenarios By Field.vi` | Points a parameterized class's `Build Parameters.vi` at the field that names each case (docs/create-test.md) |
 | `Finish Test Method.vi` | Retype a generated test method's class stand-ins, make it a member, save, icon, arrange (docs/test-methods.md) |
 | `Run Tests.vi` | Run LUnit tests on a project, library or class; writes a JUnit report |

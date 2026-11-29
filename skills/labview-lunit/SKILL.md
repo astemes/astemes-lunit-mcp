@@ -104,26 +104,28 @@ Two MCP servers are involved:
    folder, parameterized, fields)`. For a parameterized test give its fields
    (inputs and expected outputs) now. Create each mock:
    `lmock_create_mock(project, interface)`.
-5. **For each test method:**
-   1. `lunit_test_method_skeleton(test_class, method_name, description,
-      assertion)`. It returns the target path and an AIXML skeleton with the
-      one assertion in place.
-   2. Fill in the body (see "Writing the AIXML" below). Find terminal names
-      with the provider's *terminal names* operation; never guess them.
-   3. Load the project and every VI the method calls with the provider's
-      *load* operation, then *generate* the VI at the path the skeleton gave.
-      The provider will say the new VI is broken: expected, the class
-      terminals are stand-ins until the next step.
-   4. `lunit_add_test_method(test_class, vi_path, icon_text)`. It retypes the
-      class terminals, makes the VI a class member, saves it, sets the icon
-      and tidies the panel. It must answer `executable`. If it says BROKEN,
-      export the VI with the provider and compare each wire with the callee's
-      terminal types.
-   5. **To generate a method again** (after a fix): a VI path you have
+5. **Test methods, all of a class at once:**
+   1. `lunit_write_test_methods(test_class, specs)`: one short JSON spec per
+      method (its docstring and [references/method-spec.md](references/method-spec.md)).
+      The server reads every callee's terminals and writes the whole AIXML;
+      you do not read terminals or write AIXML. It refuses a wrong spec
+      (unknown input, missing description, ...) before writing anything.
+   2. Load the project with the VIs it lists (one per class) with the
+      provider's *load* operation, once.
+   3. For each AIXML file it names, the provider's short *convert* (no
+      validation: the server already checked names and types) into the VI
+      path beside it.
+   4. `lunit_add_test_methods(test_class, vi_paths)`: retypes the class
+      terminals, makes each VI a member, saves, icons, then runs the class.
+      Each VI must answer `executable`.
+   5. A method the spec cannot express (a loop, a case structure): use
+      `lunit_test_method_skeleton` and write its AIXML by hand ("Writing the
+      AIXML" below), then generate it and `lunit_add_test_methods`.
+   6. **To generate a method again** (after a fix): a VI path you have
       generated stays in LabVIEW's memory, and a second generate to it fails
       (error 1357). `lunit_remove_test_method`, close the project in the
       provider and load it again with the project and the callees, then
-      generate and add as above. Never load project VIs without their
+      write, convert and add as above. Never load project VIs without their
       project: the lunit server then fails until LabVIEW is restarted.
 6. **Cases** (parameterized): `lunit_add_test_case` or
    `lunit_set_test_cases`. Each case has every field. Field types and names:
@@ -134,10 +136,11 @@ Two MCP servers are involved:
 8. **Negative check, in every test class:** make one assertion fail on
    purpose, run, see it fail with your description, then undo it. A test
    that cannot fail tests nothing. Parameterized: change one case's
-   expected value. Plain or mock tests: generate a copy of the method under
-   a new name (`Test ... Negative Check.vi`, from the same AIXML with its
-   `_name` changed and one wrong expected value: a wrong command string, a
-   wrong call count), `lunit_add_test_method`, run, see that copy fail and
+   expected value. Plain or mock tests: write a copy of one method's spec
+   under a new name (`Test ... Negative Check`) with one wrong expected
+   value (a wrong command string, a wrong call count), in the same
+   `lunit_write_test_methods` call as the real ones; convert it and add it
+   with them, see that copy fail and
    the original pass, then `lunit_remove_test_method` the copy. Do not
    regenerate the original for this.
 9. **Report:** what is tested, the source of each expected value, the run
@@ -148,7 +151,7 @@ Two MCP servers are involved:
    do not leave the behaviour untested to ask first. Ask only when the spec
    is unclear or contradicts itself.
 
-## Writing the AIXML
+## Writing the AIXML (skeleton only)
 
 - Keep the skeleton's elements and uids (4100-4192): `Test Case In`,
   `error in`, the `Unbundle By Name` of the case (parameterized), the

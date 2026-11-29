@@ -499,7 +499,7 @@ def _terminals(vi_path: str) -> S.VI:
 def lunit_terminals(vi: str) -> str:
     """The connector pane of a VI, short: its qualified name, then one line
     per terminal "<in|out> <label>: <type>" (* = required). Use it for
-    calls you write by hand; lunit_write_test_method reads them itself."""
+    calls you write by hand; lunit_write_test_methods reads them itself."""
     v = _terminals(vi)
     lines = [v.name]
     for t in sorted(v.terms, key=lambda t: (t.out, t.idx)):
@@ -508,11 +508,13 @@ def lunit_terminals(vi: str) -> str:
 
 
 @_tool()
-def lunit_write_test_method(test_class: str, spec: dict[str, Any]) -> str:
-    """Write the complete AIXML of a test method from a short spec, with
-    every terminal, type, constant and wire filled in from the VIs
-    themselves (docs/method-spec.md). Generate the VI from the file it
-    names with your code-generation tool, then lunit_add_test_method.
+def lunit_write_test_methods(test_class: str, specs: list[dict[str, Any]]) -> str:
+    """Write the complete AIXML of one or more test methods from short specs,
+    with every terminal, type, constant and wire filled in from the VIs
+    themselves (docs/method-spec.md). Nothing is written if any spec is
+    wrong. Then: open the listed VIs in the project once, convert each AIXML
+    into its VI with your code-generation tool (the short convert, no
+    validation needed), and finish them all with lunit_add_test_methods.
 
     spec: {"name": "Test ...", "description": "why the expected value holds",
      "mock": {"class": "<mock .lvclass>",
@@ -526,34 +528,90 @@ def lunit_write_test_method(test_class: str, spec: dict[str, Any]) -> str:
     Inputs ("in") take a JSON value, {"value": v, "label": "..."}, "@mock",
     "@<case field>" (parameterized class), "@<output label>" or
     "@<step>.<output label>". Class inputs not given take the object of their
-    chain. assert kinds: "verify" (the mock's expectation), "equal"
-    (expected, actual, optional delta), "error" (codes; checked after the
-    last step that is not Destroy/Close, or after step "after")."""
+    chain. A When VI's input "error out" is the error the mocked call returns.
+    assert kinds: "verify" (the mock's expectation; a call test has no other
+    assertion), "equal" (expected, actual, optional delta), "error" (codes;
+    checked after the last step that is not Destroy/Close, or after step
+    "after"). times: One, Exactly, At Least, One or More, Never; match:
+    Identical Inputs, Ignore Inputs, Matching String Inputs, Tolerant Inputs."""
+    if isinstance(specs, dict):
+        specs = [specs]
+    if not specs:
+        raise ValueError("specs: at least one")
     cls = _class_path(test_class)
     fields = _call("describe", str(cls)) if M.is_parameterized(cls) else None
-    b = S.Builder(lambda p: _terminals(p), fields, VILIB)
-    xml = b.build(spec)
-    name = spec["name"].strip()
-    vi = cls.parent / (name if name.lower().endswith(".vi") else name + ".vi")
-    _check_length(vi, "method")
-    if vi.exists():
-        raise ValueError(f"already exists: {vi}")
-    out = Path(tempfile.gettempdir()) / "lunit-mcp" / "methods" / (vi.stem + ".xml")
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(xml, encoding="utf-8")
+    built, loaded, seen = [], [], set()
+    for i, spec in enumerate(specs):
+        b = S.Builder(lambda p: _terminals(p), fields, VILIB)
+        try:
+            xml = b.build(spec)
+        except ValueError as e:
+            raise ValueError(f"spec {i} ({spec.get('name', '?')}): {e}") from None
+        name = spec["name"].strip()
+        vi = cls.parent / (name if name.lower().endswith(".vi") else name + ".vi")
+        _check_length(vi, "method")
+        if vi.exists() or vi.name.lower() in seen:
+            raise ValueError(f"spec {i}: already exists: {vi}")
+        seen.add(vi.name.lower())
+        built.append((vi, xml))
+        loaded += b.loaded
+    outdir = Path(tempfile.gettempdir()) / "lunit-mcp" / "methods"
+    outdir.mkdir(parents=True, exist_ok=True)
+    lines = []
+    for vi, xml in built:
+        out = outdir / (vi.stem + ".xml")
+        out.write_text(xml, encoding="utf-8")
+        lines.append(f"{out} -> {vi}")
     # The generator resolves a project VI only when it is open; for a class one
     # member is enough (docs/codegen-provider.md).
     vilib = Path(_path(str(VILIB)))
     open_first: dict[str, str] = {}
-    for p in b.loaded:
+    for p in loaded:
         q = Path(_path(p))
         if q.is_relative_to(vilib):
             continue
         owner = next((str(c) for c in q.parent.glob("*.lvclass")), str(q))
         open_first.setdefault(owner, str(q))
-    return (f"AIXML: {out}\nGenerate into: {vi}\n"
-            f"Open first, in the project (one per class): {'; '.join(open_first.values())}\n"
-            "Then: lunit_add_test_method(test_class, vi_path)")
+    return ("\n".join(lines) + "\nOpen first, in the project (one per class): "
+            + "; ".join(open_first.values()) + "\nThen: lunit_add_test_methods(test_class, vi_paths)")
+
+
+def _finish(cls: Path, vi_path: str, icon_text: str = "") -> tuple[bool, str]:
+    vi = Path(_path(vi_path))
+    if vi.suffix.lower() != ".vi" or not vi.is_file():
+        raise ValueError(f"not a .vi file: {vi}")
+    if any(c in icon_text for c in "\r\n\t"):
+        raise ValueError("icon_text: one line, no tabs")
+    r = M.parse_finish(_call("finish_method", str(cls), str(vi), icon_text))
+    retyped = int(r.get("retyped", "0") or 0)
+    ok = r.get("state", "") not in ("", "0")
+    line = f"{vi.name}: {'executable' if ok else 'BROKEN'}"
+    if retyped < 2:
+        line += (f"; WARNING retyped {retyped} of 2 class terminals (name the stand-ins "
+                 f'"{M.IN}" and "{M.OUT}")')
+    if r.get("icon") and r["icon"] != "ok":
+        line += f"; icon: {r['icon']}"
+    return ok, line
+
+
+@_tool()
+def lunit_add_test_methods(test_class: str, vi_paths: list[str], run: bool = True) -> str:
+    """Finish generated test method VIs: retype each one's "Test Case In"/
+    "Test Case Out" stand-ins to the test class, make it a class member,
+    save, set the text icon with the class banner, arrange the front panel
+    and save again. One line per VI: executable or BROKEN. run=True then
+    runs the class's tests and appends the run report."""
+    cls = _class_path(test_class)
+    if isinstance(vi_paths, str):
+        vi_paths = [vi_paths]
+    results = [_finish(cls, p) for p in vi_paths]
+    lines = [l for _, l in results]
+    if not all(ok for ok, _ in results):
+        lines.append("BROKEN: open the VI in LabVIEW and read its error list; most often a "
+                     "wire of the wrong type or a subVI that was not loaded when it was generated")
+    elif run:
+        lines.append(lunit_run_tests(str(cls)))
+    return "\n".join(lines)
 
 
 @_tool()

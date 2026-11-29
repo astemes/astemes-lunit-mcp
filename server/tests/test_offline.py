@@ -298,3 +298,44 @@ def test_is_parameterized(tmp_path):
 def test_parse_finish():
     assert M.parse_finish("retyped\t2\r\nicon\t\nstate\t1\n") == {
         "retyped": "2", "icon": "", "state": "1"}
+
+
+def _write_class(p, parent):
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text('<Library><Item Name="Parent Libraries" Type="Parent Libraries">'
+                 f'<Item Name="{parent}" Type="Parent" URL="/&lt;vilib&gt;/x/{parent}"/>'
+                 '</Item></Library>', encoding="utf-8")
+
+
+def test_default_project_folders(tmp_path):
+    from lunit_mcp import project as P
+    _write_class(tmp_path / "A Test" / "A Test.lvclass", "Test Case.lvclass")
+    _write_class(tmp_path / "B Test" / "B Test.lvclass", "Parameterized Test Case.lvclass")
+    _write_class(tmp_path / "Mock S" / "Mock S.lvclass", "S.lvclass")
+    _write_class(tmp_path / "S" / "S.lvclass", "LabVIEW Object.lvclass")
+    proj = tmp_path / "P.lvproj"
+    proj.write_text(
+        '<Project><Item Name="My Computer" Type="My Computer">'
+        '<Item Name="Tests" Type="Folder"><Item Name="Unit" Type="Folder">'
+        '<Item Name="A Test.lvclass" Type="LVClass" URL="../A Test/A Test.lvclass"/>'
+        '<Item Name="B Test.lvclass" Type="LVClass" URL="../B Test/B Test.lvclass"/>'
+        '</Item></Item>'
+        '<Item Name="S.lvclass" Type="LVClass" URL="../S/S.lvclass"/>'
+        '</Item></Project>', encoding="utf-8")
+    assert P.test_folder(proj) == "Tests/Unit"
+    assert P.mock_folder(proj) == "Tests/Unit/Test Doubles"
+    text = proj.read_text(encoding="utf-8").replace(
+        "</Item></Item>",
+        '</Item><Item Name="Doubles" Type="Folder">'
+        '<Item Name="Mock S.lvclass" Type="LVClass" URL="../Mock S/Mock S.lvclass"/></Item></Item>')
+    proj.write_text(text, encoding="utf-8")
+    assert P.mock_folder(proj) == "Tests/Doubles"
+
+
+def test_default_test_folder_without_tests(tmp_path):
+    from lunit_mcp import project as P
+    proj = tmp_path / "P.lvproj"
+    proj.write_text('<Project><Item Name="My Computer" Type="My Computer"/></Project>',
+                    encoding="utf-8")
+    assert P.test_folder(proj) == "Tests"
+    assert P.mock_folder(proj) == "Tests/Test Doubles"

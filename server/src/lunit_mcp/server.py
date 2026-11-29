@@ -274,30 +274,58 @@ def lunit_rename_parameter(test_class: str, old_label: str, new_label: str) -> s
                          lambda after: F.rename_field(before, old_label, new_label))
 
 
-@_tool()
-def lunit_create_parameterized_test(project: str, class_name: str, folder: str,
-                                    fields: list[dict[str, Any]] | None = None) -> str:
-    """Create a parameterized LUnit test class from the add-on's template in
-    <folder>/<class_name>/ and add it to the project (.lvproj). fields:
-    [{"label": .., "type": .., "items": [..]}], types as for
-    lunit_add_parameter. The template's fields are Input and Output (DBL);
-    Input names the scenarios, so it is kept; Output is removed when fields
-    are given unless listed. The new test has no cases and no test method."""
+def _use_project(project: str) -> str:
     global _project
     proj = _path(project)
     if Path(proj).suffix.lower() != ".lvproj" or not Path(proj).is_file():
         raise ValueError(f"not a .lvproj file: {proj}")
-    F.check_class_name(class_name)
-    adds, drop_output = F.plan_new_fields(fields or [])
-    target = Path(_path(folder)) / class_name
-    cls = target / f"{class_name}.lvclass"
-    if target.exists() and any(target.iterdir()):
-        raise ValueError(f"folder is not empty: {target}")
     if _project and Path(_project) != Path(proj):
         raise RuntimeError(f"the server runs in {_project}; stop it with lunit_stop_server first")
     _project = proj
-    made = _call("create_test", proj, str(target), class_name)
-    cls = Path(made) if made else cls
+    return proj
+
+
+def _check_project_folder(folder: str) -> str:
+    folder = folder.strip().strip("/")
+    if folder and any(not part or part != part.strip() for part in folder.split("/")):
+        raise ValueError(f"project folder {folder!r}: names separated by '/', no empty names")
+    return folder
+
+
+@_tool()
+def lunit_create_test(project: str, class_name: str, folder: str,
+                      parameterized: bool = True,
+                      fields: list[dict[str, Any]] | None = None,
+                      project_folder: str | None = None) -> str:
+    """Create an LUnit test class from LUnit's own template in
+    <folder>/<class_name>/ and add it to the project (.lvproj).
+    parameterized=False makes a plain test class (Test Case); True a
+    parameterized one (Parameterized Test Case). The template's test method
+    templates (.vit) are removed. project_folder: the virtual folder in the
+    project, names separated by '/' ("" for the root); default: the folder
+    that already holds the project's test classes, else "Tests".
+    fields (parameterized only): [{"label": .., "type": .., "items": [..]}],
+    types as for lunit_add_parameter. The template's fields are Input and
+    Output (DBL); Input names the scenarios, so it is kept; Output is removed
+    when fields are given unless listed. The new class has no cases and no
+    test method."""
+    F.check_class_name(class_name)
+    if fields and not parameterized:
+        raise ValueError("fields are for a parameterized test only")
+    adds, drop_output = F.plan_new_fields(fields or [])
+    target = Path(_path(folder)) / class_name
+    if target.exists() and any(target.iterdir()):
+        raise ValueError(f"folder is not empty: {target}")
+    proj = _use_project(project)
+    vfolder = _check_project_folder(P.test_folder(Path(proj)) if project_folder is None
+                                    else project_folder)
+    made = _call("create_test", proj, str(target), class_name,
+                 "0" if parameterized else "1", vfolder)
+    cls = Path(made) if made else target / f"{class_name}.lvclass"
+    lines = [f"created {cls}", f"project folder: {vfolder or '(root)'}"]
+    if not parameterized:
+        lines.append("Plain test class. Start a test method with lunit_test_method_skeleton.")
+        return "\n".join(lines)
     if adds or drop_output:
         for label, arg, items in adds:
             _call("edit_field", str(cls), str(F.OPS["add"]), label, arg, *items)
@@ -309,10 +337,44 @@ def lunit_create_parameterized_test(project: str, class_name: str, folder: str,
         report = F.parse_report(_call("save_changed", str(cls), *members))
     else:
         report = []
-    lines = [f"created {cls}", C.describe(_call("describe", str(cls)))]
+    lines.append(C.describe(_call("describe", str(cls))))
     lines += F.report_lines(report)
     lines.append("0 cases; add them with lunit_add_test_case. The class has no test method "
                  "yet: start one with lunit_test_method_skeleton.")
+    return "\n".join(lines)
+
+
+@_tool()
+def lmock_create_mock(project: str, interface: str, mock_name: str = "",
+                      folder: str = "", project_folder: str | None = None) -> str:
+    """Create an LMock mock class of a class or interface (what the
+    right-click Mock... menu does), for dependency injection in tests: the
+    mock inherits the interface, and each of its methods gets a "When <method>"
+    VI to set expectations and canned outputs. mock_name defaults to
+    "Mock <interface name>"; folder (disk) to a sibling of the interface's
+    folder; project_folder to the folder that already holds mocks, else
+    "<test folder>/Test Doubles". The mock is added to the project."""
+    src = Path(_path(interface))
+    if src.suffix.lower() != ".lvclass" or not src.is_file():
+        raise ValueError(f"not a .lvclass file: {src}")
+    name = mock_name or f"Mock {src.stem}"
+    F.check_class_name(name)
+    base = Path(_path(folder)) if folder else src.parent.parent
+    target = base / name
+    if target.exists():
+        raise ValueError(f"folder exists: {target}")
+    if not base.is_dir():
+        raise ValueError(f"not a folder: {base}")
+    proj = _use_project(project)
+    vfolder = _check_project_folder(P.mock_folder(Path(proj)) if project_folder is None
+                                    else project_folder)
+    cls = target / f"{name}.lvclass"
+    files = [f for f in _call("create_mock", str(src), str(cls), proj, vfolder).splitlines() if f]
+    lines = [f"created {cls}", f"project folder: {vfolder or '(root)'}",
+             f"{len(files)} files:"] + [f"  {Path(f).name}" for f in files]
+    lines.append("In a test: create the mock, set expectations with its When <method> VIs, "
+                 "pass it to the code under test (constructor or VI input), then call "
+                 "LMock Verifier.lvclass:Verify.vi.")
     return "\n".join(lines)
 
 

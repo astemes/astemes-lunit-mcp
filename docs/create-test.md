@@ -1,64 +1,84 @@
-# Creating a parameterized test
+# Creating a test class
 
-`lunit_create_parameterized_test(project, class_name, folder, fields)` makes
-a new test class from the add-on's template in `<folder>/<class_name>/` and adds
-it to the project. Measured on a copy of fixture A, 2026-11-28: created with a
-DBL, an enum and a typedef field, then a case added and listed (about 5 s).
-A case must give every field; `Write Parameters.vi` refuses a missing one.
+`lunit_create_test(project, class_name, folder, parameterized, fields,
+project_folder)` makes a new test class from LUnit's own template in
+`<folder>/<class_name>/` and adds it to the project.
 
-## `Create Parameterized Test.vi`
+- `parameterized=True` (default): the LUnit Parameterized add-on's template
+  (`Parameterized Test Case`). `fields` then sets the parameter fields.
+- `parameterized=False`: LUnit's plain template (`Test Case`), for tests that
+  need no table of cases, for example tests with an LMock mock.
 
-It does what the **Tools » LUnit » New Parameterized Test...** menu VI does,
-without the file dialog.
+Spike 02, WP 4 (2026-11-29) replaced `Create Parameterized Test.vi` and the
+tool `lunit_create_parameterized_test` with this one.
 
-Inputs:
+## `Create Test Class.vi`
 
-- `Project Path`: an open `.lvproj` in this application instance
-- `Folder`: the folder the class goes into
-- `Class Name`: without `.lvclass`
-- `error in`
+It does what **Tools » LUnit » New Test...** and **New Parameterized
+Test...** do, without the dialogs, and then tidies the result.
 
+Inputs: `Project Path`, `Folder` (the class folder), `Class Name` (without
+`.lvclass`), `Plain?`, `Project Folder`, `error in`.
 Outputs: `Class Path`, `error out`.
 
-Steps, as in the menu VI:
+1. Parameterized only: `Create Folder` `<Folder>\Private` (the template keeps
+   `Build Parameters.vi` there).
+2. `LVClass.Open` the template in `<vi.lib>\..\resource\Astemes\LUnit\Templates\`:
+   `Test Case\Template Test Case.lvclass` or
+   `Parameterized Test Case\Template Parameterized Test Case.lvclass`.
+3. `Save a Copy` (Path = `Folder`, New Name = `<Class Name>.lvclass`).
+4. `Remove Template Methods.vi` on the new class: the template's test method
+   templates (`Test Dynamic Test Method.vit`, `Test Static Test Method.vit`)
+   are deleted from the class and from the disk (Anton, spike 02).
+5. `Project:Open`, `Find Project Folder.vi` (`Project Folder`), `AddItem`
+   (Type `LVClass`) on that folder item, `{LV.Project} Save`.
+6. Close every reference.
 
-1. `Create Folder` `<Folder>\Private`.
-2. `LVClass.Open` `<vi.lib>\..\resource\Astemes\LUnit\Templates\Parameterized Test Case\Template Parameterized Test Case.lvclass`.
-3. `Save a Copy` (Path = `Folder`, New Name = `<Class Name>.lvclass`). This
-   gives `New Lib Path`.
-4. `Project:Open` `Project Path`. For a project that is already open, this
-   returns that project. Then `My Computer` → `AddFile` (`New Lib Path`) and
-   `{LV.Project}` `Save`.
-5. Close every reference.
+### `Remove Template Methods.vi`
 
-The add-on should get this core as its own VI and call it from the menu VI.
-That is a hand task in the add-on repo. Until then, this library keeps its
-own copy of the five steps.
+`Get All Descendents` (Type `VI`) of the class; for each item whose name ends
+in `.vit`: `{LV.ProjectItem} Delete`. Then `Save` on the class, and `Delete`
+of each file. Report: one removed name per line. Measured 2026-11-29 on a
+copy of LMock's Serial Driver example: both `.vit` removed from the class XML
+and the folder.
+
+### `Find Project Folder.vi`
+
+The project item of a virtual folder under My Computer, given as names
+separated by `/` (`Tests/Unit`). Each level is looked up in `Owned Items[]`
+by `Name`, and created with `AddItem` (Type `Folder`) if it is missing. An
+empty folder gives My Computer.
 
 ## The tool (Python)
 
-**Checks before anything is written:**
+**Checks before anything is written:** `project` is a `.lvproj`; the class
+name is a valid file name; `<folder>\<class_name>\` does not exist or is
+empty; the server is not running in another project; `fields` only with
+`parameterized`; each field is valid, as for `lunit_add_parameter`; the
+project folder has no empty names.
 
-- `project` is a `.lvproj`.
-- `class_name` is a valid file name.
-- `<folder>\<class_name>\` does not exist or is empty.
-- The server is not running in another project.
-- Each field in `fields` is valid, as for `lunit_add_parameter`.
+**Default project folder:** the virtual folder that holds most of the
+project's test classes (classes whose parent is `Test Case.lvclass` or
+`Parameterized Test Case.lvclass`, read from the `.lvproj` and `.lvclass`
+XML), else `Tests`.
 
-**Steps:**
+**Steps (parameterized):** `create_test`, `edit_field` for each new field,
+remove the template's `Output` field if `fields` were given and do not list
+it, then `save_changed`, reload, `save_changed` again for the report (see
+parameter-tools.md). The template has shape A, `Input` and `Output` (DBL);
+its `Build Parameters.vi` names each scenario by formatting `Input`.
 
-1. `create_test`.
-2. `edit_field` for each new field, then remove the template's `Output`
-   field if `fields` were given and do not list it.
-3. `save_changed`, reload the project, and `save_changed` again for the
-   report, as in docs/parameter-tools.md. There are no cases yet, so none
-   are written, and the edits need only one reload.
+**Result:** the class path, the project folder, the fields (parameterized)
+and the next step, `lunit_test_method_skeleton`.
 
-The template has shape A, with fields `Input` (DBL) and `Output` (DBL).
-Its `Build Parameters.vi` names each scenario by formatting `Input`, so
-`Input` is kept. The agent can rename it with `lunit_rename_parameter`, and
-the result says whether anything broke.
+## Measured (2026-11-29)
 
-**Result:** the class path, the field list, and the hand tasks. The template
-has no test method, so one has to be added in the IDE from
-`Test Method Template.vit`.
+- Plain class into `Tests` of a copy of the Temperature Converter fixture and
+  of LMock's Serial Driver example: no `.vit` left, class in the right
+  virtual folder. In the Serial Driver copy a test method built on it with a
+  generated mock ran and passed, next to the seven human tests.
+- The `.lvproj` changes beyond the new item: LabVIEW 2026 adds
+  `NI.LV.All.SaveVersion` and saves `Dependencies` empty when the project
+  was opened by VI Server without loading its members. LabVIEW fills the
+  dependencies again on the next open in the IDE. Not byte-identical, but
+  harmless.

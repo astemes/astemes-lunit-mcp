@@ -18,7 +18,10 @@ See [docs/spike-01-parameters-roundtrip.md](../../docs/spike-01-parameters-round
 | `Update Parameters Typedef.vi` | `Update Typedef` on the cases constant in `Parameters.vi`, then save it |
 | `Unsaved VIs.vi` | Names of the given VIs and controls that have unsaved changes |
 | `Save Changed VIs.vi` | After a field edit: update the constant, save the class and the changed members, report broken ones |
-| `Create Parameterized Test.vi` | New test class from the add-on's template, added to a project (docs/create-test.md) |
+| `Create Test Class.vi` | New plain or parameterized test class from LUnit's template, `.vit` removed, added to a project folder (docs/create-test.md) |
+| `Remove Template Methods.vi` | Deletes the template `.vit` methods from a class and the disk (docs/create-test.md) |
+| `Find Project Folder.vi` | Project item of a virtual folder, created if missing (docs/create-test.md) |
+| `Create Mock.vi` | LMock mock of a class or interface, added to a project folder (docs/mocks.md) |
 | `Finish Test Method.vi` | Retype a generated test method's class stand-ins, make it a member, save, icon, arrange (docs/test-methods.md) |
 | `Run Tests.vi` | Run LUnit tests on a project, library or class; writes a JUnit report |
 | `LUnit MCP Server.vi` | TCP command server for the Python MCP server (docs/server.md); run it from the project |

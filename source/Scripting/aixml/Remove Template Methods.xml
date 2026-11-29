@@ -1,0 +1,89 @@
+<VI _name="Remove Template Methods.vi" description="Removes the test method templates (.vit) that a test class copied from LUnit's template: each .vit item is deleted from the class, the class is saved, and the file is deleted from the class folder. Report: one removed file name per line.">
+  <Control _name="Class Path" conIdx="11" connection="required" outputs="value:100.value" type="path" uid="100" uid_parent="root" value=""/>
+  <Control _name="error in (no error)" conIdx="8" connection="recommended" outputs="value:101.value" type="cluster{bool.status,int32.code,string.source}" uid="101" uid_parent="root" value="[false,0,]"/>
+  <Constant _name="VI Type" outputs="value:102.value" type="string" uid="102" uid_parent="root" value="VI"/>
+  <Constant _name="vit" outputs="value:103.value" type="string" uid="103" uid_parent="root" value="\\.[vV][iI][tT]$"/>
+  <Constant _name="LF" outputs="value:104.value" type="string" uid="104" uid_parent="root" value="\0A"/>
+  <Node _name="Strip Path" inputs="path:100.value" outputs="stripped path:105.dir,name:" uid="105" uid_parent="root"/>
+  <Node _name="Invoke Node" target="LVClass.Open" type="{LV.Application}" inputs="Path:100.value,error in (no error):101.value" outputs="reference out:,error out:110.err,LVClass.Open:110.cls" uid="110" uid_parent="root"/>
+  <Node _name="Invoke Node" target="Get All Descendents" type="{LV.LVClassLibrary}" inputs="reference:110.cls,error in (no error):110.err,Type:102.value,Exclude Dependencies:,ExcludeBuilds:,ExcludeTargets:" outputs="All Descendents:111.items,reference out:,error out:111.err" uid="111" uid_parent="root"/>
+  <Structure _name="For Loop" count="" maxin="" maxout="" uid="200" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:111.items" mode="index" outputs="value:201.it" uid="201" uid_parent="200"/>
+    <Tunnel _id="In2" inputs="value:103.value" outputs="value:202.re" uid="202" uid_parent="200"/>
+    <Tunnel _id="In3" inputs="value:105.dir" outputs="value:203.dir" uid="203" uid_parent="200"/>
+    <Tunnel _id="In4" inputs="value:104.value" outputs="value:204.lf" uid="204" uid_parent="200"/>
+    <ShiftReg uid="205" uid_parent="200">
+      <Left inputs="value:111.err" outputs="value:206.e" uid="206" uid_parent="205"/>
+      <Right inputs="value:262.err" outputs="value:207.err" uid="207" uid_parent="205"/>
+    </ShiftReg>
+    <Node _name="Property Node" fields="read+Name" type="{LV.ProjectItem}" inputs="reference:201.it,error in (no error):206.e" outputs="Name:210.name,reference out:,error out:210.err" uid="210" uid_parent="200"/>
+    <Node _name="Match Pattern" inputs="string:210.name,regular expression:202.re,offset (0):" outputs="before substring:,match substring:,after substring:,offset past match:211.off" uid="211" uid_parent="200"/>
+    <Node _name="Greater Or Equal To 0?" inputs="x:211.off" outputs="x &gt;= 0?:212.hit" uid="212" uid_parent="200"/>
+    <Structure _name="Case Structure" selectin="212.hit" uid="250" uid_parent="200">
+      <Tunnel _id="In1" inputs="value:201.it" uid="251" uid_parent="250"/>
+      <Tunnel _id="In2" inputs="value:210.err" uid="252" uid_parent="250"/>
+      <Tunnel _id="In3" inputs="value:203.dir" uid="253" uid_parent="250"/>
+      <Tunnel _id="In4" inputs="value:210.name" uid="254" uid_parent="250"/>
+      <Tunnel _id="In5" inputs="value:204.lf" uid="255" uid_parent="250"/>
+      <CaseFrame selector="True" selectout="" uid="256" uid_parent="250">
+        <Tunnel _id="In1" outputs="value:257.it" uid="257" uid_parent="256"/>
+        <Tunnel _id="In2" outputs="value:258.e" uid="258" uid_parent="256"/>
+        <Tunnel _id="In3" outputs="value:259.dir" uid="259" uid_parent="256"/>
+        <Tunnel _id="In4" outputs="value:260.name" uid="260" uid_parent="256"/>
+        <Tunnel _id="In5" outputs="value:261.lf" uid="261" uid_parent="256"/>
+        <Node _name="Invoke Node" target="Delete" type="{LV.ProjectItem}" inputs="reference:257.it,error in (no error):258.e" outputs="reference out:,error out:263.err" uid="263" uid_parent="256"/>
+        <Node _name="Build Path" inputs="base path:259.dir,name or relative path:260.name" outputs="appended path:264.file" uid="264" uid_parent="256"/>
+        <Node _name="Concatenate Strings" inputs="string:260.name,string:261.lf" outputs="concatenated string:265.line" uid="265" uid_parent="256"/>
+        <Tunnel _id="Out1" inputs="value:263.err" uid="266" uid_parent="256"/>
+        <Tunnel _id="Out2" inputs="value:264.file" uid="267" uid_parent="256"/>
+        <Tunnel _id="Out3" inputs="value:265.line" uid="268" uid_parent="256"/>
+      </CaseFrame>
+      <CaseFrame selector="False" selectout="" uid="270" uid_parent="250">
+        <Tunnel _id="In1" outputs="value:" uid="271" uid_parent="270"/>
+        <Tunnel _id="In2" outputs="value:272.e" uid="272" uid_parent="270"/>
+        <Tunnel _id="In3" outputs="value:" uid="273" uid_parent="270"/>
+        <Tunnel _id="In4" outputs="value:" uid="274" uid_parent="270"/>
+        <Tunnel _id="In5" outputs="value:" uid="275" uid_parent="270"/>
+        <Constant _name="no file" outputs="value:276.value" type="path" uid="276" uid_parent="270" value=""/>
+        <Constant _name="no line" outputs="value:277.value" type="string" uid="277" uid_parent="270" value=""/>
+        <Tunnel _id="Out1" inputs="value:272.e" uid="278" uid_parent="270"/>
+        <Tunnel _id="Out2" inputs="value:276.value" uid="279" uid_parent="270"/>
+        <Tunnel _id="Out3" inputs="value:277.value" uid="280" uid_parent="270"/>
+      </CaseFrame>
+      <Tunnel _id="Out1" outputs="value:262.err" uid="262" uid_parent="250"/>
+      <Tunnel _id="Out2" outputs="value:281.file" uid="281" uid_parent="250"/>
+      <Tunnel _id="Out3" outputs="value:282.line" uid="282" uid_parent="250"/>
+    </Structure>
+    <Tunnel _id="Out1" inputs="value:281.file" mode="index" outputs="value:290.files" uid="290" uid_parent="200"/>
+    <Tunnel _id="Out2" inputs="value:282.line" mode="index" outputs="value:291.lines" uid="291" uid_parent="200"/>
+  </Structure>
+  <Node _name="Invoke Node" target="Save" type="{LV.LVClassLibrary}" inputs="reference:110.cls,error in (no error):207.err" outputs="reference out:,error out:300.err" uid="300" uid_parent="root"/>
+  <Node _name="Close Reference" inputs="reference:110.cls,error in (no error):300.err" outputs="error out:301.err" uid="301" uid_parent="root"/>
+  <Structure _name="For Loop" count="" maxin="" maxout="" uid="400" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:290.files" mode="index" outputs="value:401.f" uid="401" uid_parent="400"/>
+    <ShiftReg uid="402" uid_parent="400">
+      <Left inputs="value:301.err" outputs="value:403.e" uid="403" uid_parent="402"/>
+      <Right inputs="value:440.err" outputs="value:404.err" uid="404" uid_parent="402"/>
+    </ShiftReg>
+    <Node _name="Empty String/Path?" inputs="string/path:401.f" outputs="empty?:410.empty" uid="410" uid_parent="400"/>
+    <Structure _name="Case Structure" selectin="410.empty" uid="420" uid_parent="400">
+      <Tunnel _id="In1" inputs="value:401.f" uid="421" uid_parent="420"/>
+      <Tunnel _id="In2" inputs="value:403.e" uid="422" uid_parent="420"/>
+      <CaseFrame selector="False" selectout="" uid="423" uid_parent="420">
+        <Tunnel _id="In1" outputs="value:424.f" uid="424" uid_parent="423"/>
+        <Tunnel _id="In2" outputs="value:425.e" uid="425" uid_parent="423"/>
+        <Node _name="Delete" inputs="path (use dialog):424.f,error in:425.e,entire hierarchy (F):,confirm (F):,prompt (Delete):" outputs="deleted path:,cancelled:,error out:426.err" uid="426" uid_parent="423"/>
+        <Tunnel _id="Out1" inputs="value:426.err" uid="427" uid_parent="423"/>
+      </CaseFrame>
+      <CaseFrame selector="True" selectout="" uid="430" uid_parent="420">
+        <Tunnel _id="In1" outputs="value:" uid="431" uid_parent="430"/>
+        <Tunnel _id="In2" outputs="value:432.e" uid="432" uid_parent="430"/>
+        <Tunnel _id="Out1" inputs="value:432.e" uid="433" uid_parent="430"/>
+      </CaseFrame>
+      <Tunnel _id="Out1" outputs="value:440.err" uid="440" uid_parent="420"/>
+    </Structure>
+  </Structure>
+  <Node _name="Concatenate Strings" inputs="string:291.lines" outputs="concatenated string:500.s" uid="500" uid_parent="root"/>
+  <Indicator _name="Report" conIdx="3" connection="recommended" inputs="value:500.s" type="string" uid="600" uid_parent="root" value=""/>
+  <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:404.err" type="cluster{bool.status,int32.code,string.source}" uid="601" uid_parent="root" value="[false,0,]"/>
+</VI>

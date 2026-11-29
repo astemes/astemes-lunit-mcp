@@ -86,3 +86,11 @@ for replacing nodes in existing VIs.
   `lunit_add_test_method`.
 - `lvai_run_vi_and_read_values` refuses an input with an empty value; omit
   it instead.
+- Error 53 from the convert step also comes when a callee is loaded in
+  another project's context. Measured 2026-11-29: a scratch project that
+  listed the repository's `Finish Test Method.vi` was opened by a probe
+  (`Project:Open`); every later convert calling that VI answered 53 until
+  LabVIEW was restarted. Do not open projects that hold this repository's
+  VIs; restart LabVIEW when a convert gives 53 with every callee open.
+- Regenerating a scripting VI that the LUnit MCP server has loaded answers
+  error 1357. Stop the server and restart LabVIEW first.

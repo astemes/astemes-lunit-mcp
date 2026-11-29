@@ -96,18 +96,19 @@ project plus a filter: a class path is the filter. Cases are passed flat.
 | Tool | Inputs | Returns |
 | --- | --- | --- |
 | `lunit_list_parameterized_tests` | project, `count_cases` | Built: test classes that override `Parameters.vi` (from the `.lvproj`/`.lvlib` XML), method count, case count or "computed" |
-| `lunit_create_parameterized_test` | project, class name, folder, field list | Built: the new class path and its fields ([create-test.md](create-test.md)) |
+| `lunit_create_test` | project, class name, folder, parameterized, field list, project folder | Built: the new class path, its folder and fields ([create-test.md](create-test.md)) |
+| `lmock_create_mock` | project, interface, mock name, folder, project folder | Built: the mock class and its files ([mocks.md](mocks.md)) |
 | `lunit_add_parameter` | test class, label, type, default value | Built: the new field list, saved and broken VIs |
 | `lunit_remove_parameter` | test class, label | Built: the new field list, saved and broken VIs |
 | `lunit_rename_parameter` | test class, old label, new label | Built: the new field list, saved and broken VIs |
 
-`lunit_create_parameterized_test` should reuse the add-on's own
+`lunit_create_test` should reuse the add-on's own
 **Tools » LUnit » New Parameterized Test...** code path
 (`source/Menu/New Parameterized Test Case.vi` in
 astemes-lunit-parameterized-test, installed as
 `<LabVIEW>\project\LUnit\New Parameterized Test Case.vi`), not a copy of it.
 That VI opens a file dialog, so the add-on needs to split out a
-non-interactive core. Until it does, `Create Parameterized Test.vi` in this
+non-interactive core. Until it does, `Create Test Class.vi` in this
 library repeats the menu VI's five steps (docs/create-test.md).
 
 Parameter tools edit the `Parameters.ctl` typedef (built 2026-11-28, see

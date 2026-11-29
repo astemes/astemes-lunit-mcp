@@ -1,0 +1,47 @@
+<VI _name="Create Test Class.vi" description="Creates an LUnit test class from LUnit's own template: plain (Test Case) or parameterized (the LUnit Parameterized add-on). The class is saved as Folder\Class Name.lvclass, the template's test method templates (.vit) are removed, and the class is added to the project in the virtual folder Project Folder (for example Tests or Tests/Unit; created if missing, empty for the project root). The project is saved.">
+  <Control _name="Project Path" conIdx="11" connection="required" outputs="value:100.value" type="path" uid="100" uid_parent="root" value=""/>
+  <Control _name="Folder" conIdx="10" connection="required" outputs="value:101.value" type="path" uid="101" uid_parent="root" value=""/>
+  <Control _name="Class Name" conIdx="9" connection="required" outputs="value:102.value" type="string" uid="102" uid_parent="root" value=""/>
+  <Control _name="error in (no error)" conIdx="8" connection="recommended" outputs="value:103.value" type="cluster{bool.status,int32.code,string.source}" uid="103" uid_parent="root" value="[false,0,]"/>
+  <Control _name="Plain?" conIdx="7" connection="recommended" outputs="value:107.value" type="bool" uid="107" uid_parent="root" value="false"/>
+  <Control _name="Project Folder" conIdx="6" connection="recommended" outputs="value:108.value" type="string" uid="108" uid_parent="root" value=""/>
+  <Constant _name="Parameterized Template" outputs="value:104.value" type="path" uid="104" uid_parent="root" value="..\\resource\\Astemes\\LUnit\\Templates\\Parameterized Test Case\\Template Parameterized Test Case.lvclass"/>
+  <Constant _name="Plain Template" outputs="value:109.value" type="path" uid="109" uid_parent="root" value="..\\resource\\Astemes\\LUnit\\Templates\\Test Case\\Template Test Case.lvclass"/>
+  <Constant _name="Private" outputs="value:105.value" type="path" uid="105" uid_parent="root" value="Private"/>
+  <Constant _name="ext" outputs="value:106.value" type="string" uid="106" uid_parent="root" value=".lvclass"/>
+  <Constant _name="Class Type" outputs="value:140.value" type="string" uid="140" uid_parent="root" value="LVClass"/>
+  <Node _name="Select" inputs="t:109.value,s:107.value,f:104.value" outputs="s? t\3Af:115.rel" uid="115" uid_parent="root"/>
+  <Node _name="VI Library" outputs="path:110.lib" uid="110" uid_parent="root"/>
+  <Node _name="Build Path" inputs="base path:110.lib,name or relative path:115.rel" outputs="appended path:111.tpl" uid="111" uid_parent="root"/>
+  <Node _name="Build Path" inputs="base path:101.value,name or relative path:105.value" outputs="appended path:112.priv" uid="112" uid_parent="root"/>
+  <Structure _name="Case Structure" selectin="107.value" uid="116" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:112.priv" uid="117" uid_parent="116"/>
+    <Tunnel _id="In2" inputs="value:103.value" uid="118" uid_parent="116"/>
+    <CaseFrame selector="False" selectout="" uid="119" uid_parent="116">
+      <Tunnel _id="In1" outputs="value:150.priv" uid="150" uid_parent="119"/>
+      <Tunnel _id="In2" outputs="value:151.e" uid="151" uid_parent="119"/>
+      <Node _name="Create Folder" inputs="path (use dialog):150.priv,error in:151.e,prompt (Create Folder):" outputs="created path:,cancelled:,error out:152.err" uid="152" uid_parent="119"/>
+      <Tunnel _id="Out1" inputs="value:152.err" uid="153" uid_parent="119"/>
+    </CaseFrame>
+    <CaseFrame selector="True" selectout="" uid="154" uid_parent="116">
+      <Tunnel _id="In1" outputs="value:" uid="155" uid_parent="154"/>
+      <Tunnel _id="In2" outputs="value:156.e" uid="156" uid_parent="154"/>
+      <Tunnel _id="Out1" inputs="value:156.e" uid="157" uid_parent="154"/>
+    </CaseFrame>
+    <Tunnel _id="Out1" outputs="value:113.err" uid="113" uid_parent="116"/>
+  </Structure>
+  <Node _name="Concatenate Strings" inputs="string:102.value,string:106.value" outputs="concatenated string:114.name" uid="114" uid_parent="root"/>
+  <Node _name="Invoke Node" target="LVClass.Open" type="{LV.Application}" inputs="Path:111.tpl,error in (no error):113.err" outputs="reference out:,error out:120.err,LVClass.Open:120.cls" uid="120" uid_parent="root"/>
+  <Node _name="Invoke Node" target="Save a Copy" type="{LV.LVClassLibrary}" inputs="reference:120.cls,error in (no error):120.err,Path:101.value,New Name:114.name" outputs="reference out:,error out:121.err,New Lib Path:121.new" uid="121" uid_parent="root"/>
+  <Node _name="Close Reference" inputs="reference:120.cls,error in (no error):121.err" outputs="error out:122.err" uid="122" uid_parent="root"/>
+  <Call target="Remove Template Methods.vi" inputs="Class Path:121.new,error in (no error):122.err" outputs="Report:,error out:123.err" uid="123" uid_parent="root"/>
+  <Node _name="Invoke Node" target="Project:Open" type="{LV.Application}" inputs="Path:100.value,error in (no error):123.err" outputs="reference out:,error out:130.err,Project:130.proj" uid="130" uid_parent="root"/>
+  <Call target="Find Project Folder.vi" inputs="Project:130.proj,Folder:108.value,error in (no error):130.err" outputs="Folder Item:131.dest,error out:131.err" uid="131" uid_parent="root"/>
+  <Node _name="Invoke Node" target="AddItem" type="{LV.ProjectItem}" inputs="reference:131.dest,error in (no error):131.err,Name:114.name,Path:121.new,Type:140.value" outputs="reference out:,error out:132.err,AddItem:132.item" uid="132" uid_parent="root"/>
+  <Node _name="Close Reference" inputs="reference:132.item,error in (no error):132.err" outputs="error out:133.err" uid="133" uid_parent="root"/>
+  <Node _name="Close Reference" inputs="reference:131.dest,error in (no error):133.err" outputs="error out:134.err" uid="134" uid_parent="root"/>
+  <Node _name="Invoke Node" target="Save" type="{LV.Project}" inputs="reference:130.proj,error in (no error):134.err" outputs="reference out:,error out:135.err" uid="135" uid_parent="root"/>
+  <Node _name="Close Reference" inputs="reference:130.proj,error in (no error):135.err" outputs="error out:136.err" uid="136" uid_parent="root"/>
+  <Indicator _name="Class Path" conIdx="3" connection="recommended" inputs="value:121.new" type="path" uid="600" uid_parent="root" value=""/>
+  <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:136.err" type="cluster{bool.status,int32.code,string.source}" uid="601" uid_parent="root" value="[false,0,]"/>
+</VI>

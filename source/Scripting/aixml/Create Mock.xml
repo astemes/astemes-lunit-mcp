@@ -1,0 +1,31 @@
+<VI _name="Create Mock.vi" description="Generates an LMock mock class of a class or interface with LMock's own Mock Class Generator (the right-click Mock... menu, without its dialog), then adds the mock class to the project in the virtual folder Project Folder (for example Test Doubles; created if missing, empty for the project root) and saves the project. Mock Class Path is the new .lvclass, for example Test Doubles\Mock Serial\Mock Serial.lvclass. The folder of Mock Class Path must not exist; it is created here, because the generator stops with an error dialog (error 7) when it is missing. Report: one created file per line.">
+  <Control _name="Interface Path" conIdx="11" connection="required" outputs="value:100.value" type="path" uid="100" uid_parent="root" value=""/>
+  <Control _name="Mock Class Path" conIdx="10" connection="required" outputs="value:101.value" type="path" uid="101" uid_parent="root" value=""/>
+  <Control _name="Project Path" conIdx="9" connection="required" outputs="value:102.value" type="path" uid="102" uid_parent="root" value=""/>
+  <Control _name="error in (no error)" conIdx="8" connection="recommended" outputs="value:103.value" type="cluster{bool.status,int32.code,string.source}" uid="103" uid_parent="root" value="[false,0,]"/>
+  <Control _name="Project Folder" conIdx="7" connection="recommended" outputs="value:105.value" type="string" uid="105" uid_parent="root" value=""/>
+  <Constant _name="LF" outputs="value:104.value" type="string" uid="104" uid_parent="root" value="\0A"/>
+  <Constant _name="Not to lvproj" outputs="value:106.value" type="bool" uid="106" uid_parent="root" value="false"/>
+  <Constant _name="Class Type" outputs="value:107.value" type="string" uid="107" uid_parent="root" value="LVClass"/>
+  <Node _name="Strip Path" inputs="path:101.value" outputs="stripped path:108.dir,name:" uid="108" uid_parent="root"/>
+  <Node _name="Create Folder" inputs="path (use dialog):108.dir,error in:103.value,prompt (Create Folder):" outputs="created path:,cancelled:,error out:109.err" uid="109" uid_parent="root"/>
+  <Call target="LMock Mock Class Generator.lvclass\3ALMock Generate Mock Class.vi" inputs="Source Class Path:100.value,Destination Class Path:101.value,Add to lvproj?:106.value,error in (no error):109.err" outputs="Created Files:110.files,error out:110.err" uid="110" uid_parent="root"/>
+  <Structure _name="For Loop" count="" maxin="" maxout="" uid="200" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:110.files" mode="index" outputs="value:201.p" uid="201" uid_parent="200"/>
+    <Tunnel _id="In2" inputs="value:104.value" outputs="value:202.lf" uid="202" uid_parent="200"/>
+    <Node _name="Path To String" inputs="path:201.p" outputs="string:210.s" uid="210" uid_parent="200"/>
+    <Node _name="Concatenate Strings" inputs="string:210.s,string:202.lf" outputs="concatenated string:211.line" uid="211" uid_parent="200"/>
+    <Tunnel _id="Out1" inputs="value:211.line" mode="index" outputs="value:290.lines" uid="290" uid_parent="200"/>
+  </Structure>
+  <Node _name="Concatenate Strings" inputs="string:290.lines" outputs="concatenated string:300.s" uid="300" uid_parent="root"/>
+  <Node _name="Strip Path" inputs="path:101.value" outputs="stripped path:,name:310.name" uid="310" uid_parent="root"/>
+  <Node _name="Invoke Node" target="Project:Open" type="{LV.Application}" inputs="Path:102.value,error in (no error):110.err" outputs="reference out:,error out:320.err,Project:320.proj" uid="320" uid_parent="root"/>
+  <Call target="Find Project Folder.vi" inputs="Project:320.proj,Folder:105.value,error in (no error):320.err" outputs="Folder Item:321.dest,error out:321.err" uid="321" uid_parent="root"/>
+  <Node _name="Invoke Node" target="AddItem" type="{LV.ProjectItem}" inputs="reference:321.dest,error in (no error):321.err,Name:310.name,Path:101.value,Type:107.value" outputs="reference out:,error out:322.err,AddItem:322.item" uid="322" uid_parent="root"/>
+  <Node _name="Close Reference" inputs="reference:322.item,error in (no error):322.err" outputs="error out:323.err" uid="323" uid_parent="root"/>
+  <Node _name="Close Reference" inputs="reference:321.dest,error in (no error):323.err" outputs="error out:324.err" uid="324" uid_parent="root"/>
+  <Node _name="Invoke Node" target="Save" type="{LV.Project}" inputs="reference:320.proj,error in (no error):324.err" outputs="reference out:,error out:325.err" uid="325" uid_parent="root"/>
+  <Node _name="Close Reference" inputs="reference:320.proj,error in (no error):325.err" outputs="error out:326.err" uid="326" uid_parent="root"/>
+  <Indicator _name="Report" conIdx="3" connection="recommended" inputs="value:300.s" type="string" uid="600" uid_parent="root" value=""/>
+  <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:326.err" type="cluster{bool.status,int32.code,string.source}" uid="601" uid_parent="root" value="[false,0,]"/>
+</VI>

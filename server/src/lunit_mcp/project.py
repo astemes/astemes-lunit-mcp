@@ -90,3 +90,61 @@ def member_vis(lvclass: Path) -> list[Path]:
     return [_resolve(lvclass, it.get("URL", "")) for it in root.iter("Item")
             if it.get("Type") == "VI" and it.get("URL", "").lower().endswith(".vi")
             and not it.get("URL", "").startswith("/<")]
+
+
+_PARENT = re.compile(r'<Item Name="([^"]+)" Type="Parent"')
+_TEST_PARENTS = {"Test Case.lvclass", "Parameterized Test Case.lvclass"}
+
+
+def parents(lvclass: Path) -> list[str]:
+    """Names of the direct parents an .lvclass lists (its inheritance)."""
+    try:
+        return _PARENT.findall(lvclass.read_text(encoding="utf-8", errors="replace"))
+    except OSError:
+        return []
+
+
+def class_folders(lvproj: Path) -> list[tuple[str, Path]]:
+    """(virtual folder, .lvclass) for every class directly under My Computer
+    in the project, the folder as names joined by "/" ("" for the root)."""
+    try:
+        root = ET.parse(lvproj).getroot()
+    except (ET.ParseError, OSError):
+        return []
+    out: list[tuple[str, Path]] = []
+
+    def walk(node: ET.Element, path: list[str]) -> None:
+        for it in node.findall("Item"):
+            t, url = it.get("Type", ""), it.get("URL", "")
+            if t == "Folder" and not url:
+                walk(it, path + [it.get("Name", "")])
+            elif t == "LVClass" and url and not url.startswith("/<"):
+                out.append(("/".join(path), _resolve(lvproj, url)))
+
+    for mc in root.findall("Item"):
+        if mc.get("Type") == "My Computer":
+            walk(mc, [])
+    return out
+
+
+def _most_common(folders: list[str]) -> str | None:
+    if not folders:
+        return None
+    return max(sorted(set(folders)), key=folders.count)
+
+
+def test_folder(lvproj: Path) -> str:
+    """The virtual folder that holds most of the project's LUnit test classes;
+    "Tests" if there are none."""
+    f = _most_common([d for d, c in class_folders(lvproj) if set(parents(c)) & _TEST_PARENTS])
+    return "Tests" if f is None else f
+
+
+def mock_folder(lvproj: Path) -> str:
+    """The virtual folder that holds most of the project's mock classes
+    (named "Mock ..."); else "Test Doubles" under the test folder."""
+    f = _most_common([d for d, c in class_folders(lvproj) if c.stem.startswith("Mock ")])
+    if f is not None:
+        return f
+    t = test_folder(lvproj)
+    return f"{t}/Test Doubles" if t else "Test Doubles"

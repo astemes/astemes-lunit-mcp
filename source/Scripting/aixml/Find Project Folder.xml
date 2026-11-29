@@ -1,0 +1,66 @@
+<VI _name="Find Project Folder.vi" description="Returns the project item of a virtual folder under My Computer, creating missing folders. Folder is a path of folder names separated by /, for example Tests or Tests/Unit; empty returns My Computer itself.">
+  <Control _name="Project" conIdx="11" connection="required" outputs="value:100.value" type="ref{LV.Project}" uid="100" uid_parent="root" value=""/>
+  <Control _name="Folder" conIdx="10" connection="required" outputs="value:101.value" type="string" uid="101" uid_parent="root" value=""/>
+  <Control _name="error in (no error)" conIdx="8" connection="recommended" outputs="value:102.value" type="cluster{bool.status,int32.code,string.source}" uid="102" uid_parent="root" value="[false,0,]"/>
+  <Constant _name="slash" outputs="value:103.value" type="string" uid="103" uid_parent="root" value="/"/>
+  <Constant _name="Folder Type" outputs="value:104.value" type="string" uid="104" uid_parent="root" value="Folder"/>
+  <Constant _name="string array" outputs="value:105.value" type="array{string}" uid="105" uid_parent="root" value="[]"/>
+  <Constant _name="format" outputs="value:106.value" type="string" uid="106" uid_parent="root" value="%s"/>
+  <Node _name="Property Node" fields="read+My Computer" type="{LV.Project}" inputs="reference:100.value,error in (no error):102.value" outputs="My Computer:110.mc,reference out:,error out:110.err" uid="110" uid_parent="root"/>
+  <Node _name="Spreadsheet String To Array" inputs="format string:106.value,spreadsheet string:101.value,array type (2D Dbl):105.value,delimiter (Tab):103.value" outputs="array:111.parts" uid="111" uid_parent="root"/>
+  <Structure _name="For Loop" count="" maxin="" maxout="" uid="200" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:111.parts" mode="index" outputs="value:201.part" uid="201" uid_parent="200"/>
+    <Tunnel _id="In2" inputs="value:104.value" outputs="value:202.ft" uid="202" uid_parent="200"/>
+    <ShiftReg uid="203" uid_parent="200">
+      <Left inputs="value:110.mc" outputs="value:204.cur" uid="204" uid_parent="203"/>
+      <Right inputs="value:281.item" outputs="value:205.item" uid="205" uid_parent="203"/>
+    </ShiftReg>
+    <ShiftReg uid="206" uid_parent="200">
+      <Left inputs="value:110.err" outputs="value:207.e" uid="207" uid_parent="206"/>
+      <Right inputs="value:282.err" outputs="value:208.err" uid="208" uid_parent="206"/>
+    </ShiftReg>
+    <Node _name="Property Node" fields="read+Owned Items[]" type="{LV.ProjectItem}" inputs="reference:204.cur,error in (no error):207.e" outputs="Owned Items[]:210.items,reference out:,error out:210.err" uid="210" uid_parent="200"/>
+    <Structure _name="For Loop" count="" maxin="" maxout="" uid="220" uid_parent="200">
+      <Tunnel _id="In1" inputs="value:210.items" mode="index" outputs="value:221.it" uid="221" uid_parent="220"/>
+      <Node _name="Property Node" fields="read+Name" type="{LV.ProjectItem}" inputs="reference:221.it,error in (no error):" outputs="Name:222.n,reference out:,error out:" uid="222" uid_parent="220"/>
+      <Tunnel _id="Out1" inputs="value:222.n" mode="index" outputs="value:223.names" uid="223" uid_parent="220"/>
+    </Structure>
+    <Node _name="Search 1D Array" inputs="1D array:223.names,element:201.part,start index (0):" outputs="index of element:230.idx" uid="230" uid_parent="200"/>
+    <Node _name="Greater Or Equal To 0?" inputs="x:230.idx" outputs="x &gt;= 0?:231.found" uid="231" uid_parent="200"/>
+    <Structure _name="Case Structure" selectin="231.found" uid="250" uid_parent="200">
+      <Tunnel _id="In1" inputs="value:210.items" uid="251" uid_parent="250"/>
+      <Tunnel _id="In2" inputs="value:230.idx" uid="252" uid_parent="250"/>
+      <Tunnel _id="In3" inputs="value:204.cur" uid="253" uid_parent="250"/>
+      <Tunnel _id="In4" inputs="value:201.part" uid="254" uid_parent="250"/>
+      <Tunnel _id="In5" inputs="value:202.ft" uid="255" uid_parent="250"/>
+      <Tunnel _id="In6" inputs="value:210.err" uid="256" uid_parent="250"/>
+      <CaseFrame selector="True" selectout="" uid="260" uid_parent="250">
+        <Tunnel _id="In1" outputs="value:261.items" uid="261" uid_parent="260"/>
+        <Tunnel _id="In2" outputs="value:262.idx" uid="262" uid_parent="260"/>
+        <Tunnel _id="In3" outputs="value:" uid="263" uid_parent="260"/>
+        <Tunnel _id="In4" outputs="value:" uid="264" uid_parent="260"/>
+        <Tunnel _id="In5" outputs="value:" uid="265" uid_parent="260"/>
+        <Tunnel _id="In6" outputs="value:266.e" uid="266" uid_parent="260"/>
+        <Node _name="Index Array" inputs="array:261.items,index:262.idx" outputs="element:267.item" uid="267" uid_parent="260"/>
+        <Tunnel _id="Out1" inputs="value:267.item" uid="268" uid_parent="260"/>
+        <Tunnel _id="Out2" inputs="value:266.e" uid="269" uid_parent="260"/>
+      </CaseFrame>
+      <CaseFrame selector="False" selectout="" uid="270" uid_parent="250">
+        <Tunnel _id="In1" outputs="value:" uid="271" uid_parent="270"/>
+        <Tunnel _id="In2" outputs="value:" uid="272" uid_parent="270"/>
+        <Tunnel _id="In3" outputs="value:273.cur" uid="273" uid_parent="270"/>
+        <Tunnel _id="In4" outputs="value:274.part" uid="274" uid_parent="270"/>
+        <Tunnel _id="In5" outputs="value:275.ft" uid="275" uid_parent="270"/>
+        <Tunnel _id="In6" outputs="value:276.e" uid="276" uid_parent="270"/>
+        <Constant _name="no path" outputs="value:280.value" type="path" uid="280" uid_parent="270" value=""/>
+        <Node _name="Invoke Node" target="AddItem" type="{LV.ProjectItem}" inputs="reference:273.cur,error in (no error):276.e,Name:274.part,Path:280.value,Type:275.ft" outputs="reference out:,error out:277.err,AddItem:277.new" uid="277" uid_parent="270"/>
+        <Tunnel _id="Out1" inputs="value:277.new" uid="278" uid_parent="270"/>
+        <Tunnel _id="Out2" inputs="value:277.err" uid="279" uid_parent="270"/>
+      </CaseFrame>
+      <Tunnel _id="Out1" outputs="value:281.item" uid="281" uid_parent="250"/>
+      <Tunnel _id="Out2" outputs="value:282.err" uid="282" uid_parent="250"/>
+    </Structure>
+  </Structure>
+  <Indicator _name="Folder Item" conIdx="3" connection="recommended" inputs="value:205.item" type="ref{LV.ProjectItem}" uid="600" uid_parent="root" value=""/>
+  <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:208.err" type="cluster{bool.status,int32.code,string.source}" uid="601" uid_parent="root" value="[false,0,]"/>
+</VI>

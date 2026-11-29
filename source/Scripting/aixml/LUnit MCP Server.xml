@@ -222,7 +222,13 @@
               <Node _name="String To Path" inputs="string:962.a2" outputs="path:965.d" uid="965" uid_parent="960"/>
               <Constant _name="three" outputs="value:966.value" type="int32" uid="966" uid_parent="960" value="3"/>
               <Node _name="Index Array" inputs="array:963.f,index:966.value" outputs="element:967.name" uid="967" uid_parent="960"/>
-              <Call target="Create Parameterized Test.vi" inputs="Project Path:964.p,Folder:965.d,Class Name:967.name,error in (no error):" outputs="Class Path:968.cp,error out:968.err" uid="968" uid_parent="960"/>
+              <Constant _name="four" outputs="value:9800.value" type="int32" uid="9800" uid_parent="960" value="4"/>
+              <Constant _name="five" outputs="value:9801.value" type="int32" uid="9801" uid_parent="960" value="5"/>
+              <Constant _name="one" outputs="value:9802.value" type="string" uid="9802" uid_parent="960" value="1"/>
+              <Node _name="Index Array" inputs="array:963.f,index:9800.value" outputs="element:9803.plain" uid="9803" uid_parent="960"/>
+              <Node _name="Index Array" inputs="array:963.f,index:9801.value" outputs="element:9804.pf" uid="9804" uid_parent="960"/>
+              <Node _name="Equal?" inputs="x:9803.plain,y:9802.value" outputs="x = y?:9805.isplain" uid="9805" uid_parent="960"/>
+              <Call target="Create Test Class.vi" inputs="Project Path:964.p,Folder:965.d,Class Name:967.name,Plain?:9805.isplain,Project Folder:9804.pf,error in (no error):" outputs="Class Path:968.cp,error out:968.err" uid="968" uid_parent="960"/>
               <Node _name="Path To String" inputs="path:968.cp" outputs="string:969.s" uid="969" uid_parent="960"/>
               <Constant _name="No Quit" outputs="value:970.value" type="bool" uid="970" uid_parent="960" value="false"/>
               <Tunnel _id="Out1" inputs="value:969.s" uid="971" uid_parent="960"/>
@@ -242,6 +248,23 @@
               <Tunnel _id="Out1" inputs="value:9708.r" uid="9710" uid_parent="9700"/>
               <Tunnel _id="Out2" inputs="value:9708.err" uid="9711" uid_parent="9700"/>
               <Tunnel _id="Out3" inputs="value:9709.value" uid="9712" uid_parent="9700"/>
+            </CaseFrame>
+            <CaseFrame selector="&quot;create_mock&quot;" selectout="" uid="9900" uid_parent="500">
+              <Tunnel _id="In1" outputs="value:9901.a1" uid="9901" uid_parent="9900"/>
+              <Tunnel _id="In2" outputs="value:9902.a2" uid="9902" uid_parent="9900"/>
+              <Tunnel _id="In3" outputs="value:9903.f" uid="9903" uid_parent="9900"/>
+              <Node _name="String To Path" inputs="string:9901.a1" outputs="path:9904.i" uid="9904" uid_parent="9900"/>
+              <Node _name="String To Path" inputs="string:9902.a2" outputs="path:9905.m" uid="9905" uid_parent="9900"/>
+              <Constant _name="three" outputs="value:9906.value" type="int32" uid="9906" uid_parent="9900" value="3"/>
+              <Constant _name="four" outputs="value:9907.value" type="int32" uid="9907" uid_parent="9900" value="4"/>
+              <Node _name="Index Array" inputs="array:9903.f,index:9906.value" outputs="element:9908.proj" uid="9908" uid_parent="9900"/>
+              <Node _name="Index Array" inputs="array:9903.f,index:9907.value" outputs="element:9909.pf" uid="9909" uid_parent="9900"/>
+              <Node _name="String To Path" inputs="string:9908.proj" outputs="path:9910.p" uid="9910" uid_parent="9900"/>
+              <Call target="Create Mock.vi" inputs="Interface Path:9904.i,Mock Class Path:9905.m,Project Path:9910.p,Project Folder:9909.pf,error in (no error):" outputs="Report:9911.r,error out:9911.err" uid="9911" uid_parent="9900"/>
+              <Constant _name="No Quit" outputs="value:9912.value" type="bool" uid="9912" uid_parent="9900" value="false"/>
+              <Tunnel _id="Out1" inputs="value:9911.r" uid="9913" uid_parent="9900"/>
+              <Tunnel _id="Out2" inputs="value:9911.err" uid="9914" uid_parent="9900"/>
+              <Tunnel _id="Out3" inputs="value:9912.value" uid="9915" uid_parent="9900"/>
             </CaseFrame>
             <CaseFrame selector="&quot;unsaved&quot;" selectout="" uid="980" uid_parent="500">
               <Tunnel _id="In1" outputs="value:" uid="981" uid_parent="980"/>

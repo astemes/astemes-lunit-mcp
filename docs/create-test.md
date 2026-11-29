@@ -62,16 +62,38 @@ project's test classes (classes whose parent is `Test Case.lvclass` or
 `Parameterized Test Case.lvclass`, read from the `.lvproj` and `.lvclass`
 XML), else `Tests`.
 
-**Steps (parameterized):** `create_test`, `edit_field` for each new field,
-remove the template's `Output` field if `fields` were given and do not list
-it, then `save_changed`, reload, `save_changed` again for the report (see
-parameter-tools.md). The template has shape A, `Input` and `Output` (DBL);
-its `Build Parameters.vi` names each scenario by formatting `Input`.
+**Steps (parameterized):** `create_test`; `edit_field` adds a string field
+`Scenario`; `name_by` (`Name Scenarios By Field.vi`) sets the
+`Unbundle By Name` in `Build Parameters.vi` from `Input` to `Scenario` and
+saves that VI; `edit_field` for each new field; remove the template's
+`Input` and `Output` if `fields` were given and do not list them; then
+`save_changed`, reload, `save_changed` again for the report (see
+parameter-tools.md).
+
+**Scenario names.** The template (shape A, `Input` and `Output`, DBL) names
+each case by formatting `Input`, so every case of a test without a numeric
+first field was named `0.000000` (field log, 2026-11-28; gate run 1). The
+class stays shape A, the case cluster is `Parameters.ctl`, and its first
+field is the name: `Format Into String` passes a string through, so
+`Build Parameters.vi` keeps its own diagram and only its unbundled field
+changes. The agent writes the name in each case. The skeleton does not
+unbundle `Scenario`; `lunit_remove_parameter` refuses to remove it (or
+`Input`, in a class without `Scenario`).
+
+`Name Scenarios By Field.vi` finds the node with LabVIEW's
+`TRef Traverse for References.vi` (class `NamedUnbundler`), because
+`{LV.Diagram} All Objects[]` lists only the top level and the node is in a
+For Loop. `{LV.NamedUnbundler} Element Names[]` is writable.
 
 **Result:** the class path, the project folder, the fields (parameterized)
 and the next step, `lunit_test_method_skeleton`.
 
 ## Measured (2026-11-29)
+
+- Parameterized class with `Reply` and `Expected (V)` in a copy of the
+  Serial Driver example: two cases named "Positive reply, spec example"
+  and "Negative reply, spec example"; a probe method failing one case was
+  reported as `#1 'Negative reply, spec example'`.
 
 - Plain class into `Tests` of a copy of the Temperature Converter fixture and
   of LMock's Serial Driver example: no `.vit` left, class in the right

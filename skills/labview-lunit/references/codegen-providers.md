@@ -9,7 +9,7 @@ stub tools.
 | Operation | labview-mcp (Zühlke, on NI's LabVIEW AI service) | Emerson (official) |
 | --- | --- | --- |
 | Load a project and VIs, so a `Call` to project code resolves | `lvai_open_file(projectPath, projectName, viPaths)`: the `.lvproj`, its file name, and one absolute VI path per line (every class member or project VI the test calls, at least one per class) | to be added when released |
-| Generate a VI from AIXML | `lvai_generate_vi(aiXmlFilePath, viPath)`: write the AIXML to a file first | |
+| Generate a VI from AIXML | `lvai_generate_vi(aiXmlFilePath, viPath)`: write the AIXML to a file first. `lvai_convert_aixml_to_vi` only in the case below | |
 | Validate AIXML | `lvai_validate_aixml` (`lvai_generate_vi` validates too) | |
 | Terminal names of a VI to call | `lvai_vi_terminals(viPath)`: gives a ready `Call` element; for a polymorphic VI it lists each instance | |
 | Export a VI to AIXML | `lvai_convert_vi_to_aixml(viPath)` | |
@@ -24,6 +24,14 @@ stub tools.
   `lunit_add_test_method`. Any **other** error line (a misspelt terminal,
   "Object terminal not found", a type clash between two non-class wires) is
   real: fix the AIXML.
+- A method that calls only LUnit VIs (a pure function under test, or a
+  vi.lib call) can be refused at validation with **nothing written**:
+  "Pass If Equal.vim: Bad linkage", "unsupported data type", "source is Test
+  Case.lvclass, sink is file path" (or a cluster). That is the same stand-in
+  class wire. If every error line is about the class wire into an assertion,
+  convert without validation, `lvai_convert_aixml_to_vi(aiXmlFilePath,
+  viPath)`, to the skeleton's path, then `lunit_add_test_method`. Any other
+  error line: fix the AIXML first.
 - Every project VI the test calls must be loaded first with
   `lvai_open_file` and the project pair; the lunit server having the project
   open is not enough (the convert answers error 53).

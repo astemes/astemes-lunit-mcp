@@ -53,6 +53,7 @@ _BY_CLASS: dict[str, str] = {
     "PythonNode": "external code (Python node)",
     "DotNetConstructor": "external code (.NET)",
     "ActiveXConstructor": "external code (ActiveX)",
+    "EventStructure": "user interface events (waits for the user)",
 }
 
 # vi.lib folders whose VIs reach the outside world.

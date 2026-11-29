@@ -265,10 +265,10 @@ def lunit_remove_parameter(test_class: str, label: str) -> str:
     methods that read the field break and are listed. Returns the new fields."""
     f = _fields(test_class)
     F.check_remove(f, label)
-    if label == "Input" and (Path(_path(test_class)).parent / "Build Parameters.vi").is_file():
-        raise ValueError("Build Parameters.vi names each case from the field Input, so removing "
-                         "it breaks the class. Keep Input and give it the case number or a "
-                         "value that identifies the case. Nothing was changed.")
+    if label == F.name_field(f) and (Path(_path(test_class)).parent / "Build Parameters.vi").is_file():
+        raise ValueError(f"Build Parameters.vi names each case from the field {label}, so removing "
+                         "it breaks the class. Keep it and give each case a name there. "
+                         "Nothing was changed.")
     before = _read(test_class)
     return _change_field(test_class, "remove", label, "", [],
                          lambda after: F.remove_field(before, label))
@@ -316,14 +316,15 @@ def lunit_create_test(project: str, class_name: str, folder: str,
     project, names separated by '/' ("" for the root); default: the folder
     that already holds the project's test classes, else "Tests".
     fields (parameterized only): [{"label": .., "type": .., "items": [..]}],
-    types as for lunit_add_parameter. The template's fields are Input and
-    Output (DBL); Input names the scenarios, so it is kept; Output is removed
-    when fields are given unless listed. The new class has no cases and no
-    test method."""
+    types as for lunit_add_parameter. Every new parameterized test gets a
+    string field Scenario first: the case name LUnit shows, written by you in
+    each case ("Freezing point, 32 F"). The template's Input and Output (DBL)
+    are removed when fields are given, unless listed. The new class has no
+    cases and no test method."""
     F.check_class_name(class_name)
     if fields and not parameterized:
         raise ValueError("fields are for a parameterized test only")
-    adds, drop_output = F.plan_new_fields(fields or [])
+    adds, removes = F.plan_new_fields(fields or [])
     target = Path(_path(folder)) / class_name
     if target.exists() and any(target.iterdir()):
         raise ValueError(f"folder is not empty: {target}")
@@ -337,17 +338,19 @@ def lunit_create_test(project: str, class_name: str, folder: str,
     if not parameterized:
         lines.append("Plain test class. Start a test method with lunit_test_method_skeleton.")
         return "\n".join(lines)
-    if adds or drop_output:
-        for label, arg, items in adds:
-            _call("edit_field", str(cls), str(F.OPS["add"]), label, arg, *items)
-        if drop_output:
-            _call("edit_field", str(cls), str(F.OPS["remove"]), "Output", "")
-        members = [str(p) for p in P.member_vis(cls)]
-        _call("save_changed", str(cls), *members)
-        _reload()
-        report = F.parse_report(_call("save_changed", str(cls), *members))
-    else:
-        report = []
+    _call("edit_field", str(cls), str(F.OPS["add"]), F.NAME_FIELD, F.argument("string", None, F.Fields(F.TEMPLATE_FIELDS))[0])
+    named = _call("name_by", str(cls), F.NAME_FIELD).split()
+    if named != [F.NAME_FIELD]:
+        raise RuntimeError(f"Build Parameters.vi was not pointed at {F.NAME_FIELD} (it unbundles "
+                           f"{named}); the class is at {cls} and needs a look")
+    for label, arg, items in adds:
+        _call("edit_field", str(cls), str(F.OPS["add"]), label, arg, *items)
+    for label in removes:
+        _call("edit_field", str(cls), str(F.OPS["remove"]), label, "")
+    members = [str(p) for p in P.member_vis(cls)]
+    _call("save_changed", str(cls), *members)
+    _reload()
+    report = F.parse_report(_call("save_changed", str(cls), *members))
     lines.append(C.describe(_call("describe", str(cls))))
     lines += F.report_lines(report)
     lines.append("0 cases; add them with lunit_add_test_case. The class has no test method "
@@ -492,7 +495,7 @@ def lunit_add_test_case(test_class: str, case: dict[str, Any],
     values must come from a spec or physics, not from running the code.
     insert_at: index (default: end). Later scenario indices shift."""
     cs = _read(test_class)
-    new_case = C.to_native(case, cs)
+    new_case = C.to_native(case, cs, _fields(test_class).shape_b)
     i = len(cs) if insert_at is None else max(0, min(insert_at, len(cs)))
     cs.insert(i, new_case)
     out = _write(test_class, cs)
@@ -527,8 +530,8 @@ def lunit_set_test_cases(test_class: str, cases: list[dict[str, Any]]) -> str:
     """Replace ALL cases (flat objects, as in lunit_add_test_case). Use for
     bulk edits; returns the new list."""
     cur = _read(test_class)
-    like = cur if cur or not cases else [C.to_native(cases[0], [])]
-    out = _write(test_class, [C.to_native(c, like) for c in cases])
+    shape_b = _fields(test_class).shape_b
+    out = _write(test_class, [C.to_native(c, cur, shape_b) for c in cases])
     return f"{len(out)} cases written\n" + _list(test_class, out)
 
 

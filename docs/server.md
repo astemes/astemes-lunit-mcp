@@ -48,7 +48,8 @@ agent ──stdio/MCP──▶ Python server ──TCP 127.0.0.1──▶ LUnit 
 | `edit_field` | class path, operation (0 add, 1 remove, 2 rename), field, argument, enum items... | `ok` | `Edit Parameters Field.vi` |
 | `create_test` | project path, folder, class name, plain (`1`/`0`), project folder | the new class path | `Create Test Class.vi` (docs/create-test.md) |
 | `create_mock` | interface path, mock class path, project path, project folder | created files, one per line | `Create Mock.vi` (docs/mocks.md) |
-| `nodes` | VI path | one line per diagram object: class, label, callee path | `Read Diagram Nodes.vi` (docs/side-effects.md) |
+| `nodes` | VI path | one line per diagram node, nested ones too: class, label, callee path | `Read Diagram Nodes.vi` (docs/side-effects.md) |
+| `name_by` | class path, field | the unbundled names in `Build Parameters.vi` after the change | `Name Scenarios By Field.vi` (docs/create-test.md) |
 | `unsaved` | VI or control paths... | names with unsaved changes, one per line | `Unsaved VIs.vi` |
 | `save_changed` | class path, member VI paths... | one line per VI: name, saved/unchanged, execution state | `Save Changed VIs.vi` |
 | `finish_method` | class path, VI path, icon text | `retyped N`, `icon <msg>`, `state S`, one per line | `Finish Test Method.vi` (docs/test-methods.md) |

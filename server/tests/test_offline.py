@@ -234,10 +234,13 @@ def test_create_checks():
     adds, drop = F.plan_new_fields([{"label": "Input", "type": "DBL"},
                                     {"label": "R", "type": "DBL"},
                                     {"label": "Mode", "type": "enum", "items": ["A", "B"]}])
-    assert adds == [("R", "carrier:DBL", []), ("Mode", "carrier:enum", ["A", "B"])] and drop
-    assert F.plan_new_fields([]) == ([], False)
-    assert F.plan_new_fields([{"label": "Output", "type": "DBL"}]) == ([], False)
+    assert adds == [("R", "carrier:DBL", []), ("Mode", "carrier:enum", ["A", "B"])]
+    assert drop == ["Output"]
+    assert F.plan_new_fields([]) == ([], [])
+    assert F.plan_new_fields([{"label": "Output", "type": "DBL"}]) == ([], ["Input"])
+    assert F.name_field(F.Fields(F.TEMPLATE_FIELDS)) == "Input"
     for bad in [[{"label": "Input", "type": "I32"}], [{"label": "R", "type": "DBL"}] * 2,
+                [{"label": "Scenario", "type": "string"}],
                 [{"label": "R", "type": "DBL", "default": 1}]]:
         try:
             F.plan_new_fields(bad)

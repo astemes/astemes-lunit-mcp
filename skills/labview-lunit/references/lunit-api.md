@@ -30,8 +30,11 @@ other VI with the provider's terminal-names operation.
 
 - Fields are the inputs and the expected outputs of one case. Name them for
   what they are (`Temperature (°C)`, `Expected Output (°F)`).
-- The skeleton unbundles every field. Use them; a field you do not use
-  should not exist.
+- The skeleton unbundles every field but `Scenario`. Use them; a field you
+  do not use should not exist.
 - Each case is one row in `Parameters.vi`, added with `lunit_add_test_case`.
   A case's values come from the spec, like any expected value.
+- Every class made by `lunit_create_test` has a string field `Scenario`
+  first: the case's name in the run report. The skeleton does not unbundle
+  it; the test does not use it.
 - The run reports each case by its scenario name; failing cases are grouped.

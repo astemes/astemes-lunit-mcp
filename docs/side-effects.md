@@ -8,7 +8,9 @@ itself (stop and ask, decision D-D).
 ## `Read Diagram Nodes.vi`
 
 Input `VI Path`. Output `Report`: one line per object on the block diagram,
-structures included (`{LV.Diagram} All Objects[]`), as
+structures included (LabVIEW's `TRef Traverse for References.vi`, class
+`Node`; `{LV.Diagram} All Objects[]` lists only the top level, measured
+2026-11-29 on a For Loop and an Event Structure), as
 `<class name>\t<label text>\t<callee path>`. The label of a primitive is its
 palette name (`Scan From String`) unless it was relabelled. The callee path
 is set for subVI nodes (`SubVI`, `DynamicDispatchSubVI`, ...). Nothing is

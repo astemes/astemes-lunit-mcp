@@ -133,6 +133,8 @@ def skeleton(name: str, description: str, fields_text: str | None) -> str:
         in_type, in_val, fields = "path", "", []
     else:
         in_type, in_val, fields = stand_in(fields_text)
+        # The case name is for the run report, not for the test.
+        fields = [f for f in fields if f != "Scenario"] or fields
     lines = [f'<VI _name="{_a(name)}" description="{_a(description)}">',
              f'  <Control _name="{IN}" conIdx="11" connection="required" '
              f'outputs="value:4100.value" type="{_a(in_type)}" uid="4100" uid_parent="root" '

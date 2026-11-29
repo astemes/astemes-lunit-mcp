@@ -1,0 +1,35 @@
+<VI _name="Name Scenarios By Field.vi" description="Makes a parameterized test class name each scenario from one field of Parameters.ctl (docs/create-test.md, scenario names). The template's Build Parameters.vi unbundles the field Input and formats it into the scenario name; this sets that Unbundle By Name to the given field and saves Build Parameters.vi. Report: the element names of every Unbundle By Name on the diagram after the change, one per line. Nodes inside structures are found with LabVIEW's TRef Traverse for References.vi (All Objects[] lists only the top level). The VI reference is closed only after the loop, because closing it invalidates every object reference.">
+  <Control _name="Class Path" conIdx="11" connection="required" outputs="value:100.value" type="path" uid="100" uid_parent="root" value=""/>
+  <Control _name="Field" conIdx="10" connection="required" outputs="value:101.value" type="string" uid="101" uid_parent="root" value=""/>
+  <Control _name="error in (no error)" conIdx="8" connection="recommended" outputs="value:102.value" type="cluster{bool.status,int32.code,string.source}" uid="102" uid_parent="root" value="[false,0,]"/>
+  <Constant _name="Build Parameters" outputs="value:103.value" type="string" uid="103" uid_parent="root" value="Build Parameters.vi"/>
+  <Constant _name="Unbundler class" outputs="value:104.value" type="ref{LV.NamedUnbundler}" uid="104" uid_parent="root" value=""/>
+  <Constant _name="LF" outputs="value:105.value" type="string" uid="105" uid_parent="root" value="\0A"/>
+  <Node _name="Strip Path" inputs="path:100.value" outputs="stripped path:106.dir,name:" uid="106" uid_parent="root"/>
+  <Node _name="Build Path" inputs="base path:106.dir,name or relative path:103.value" outputs="appended path:107.vip" uid="107" uid_parent="root"/>
+  <Node _name="Build Array" inputs="element:101.value" outputs="appended array:108.names" uid="108" uid_parent="root"/>
+  <Node _name="Open VI Reference" inputs="application reference (local):,vi path:107.vip,options:,error in (no error):102.value,type specifier VI Refnum (for type only):,password (&quot;&quot;):" outputs="vi reference:110.vi,error out:110.err" uid="110" uid_parent="root"/>
+  <Constant _name="Class Name" outputs="value:109.value" type="string" uid="109" uid_parent="root" value="NamedUnbundler"/>
+  <Constant _name="Block diagram" outputs="value:113.value" type="uint16{FP,BD,Other}" uid="113" uid_parent="root" value="1"/>
+  <Call target="TRef Traverse for References.vi" inputs="VI Refnum:110.vi,Class Name:109.value,error in (no error):110.err,Traverse Target:113.value,Other Refnum:,Traverse Generated Code (F):" outputs="dup VI Refnum:,References:112.objs,# of Refs:,error out:112.err" uid="112" uid_parent="root"/>
+  <Structure _name="For Loop" count="" maxin="" maxout="" uid="200" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:112.objs" mode="index" outputs="value:201.o" uid="201" uid_parent="200"/>
+    <Tunnel _id="In2" inputs="value:104.value" outputs="value:202.uc" uid="202" uid_parent="200"/>
+    <Tunnel _id="In3" inputs="value:108.names" outputs="value:203.names" uid="203" uid_parent="200"/>
+    <Tunnel _id="In4" inputs="value:105.value" outputs="value:204.lf" uid="204" uid_parent="200"/>
+    <ShiftReg uid="206" uid_parent="200">
+      <Left inputs="value:112.err" outputs="value:207.e" uid="207" uid_parent="206"/>
+      <Right inputs="value:207.e" outputs="value:208.err" uid="208" uid_parent="206"/>
+    </ShiftReg>
+    <Node _name="To More Specific Class" inputs="reference:201.o,error in:,target class:202.uc" outputs="specific class reference:211.u,error out:211.err" uid="211" uid_parent="200"/>
+    <Node _name="Property Node" fields="write+Element Names[]" type="{LV.NamedUnbundler}" inputs="reference:211.u,error in (no error):211.err,Element Names[]:203.names" outputs="reference out:,error out:212.err" uid="212" uid_parent="200"/>
+    <Node _name="Property Node" fields="read+Element Names[]" type="{LV.NamedUnbundler}" inputs="reference:211.u,error in (no error):212.err" outputs="Element Names[]:213.got,reference out:,error out:" uid="213" uid_parent="200"/>
+    <Node _name="Concatenate Strings" inputs="string:213.got,string:204.lf" outputs="concatenated string:214.line" uid="214" uid_parent="200"/>
+    <Tunnel _id="Out1" inputs="value:214.line" mode="index" outputs="value:290.lines" uid="290" uid_parent="200"/>
+  </Structure>
+  <Node _name="Concatenate Strings" inputs="string:290.lines" outputs="concatenated string:300.s" uid="300" uid_parent="root"/>
+  <Node _name="Invoke Node" target="Save.Instrument" type="{LV.VI}" inputs="reference:110.vi,error in (no error):208.err" outputs="reference out:,error out:301.err" uid="301" uid_parent="root"/>
+  <Node _name="Close Reference" inputs="reference:110.vi,error in (no error):301.err" outputs="error out:302.err" uid="302" uid_parent="root"/>
+  <Indicator _name="Report" conIdx="3" connection="recommended" inputs="value:300.s" type="string" uid="600" uid_parent="root" value=""/>
+  <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:302.err" type="cluster{bool.status,int32.code,string.source}" uid="601" uid_parent="root" value="[false,0,]"/>
+</VI>

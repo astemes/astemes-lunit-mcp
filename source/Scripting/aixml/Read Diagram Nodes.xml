@@ -1,4 +1,4 @@
-<VI _name="Read Diagram Nodes.vi" description="Lists the nodes on a VI's block diagram, structures included, for the side-effect check (docs/side-effects.md). Report: one line per node, class name, label text and, for a subVI call, the callee's path, separated by tabs. The VI is opened by path; nothing is changed or saved. The VI reference is closed only after the loop, because closing it invalidates every object reference.">
+<VI _name="Read Diagram Nodes.vi" description="Lists the nodes on a VI's block diagram, inside structures too (found with LabVIEW's TRef Traverse for References.vi; All Objects[] lists only the top level), for the side-effect check (docs/side-effects.md). Report: one line per node, class name, label text and, for a subVI call, the callee's path, separated by tabs. The VI is opened by path; nothing is changed or saved. The VI reference is closed only after the loop, because closing it invalidates every object reference.">
   <Control _name="VI Path" conIdx="11" connection="required" outputs="value:100.value" type="path" uid="100" uid_parent="root" value=""/>
   <Control _name="error in (no error)" conIdx="8" connection="recommended" outputs="value:101.value" type="cluster{bool.status,int32.code,string.source}" uid="101" uid_parent="root" value="[false,0,]"/>
   <Constant _name="Node class" outputs="value:102.value" type="ref{LV.Node}" uid="102" uid_parent="root" value=""/>
@@ -6,8 +6,9 @@
   <Constant _name="TAB" outputs="value:104.value" type="string" uid="104" uid_parent="root" value="\09"/>
   <Constant _name="LF" outputs="value:105.value" type="string" uid="105" uid_parent="root" value="\0A"/>
   <Node _name="Open VI Reference" inputs="application reference (local):,vi path:100.value,options:,error in (no error):101.value,type specifier VI Refnum (for type only):,password (&quot;&quot;):" outputs="vi reference:110.vi,error out:110.err" uid="110" uid_parent="root"/>
-  <Node _name="Property Node" fields="read+Block Diagram" type="{LV.VI}" inputs="reference:110.vi,error in (no error):110.err" outputs="Block Diagram:111.bd,reference out:,error out:111.err" uid="111" uid_parent="root"/>
-  <Node _name="Property Node" fields="read+All Objects[]" type="{LV.Diagram}" inputs="reference:111.bd,error in (no error):111.err" outputs="All Objects[]:112.objs,reference out:,error out:112.err" uid="112" uid_parent="root"/>
+  <Constant _name="Class Name" outputs="value:106.value" type="string" uid="106" uid_parent="root" value="Node"/>
+  <Constant _name="Block diagram" outputs="value:107.value" type="uint16{FP,BD,Other}" uid="107" uid_parent="root" value="1"/>
+  <Call target="TRef Traverse for References.vi" inputs="VI Refnum:110.vi,Class Name:106.value,error in (no error):110.err,Traverse Target:107.value,Other Refnum:,Traverse Generated Code (F):" outputs="dup VI Refnum:,References:112.objs,# of Refs:,error out:112.err" uid="112" uid_parent="root"/>
   <Structure _name="For Loop" count="" maxin="" maxout="" uid="200" uid_parent="root">
     <Tunnel _id="In1" inputs="value:112.objs" mode="index" outputs="value:201.o" uid="201" uid_parent="200"/>
     <Tunnel _id="In2" inputs="value:102.value" outputs="value:202.nc" uid="202" uid_parent="200"/>

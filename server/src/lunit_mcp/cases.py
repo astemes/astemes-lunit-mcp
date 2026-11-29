@@ -40,11 +40,15 @@ def flat(case: dict[str, Any]) -> dict[str, Any]:
     return dict(case)
 
 
-def to_native(new: dict[str, Any], like: list[dict[str, Any]]) -> dict[str, Any]:
-    """Map a flat (or already native) case onto the shape of `like`."""
+def to_native(new: dict[str, Any], like: list[dict[str, Any]],
+              shape_b: bool | None = None) -> dict[str, Any]:
+    """Map a flat (or already native) case onto the shape of `like`, or of
+    shape_b when it is known from Parameters.ctl (a shape A test may have a
+    Scenario field of its own)."""
     if is_shape_b(new):
         return new
-    shape_b = is_shape_b(like[0]) if like else SCENARIO in new
+    if shape_b is None:
+        shape_b = is_shape_b(like[0]) if like else SCENARIO in new
     if not shape_b:
         return dict(new)
     rest = {k: v for k, v in new.items() if k != SCENARIO}
@@ -204,7 +208,9 @@ def describe(fields_text: str) -> str:
         _insert(root, path, typ, td, [x for x in items.split(_ITEM_SEP) if x])
     shape_b = SCENARIO in root.kids and PARAMS in root.kids and bool(root.kids[PARAMS].kids)
     out = ["shape B: Scenario + Parameters (cases are flat: Scenario and the fields below)"
-           if shape_b else "shape A: Parameters only (no Scenario; names come from Build Parameters.vi)"]
+           if shape_b else
+           "shape A: Parameters only; cases are flat (the fields below). Build Parameters.vi "
+           "names each case from Scenario when that field exists, else from Input"]
     if shape_b:
         out.append(f"{SCENARIO}: {_type_text(root.kids[SCENARIO])}")
         _lines("", root.kids[PARAMS], out)

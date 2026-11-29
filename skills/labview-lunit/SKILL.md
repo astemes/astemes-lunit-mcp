@@ -96,7 +96,9 @@ Two MCP servers are involved:
       terminal types.
 6. **Cases** (parameterized): `lunit_add_test_case` or
    `lunit_set_test_cases`. Each case has every field. Field types and names:
-   `lunit_describe_parameters`.
+   `lunit_describe_parameters`. `Scenario` is the case name in the run
+   report: say what the case is and where its values come from
+   (`"Negative reply, spec example"`, `"Boiling point of water, 100 C"`).
 7. **Run:** `lunit_run_tests(test_class)` or the whole project.
 8. **Negative check, in every test class:** make one assertion fail on
    purpose, run, see it fail with your description, then undo it. A test

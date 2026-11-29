@@ -277,6 +277,17 @@
               <Tunnel _id="Out2" inputs="value:9955.err" uid="9958" uid_parent="9950"/>
               <Tunnel _id="Out3" inputs="value:9956.value" uid="9959" uid_parent="9950"/>
             </CaseFrame>
+            <CaseFrame selector="&quot;name_by&quot;" selectout="" uid="9960" uid_parent="500">
+              <Tunnel _id="In1" outputs="value:9961.a1" uid="9961" uid_parent="9960"/>
+              <Tunnel _id="In2" outputs="value:9962.a2" uid="9962" uid_parent="9960"/>
+              <Tunnel _id="In3" outputs="value:" uid="9963" uid_parent="9960"/>
+              <Node _name="String To Path" inputs="string:9961.a1" outputs="path:9964.v" uid="9964" uid_parent="9960"/>
+              <Call target="Name Scenarios By Field.vi" inputs="Class Path:9964.v,Field:9962.a2,error in (no error):" outputs="Report:9965.r,error out:9965.err" uid="9965" uid_parent="9960"/>
+              <Constant _name="No Quit" outputs="value:9966.value" type="bool" uid="9966" uid_parent="9960" value="false"/>
+              <Tunnel _id="Out1" inputs="value:9965.r" uid="9967" uid_parent="9960"/>
+              <Tunnel _id="Out2" inputs="value:9965.err" uid="9968" uid_parent="9960"/>
+              <Tunnel _id="Out3" inputs="value:9966.value" uid="9969" uid_parent="9960"/>
+            </CaseFrame>
             <CaseFrame selector="&quot;unsaved&quot;" selectout="" uid="980" uid_parent="500">
               <Tunnel _id="In1" outputs="value:" uid="981" uid_parent="980"/>
               <Tunnel _id="In2" outputs="value:" uid="982" uid_parent="980"/>

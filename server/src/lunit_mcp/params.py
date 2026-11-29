@@ -173,7 +173,8 @@ def check_rename(fields: Fields, old: str, new: str) -> None:
 
 
 # Parameters.ctl of the add-on's template (shape A). Its Build Parameters.vi
-# names each scenario from Input, so Input is never removed (docs/create-test.md).
+# names each scenario from Input; lunit_create_test adds a Scenario string
+# and points Build Parameters.vi at it (docs/create-test.md).
 TEMPLATE_FIELDS = "Input\tDouble Float\t\t\nOutput\tDouble Float\t\t\n"
 _BAD_NAME = set('\\/:*?"<>|') | {chr(i) for i in range(32)}
 
@@ -185,10 +186,21 @@ def check_class_name(name: str) -> None:
         raise ValueError("give the class name without .lvclass")
 
 
-def plan_new_fields(fields: list[dict[str, Any]]) -> tuple[list[tuple[str, str, list[str]]], bool]:
+NAME_FIELD = "Scenario"
+
+
+def name_field(fields: Fields) -> str:
+    """The field Build Parameters.vi names each case from: Scenario in a
+    class made by lunit_create_test, Input in the plain template."""
+    return NAME_FIELD if NAME_FIELD in fields.labels else "Input"
+
+
+def plan_new_fields(fields: list[dict[str, Any]]) -> tuple[list[tuple[str, str, list[str]]], list[str]]:
     """Edits for a new test from the template: [(label, argument, items)] to
-    add, and whether to remove the template's Output field."""
+    add after the Scenario string field, and the template fields (Input,
+    Output) to remove because they were not listed."""
     f = Fields(TEMPLATE_FIELDS)
+    f.labels.append(NAME_FIELD)
     adds, seen = [], set()
     for spec in fields:
         if not isinstance(spec, dict) or set(spec) - {"label", "type", "items"}:
@@ -197,6 +209,8 @@ def plan_new_fields(fields: list[dict[str, Any]]) -> tuple[list[tuple[str, str, 
         if label in seen:
             raise ValueError(f"field {label!r} is listed twice")
         seen.add(label)
+        if label == NAME_FIELD:
+            raise ValueError("Scenario (the case name) is added to every new test; do not list it")
         if label in ("Input", "Output"):
             if type_ != "DBL" or spec.get("items"):
                 raise ValueError(f"{label} is a template field of type DBL; use another label")
@@ -205,7 +219,8 @@ def plan_new_fields(fields: list[dict[str, Any]]) -> tuple[list[tuple[str, str, 
         arg, items = argument(type_, spec.get("items"), f)
         adds.append((label, arg, items))
         f.labels.append(label)
-    return adds, bool(fields) and "Output" not in seen
+    removes = [t for t in ("Input", "Output") if fields and t not in seen]
+    return adds, removes
 
 
 def parse_report(text: str) -> list[tuple[str, str, bool]]:

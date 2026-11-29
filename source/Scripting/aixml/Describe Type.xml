@@ -1,0 +1,156 @@
+<VI _name="Describe Type.vi" description="Describes a LabVIEW type for code generation (docs/method-spec.md)\3A one line per element\2C depth first\2C in the format of Describe Parameters.vi\3A path TAB type TAB typedef TAB enum items\2C each line ending in LF. The first line is the type itself under its own name. A cluster gives its own line and then its elements\3B an array gives its own line and then its element under path[]. Reads only.">
+  <Control _name="Type" conIdx="11" connection="required" outputs="value:100.value" type="variant" uid="100" uid_parent="root" value=""/>
+  <Control _name="error in (no error)" conIdx="8" connection="recommended" outputs="value:101.value" type="cluster{bool.status,int32.code,string.source}" uid="101" uid_parent="root" value="[false,0,]"/>
+  <Constant _name="Zero" outputs="value:102.value" type="int32" uid="102" uid_parent="root" value="0"/>
+  <Constant _name="One" outputs="value:103.value" type="int32" uid="103" uid_parent="root" value="1"/>
+  <Constant _name="Empty" outputs="value:104.value" type="string" uid="104" uid_parent="root" value=""/>
+  <Constant _name="Dot" outputs="value:105.value" type="string" uid="105" uid_parent="root" value="."/>
+  <Constant _name="Tab" outputs="value:106.value" type="string" uid="106" uid_parent="root" value="\09"/>
+  <Constant _name="LF" outputs="value:107.value" type="string" uid="107" uid_parent="root" value="\0A"/>
+  <Constant _name="Item Separator" outputs="value:108.value" type="string" uid="108" uid_parent="root" value="\1F"/>
+  <Constant _name="Name Format" outputs="value:109.value" type="string" uid="109" uid_parent="root" value="%s"/>
+  <Node _name="Build Array" inputs="element:100.value" outputs="appended array:114.kids" uid="114" uid_parent="root"/>
+  <Node _name="Build Array" inputs="element:104.value" outputs="appended array:116.pre" uid="116" uid_parent="root"/>
+  <Structure _name="While Loop" count="" uid="200" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:102.value" outputs="value:201.zero" uid="201" uid_parent="200"/>
+    <Tunnel _id="In2" inputs="value:103.value" outputs="value:202.one" uid="202" uid_parent="200"/>
+    <Tunnel _id="In3" inputs="value:104.value" outputs="value:203.empty" uid="203" uid_parent="200"/>
+    <Tunnel _id="In4" inputs="value:105.value" outputs="value:204.dot" uid="204" uid_parent="200"/>
+    <Tunnel _id="In5" inputs="value:106.value" outputs="value:205.tab" uid="205" uid_parent="200"/>
+    <Tunnel _id="In6" inputs="value:107.value" outputs="value:206.lf" uid="206" uid_parent="200"/>
+    <Tunnel _id="In7" inputs="value:108.value" outputs="value:207.pipe" uid="207" uid_parent="200"/>
+    <Tunnel _id="In8" inputs="value:109.value" outputs="value:208.fmt" uid="208" uid_parent="200"/>
+    <ShiftReg uid="210" uid_parent="200">
+      <Left inputs="value:114.kids" outputs="value:211.q" uid="211" uid_parent="210"/>
+      <Right inputs="value:280.q" outputs="value:212.q" uid="212" uid_parent="210"/>
+    </ShiftReg>
+    <ShiftReg uid="213" uid_parent="200">
+      <Left inputs="value:116.pre" outputs="value:214.p" uid="214" uid_parent="213"/>
+      <Right inputs="value:281.p" outputs="value:215.p" uid="215" uid_parent="213"/>
+    </ShiftReg>
+    <ShiftReg uid="216" uid_parent="200">
+      <Left inputs="value:104.value" outputs="value:217.text" uid="217" uid_parent="216"/>
+      <Right inputs="value:262.text" outputs="value:218.text" uid="218" uid_parent="216"/>
+    </ShiftReg>
+    <ShiftReg uid="219" uid_parent="200">
+      <Left inputs="value:101.value" outputs="value:220.err" uid="220" uid_parent="219"/>
+      <Right inputs="value:283.err" outputs="value:221.err" uid="221" uid_parent="219"/>
+    </ShiftReg>
+    <Node _name="Index Array" inputs="array:211.q,index:201.zero" outputs="element:222.v" uid="222" uid_parent="200"/>
+    <Node _name="Index Array" inputs="array:214.p,index:201.zero" outputs="element:223.pre" uid="223" uid_parent="200"/>
+    <Node _name="Delete From Array" inputs="array:211.q,length:202.one,index:201.zero" outputs="array w/ subset deleted:224.rq,deleted portion:" uid="224" uid_parent="200"/>
+    <Node _name="Delete From Array" inputs="array:214.p,length:202.one,index:201.zero" outputs="array w/ subset deleted:225.rp,deleted portion:" uid="225" uid_parent="200"/>
+    <Call target="NI_Data Type.lvlib\3AGet Type Information.vi" inputs="variant:222.v,error in (no error):220.err" outputs="type definition info:226.td,type:226.type,name:226.name,type definition:,error out:226.err" uid="226" uid_parent="200"/>
+    <Node _name="Unbundle By Name" fields="Name" inputs="input cluster:226.td" outputs="Name:227.tdname" uid="227" uid_parent="200"/>
+    <Node _name="Equal?" inputs="x:223.pre,y:203.empty" outputs="x = y?:228.top" uid="228" uid_parent="200"/>
+    <Node _name="Concatenate Strings" inputs="string:223.pre,string:204.dot,string:226.name" outputs="concatenated string:229.joined" uid="229" uid_parent="200"/>
+    <Node _name="Select" inputs="t:226.name,s:228.top,f:229.joined" outputs="s? t\3Af:230.full" uid="230" uid_parent="200"/>
+    <Node _name="Format Into String" inputs="initial string:,error in:,input 1:226.type,format string:208.fmt" outputs="resulting string:231.tname,error out:" uid="231" uid_parent="200"/>
+    <Node _name="To Unsigned Byte Integer" inputs="number:226.type" outputs="unsigned 8bit integer:232.code" uid="232" uid_parent="200"/>
+    <Structure _name="Case Structure" selectin="232.code" uid="400" uid_parent="200">
+      <Tunnel _id="In1" inputs="value:222.v" uid="401" uid_parent="400"/>
+      <Tunnel _id="In2" inputs="value:224.rq" uid="402" uid_parent="400"/>
+      <Tunnel _id="In3" inputs="value:225.rp" uid="403" uid_parent="400"/>
+      <Tunnel _id="In4" inputs="value:226.err" uid="404" uid_parent="400"/>
+      <Tunnel _id="In5" inputs="value:230.full" uid="405" uid_parent="400"/>
+      <Tunnel _id="In6" inputs="value:207.pipe" uid="406" uid_parent="400"/>
+      <Tunnel _id="In7" inputs="value:203.empty" uid="407" uid_parent="400"/>
+      <CaseFrame selector="32" selectout="" uid="410" uid_parent="400">
+        <Tunnel _id="In1" outputs="value:411.v" uid="411" uid_parent="410"/>
+        <Tunnel _id="In2" outputs="value:412.rq" uid="412" uid_parent="410"/>
+        <Tunnel _id="In3" outputs="value:413.rp" uid="413" uid_parent="410"/>
+        <Tunnel _id="In4" outputs="value:414.err" uid="414" uid_parent="410"/>
+        <Tunnel _id="In5" outputs="value:415.full" uid="415" uid_parent="410"/>
+        <Tunnel _id="In6" outputs="value:" uid="416" uid_parent="410"/>
+        <Tunnel _id="In7" outputs="value:417.empty" uid="417" uid_parent="410"/>
+        <Call target="NI_Data Type.lvlib\3AGet Cluster Information.vi" inputs="variant:411.v,error in (no error):414.err" outputs="cluster elements:418.kids,error out:418.err" uid="418" uid_parent="410"/>
+        <Node _name="Array Size" inputs="array:418.kids" outputs="size(s):419.n" uid="419" uid_parent="410"/>
+        <Node _name="Initialize Array" inputs="element:415.full,dimension size:419.n" outputs="initialized array:420.kp" uid="420" uid_parent="410"/>
+        <Node _name="Insert Into Array" inputs="array:412.rq,index:429.value,new element/subarray:418.kids" outputs="output array:421.q" uid="421" uid_parent="410"/>
+        <Node _name="Insert Into Array" inputs="array:413.rp,index:429.value,new element/subarray:420.kp" outputs="output array:422.p" uid="422" uid_parent="410"/>
+        <Constant _name="Front" outputs="value:429.value" type="int32" uid="429" uid_parent="410" value="0"/>
+        <Constant _name="Listed" outputs="value:423.value" type="bool" uid="423" uid_parent="410" value="true"/>
+        <Tunnel _id="Out1" inputs="value:421.q" uid="424" uid_parent="410"/>
+        <Tunnel _id="Out2" inputs="value:422.p" uid="425" uid_parent="410"/>
+        <Tunnel _id="Out3" inputs="value:417.empty" uid="426" uid_parent="410"/>
+        <Tunnel _id="Out4" inputs="value:418.err" uid="427" uid_parent="410"/>
+        <Tunnel _id="Out5" inputs="value:423.value" uid="428" uid_parent="410"/>
+      </CaseFrame>
+      <CaseFrame selector="16..19" selectout="" uid="430" uid_parent="400">
+        <Tunnel _id="In1" outputs="value:431.v" uid="431" uid_parent="430"/>
+        <Tunnel _id="In2" outputs="value:432.rq" uid="432" uid_parent="430"/>
+        <Tunnel _id="In3" outputs="value:433.rp" uid="433" uid_parent="430"/>
+        <Tunnel _id="In4" outputs="value:434.err" uid="434" uid_parent="430"/>
+        <Tunnel _id="In5" outputs="value:" uid="435" uid_parent="430"/>
+        <Tunnel _id="In6" outputs="value:436.pipe" uid="436" uid_parent="430"/>
+        <Tunnel _id="In7" outputs="value:437.empty" uid="437" uid_parent="430"/>
+        <Call target="NI_Data Type.lvlib\3AGet Numeric Information.vi" inputs="variant:431.v,error in (no error):434.err" outputs="enum names:438.names,units:,representation:,error out:438.err" uid="438" uid_parent="430"/>
+        <Structure _name="For Loop" count="" maxin="" maxout="" uid="500" uid_parent="430">
+          <Tunnel _id="In1" inputs="value:438.names" mode="index" outputs="value:501.nm" uid="501" uid_parent="500"/>
+          <Tunnel _id="In2" inputs="value:436.pipe" outputs="value:502.pipe" uid="502" uid_parent="500"/>
+          <ShiftReg uid="510" uid_parent="500">
+            <Left inputs="value:437.empty" outputs="value:511.acc" uid="511" uid_parent="510"/>
+            <Right inputs="value:512.acc" outputs="value:513.items" uid="513" uid_parent="510"/>
+          </ShiftReg>
+          <Node _name="Concatenate Strings" inputs="string:511.acc,string:502.pipe,string:501.nm" outputs="concatenated string:512.acc" uid="512" uid_parent="500"/>
+        </Structure>
+        <Constant _name="Leaf" outputs="value:439.value" type="bool" uid="439" uid_parent="430" value="true"/>
+        <Tunnel _id="Out1" inputs="value:432.rq" uid="440" uid_parent="430"/>
+        <Tunnel _id="Out2" inputs="value:433.rp" uid="441" uid_parent="430"/>
+        <Tunnel _id="Out3" inputs="value:513.items" uid="442" uid_parent="430"/>
+        <Tunnel _id="Out4" inputs="value:438.err" uid="443" uid_parent="430"/>
+        <Tunnel _id="Out5" inputs="value:439.value" uid="444" uid_parent="430"/>
+      </CaseFrame>
+      <CaseFrame selector="31" selectout="" uid="480" uid_parent="400">
+        <Tunnel _id="In1" outputs="value:481.v" uid="481" uid_parent="480"/>
+        <Tunnel _id="In2" outputs="value:482.rq" uid="482" uid_parent="480"/>
+        <Tunnel _id="In3" outputs="value:483.rp" uid="483" uid_parent="480"/>
+        <Tunnel _id="In4" outputs="value:484.err" uid="484" uid_parent="480"/>
+        <Tunnel _id="In5" outputs="value:485.full" uid="485" uid_parent="480"/>
+        <Tunnel _id="In6" outputs="value:" uid="486" uid_parent="480"/>
+        <Tunnel _id="In7" outputs="value:487.empty" uid="487" uid_parent="480"/>
+        <Call target="NI_Data Type.lvlib\3AGet Array Information.vi" inputs="variant:481.v,error in (no error):484.err" outputs="number of dimensions:,array lengths:,array element data type:488.elem,error out:488.err" uid="488" uid_parent="480"/>
+        <Constant _name="Brackets" outputs="value:489.value" type="string" uid="489" uid_parent="480" value="[]"/>
+        <Constant _name="Front" outputs="value:490.value" type="int32" uid="490" uid_parent="480" value="0"/>
+        <Node _name="Concatenate Strings" inputs="string:485.full,string:489.value" outputs="concatenated string:491.ep" uid="491" uid_parent="480"/>
+        <Node _name="Insert Into Array" inputs="array:482.rq,index:490.value,new element/subarray:488.elem" outputs="output array:492.q" uid="492" uid_parent="480"/>
+        <Node _name="Insert Into Array" inputs="array:483.rp,index:490.value,new element/subarray:491.ep" outputs="output array:493.p" uid="493" uid_parent="480"/>
+        <Constant _name="Leaf" outputs="value:494.value" type="bool" uid="494" uid_parent="480" value="true"/>
+        <Tunnel _id="Out1" inputs="value:492.q" uid="495" uid_parent="480"/>
+        <Tunnel _id="Out2" inputs="value:493.p" uid="496" uid_parent="480"/>
+        <Tunnel _id="Out3" inputs="value:487.empty" uid="497" uid_parent="480"/>
+        <Tunnel _id="Out4" inputs="value:488.err" uid="498" uid_parent="480"/>
+        <Tunnel _id="Out5" inputs="value:494.value" uid="499" uid_parent="480"/>
+      </CaseFrame>
+      <CaseFrame selector="Default" selectout="" uid="450" uid_parent="400">
+        <Tunnel _id="In1" outputs="value:" uid="451" uid_parent="450"/>
+        <Tunnel _id="In2" outputs="value:452.rq" uid="452" uid_parent="450"/>
+        <Tunnel _id="In3" outputs="value:453.rp" uid="453" uid_parent="450"/>
+        <Tunnel _id="In4" outputs="value:454.err" uid="454" uid_parent="450"/>
+        <Tunnel _id="In5" outputs="value:" uid="455" uid_parent="450"/>
+        <Tunnel _id="In6" outputs="value:" uid="456" uid_parent="450"/>
+        <Tunnel _id="In7" outputs="value:457.empty" uid="457" uid_parent="450"/>
+        <Constant _name="Leaf" outputs="value:458.value" type="bool" uid="458" uid_parent="450" value="true"/>
+        <Tunnel _id="Out1" inputs="value:452.rq" uid="459" uid_parent="450"/>
+        <Tunnel _id="Out2" inputs="value:453.rp" uid="460" uid_parent="450"/>
+        <Tunnel _id="Out3" inputs="value:457.empty" uid="461" uid_parent="450"/>
+        <Tunnel _id="Out4" inputs="value:454.err" uid="462" uid_parent="450"/>
+        <Tunnel _id="Out5" inputs="value:458.value" uid="463" uid_parent="450"/>
+      </CaseFrame>
+      <Tunnel _id="Out1" outputs="value:280.q" uid="470" uid_parent="400"/>
+      <Tunnel _id="Out2" outputs="value:281.p" uid="471" uid_parent="400"/>
+      <Tunnel _id="Out3" outputs="value:282.items" uid="472" uid_parent="400"/>
+      <Tunnel _id="Out4" outputs="value:283.err" uid="473" uid_parent="400"/>
+      <Tunnel _id="Out5" outputs="value:284.leaf" uid="474" uid_parent="400"/>
+    </Structure>
+    <Node _name="Concatenate Strings" inputs="string:230.full,string:205.tab,string:231.tname,string:205.tab,string:227.tdname,string:205.tab,string:282.items,string:206.lf" outputs="concatenated string:260.line" uid="260" uid_parent="200"/>
+    <Node _name="Select" inputs="t:260.line,s:284.leaf,f:203.empty" outputs="s? t\3Af:261.add" uid="261" uid_parent="200"/>
+    <Node _name="Concatenate Strings" inputs="string:217.text,string:261.add" outputs="concatenated string:262.text" uid="262" uid_parent="200"/>
+    <Node _name="Empty Array?" inputs="array:280.q" outputs="empty?:263.done" uid="263" uid_parent="200"/>
+    <Node _name="Unbundle By Name" fields="status" inputs="input cluster:283.err" outputs="status:264.bad" uid="264" uid_parent="200"/>
+    <Node _name="Or" inputs="x:263.done,y:264.bad" outputs="x .or. y?:265.stop" uid="265" uid_parent="200"/>
+    <Condition inputs="value:265.stop" uid="266" uid_parent="200" value="stop"/>
+  </Structure>
+  <Indicator _name="Fields" conIdx="3" connection="recommended" inputs="value:218.text" type="string" uid="700" uid_parent="root" value=""/>
+  <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:221.err" type="cluster{bool.status,int32.code,string.source}" uid="701" uid_parent="root" value="[false,0,]"/>
+</VI>

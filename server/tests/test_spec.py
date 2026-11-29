@@ -1,0 +1,237 @@
+"""Offline tests of the method spec builder (spec.py) with made-up terminal reports."""
+
+import re
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+import pytest
+
+from lunit_mcp import spec as S
+
+RS = "\x1e"
+ERRROWS = lambda lab: (f"{lab}\tCluster\t\t\n{lab}.status\tBoolean\t\t\n"
+                       f"{lab}.code\tI32\t\t\n{lab}.source\tString\t\t\n")
+
+
+def term(idx, d, rule, label, rows):
+    return f"{RS}T\t{idx}\t{d}\t{rule}\t{label}\n{rows}"
+
+
+def cls(label):
+    return f"{label}\tLabVIEW Class Instance\t\t\n"
+
+
+def scalar(label, t):
+    return f"{label}\t{t}\t\t\n"
+
+
+def report(name, *terms):
+    return name + "\n" + "".join(terms)
+
+
+VILIB = Path("C:/vilib")
+D = "C:/p/Driver/"
+MK = "C:/p/Mock Serial/"
+REPORTS = {
+    MK + "Create.vi": report("Mock Serial.lvclass:Create.vi",
+                             term(0, "out", 2, "error out", ERRROWS("error out")),
+                             term(3, "out", 2, "Mock Class Generator out", cls("Mock Class Generator out")),
+                             term(8, "in", 2, "error in (no error)", ERRROWS("error in (no error)"))),
+    str(VILIB / "Astemes/LMock/One Identical Inputs.vi"): report(
+        "LMock One.lvlib:One Identical Inputs.vi",
+        term(0, "out", 2, "error out", ERRROWS("error out")),
+        term(3, "out", 2, "Mock out", cls("Mock out")),
+        term(8, "in", 2, "error in (no error)", ERRROWS("error in (no error)")),
+        term(11, "in", 1, "Mock in", cls("Mock in"))),
+    MK + "Write.vi": report("Mock Serial.lvclass:Write.vi",
+                            term(0, "out", 2, "error out", ERRROWS("error out")),
+                            term(2, "out", 2, "return count", scalar("return count", "I32")),
+                            term(3, "out", 2, "Serial out", cls("Serial out")),
+                            term(7, "in", 2, "write buffer", scalar("write buffer", "String")),
+                            term(8, "in", 2, "error in (no error)", ERRROWS("error in (no error)")),
+                            term(11, "in", 1, "Serial in", cls("Serial in"))),
+    MK + "When Read.vi": report("Mock Serial.lvclass:When Read.vi",  # as measured: no error chain
+                                term(3, "out", 2, "Mock out", cls("Mock out")),
+                                term(5, "in", 2, "error out", ERRROWS("error out")),
+                                term(7, "in", 2, "read buffer", scalar("read buffer", "String")),
+                                term(11, "in", 1, "Mock in", cls("Mock in"))),
+    D + "Create.vi": report("Driver.lvclass:Create.vi",
+                            term(0, "out", 2, "error out", ERRROWS("error out")),
+                            term(3, "out", 2, "Driver out", cls("Driver out")),
+                            term(8, "in", 2, "error in (no error)", ERRROWS("error in (no error)")),
+                            term(9, "in", 1, "Serial", cls("Serial"))),
+    D + "Read Voltage.vi": report("Driver.lvclass:Read Voltage.vi",
+                                  term(0, "out", 2, "error out", ERRROWS("error out")),
+                                  term(2, "out", 2, "Voltage", scalar("Voltage", "Double Float")),
+                                  term(3, "out", 2, "Driver out", cls("Driver out")),
+                                  term(8, "in", 2, "error in (no error)", ERRROWS("error in (no error)")),
+                                  term(11, "in", 1, "Driver in", cls("Driver in"))),
+    D + "Destroy.vi": report("Driver.lvclass:Destroy.vi",
+                             term(0, "out", 2, "error out", ERRROWS("error out")),
+                             term(8, "in", 2, "error in (no error)", ERRROWS("error in (no error)")),
+                             term(11, "in", 1, "Driver in", cls("Driver in"))),
+}
+
+
+def read(path):
+    return S.parse_terminals(REPORTS[str(Path(path)) if str(Path(path)) in REPORTS else path])
+
+
+@pytest.fixture(autouse=True)
+def _lmock_exists(monkeypatch):
+    orig = Path.is_file
+    monkeypatch.setattr(Path, "is_file", lambda p: "LMock" in str(p) or orig(p))
+
+
+def build(spec, fields=None):
+    b = S.Builder(lambda p: S.parse_terminals(REPORTS[p.replace("\\", "/")] if p.replace("\\", "/") in REPORTS
+                                              else REPORTS[str(Path(p))]), fields, VILIB)
+    return b, b.build(spec)
+
+
+def calls(xml):
+    root = ET.fromstring(xml)
+    return [(c.get("target"), c.get("inputs"), c.get("outputs")) for c in root.iter("Call")]
+
+
+VERIFY = {
+    "name": "Test Read Voltage Sends Measure Command",
+    "description": "Read Voltage sends MEASURE:VOLTAGE? (instrument manual 4.2).",
+    "mock": {"class": MK + "Mock Serial.lvclass",
+             "expect": {"vi": "Write.vi", "in": {"write buffer": "MEASURE:VOLTAGE?"}},
+             "when": [{"vi": "Read.vi", "in": {"read buffer": "+0.1234V"}}]},
+    "steps": [{"vi": D + "Create.vi", "in": {"Serial": "@mock"}},
+              {"vi": D + "Read Voltage.vi"}, {"vi": D + "Destroy.vi"}],
+    "assert": {"kind": "verify", "description": "Read Voltage writes MEASURE:VOLTAGE? once (manual 4.2)"},
+}
+
+
+def test_parse_terminals():
+    vi = S.parse_terminals(REPORTS[D + "Read Voltage.vi"])
+    assert vi.name == "Driver.lvclass:Read Voltage.vi"
+    assert vi.term("Voltage").type == "double"
+    assert vi.term("Driver in").type == S.CLASS
+    assert vi.err_in().label == "error in (no error)"
+    assert vi.target == "Driver.lvclass\\3ARead Voltage.vi"
+
+
+def test_when_vi_error_input_is_not_the_chain():
+    vi = S.parse_terminals(REPORTS[MK + "When Read.vi"])
+    assert vi.err_in() is None
+
+
+def test_verify_spec_wires_the_chains():
+    b, xml = build(VERIFY)
+    cs = calls(xml)
+    targets = [c[0] for c in cs]
+    assert targets == ["Mock Serial.lvclass\\3ACreate.vi", "LMock.lvlib\\3AOne.vi",
+                       "Mock Serial.lvclass\\3AWrite.vi", "Mock Serial.lvclass\\3AWhen Read.vi",
+                       "Driver.lvclass\\3ACreate.vi", "Driver.lvclass\\3ARead Voltage.vi",
+                       "Driver.lvclass\\3ADestroy.vi",
+                       "LMock.lvlib\\3ALMock Verifier.lvclass\\3AVerify.vi"]
+    root = ET.fromstring(xml)
+    one = [c for c in root.iter("Call") if c.get("target") == "LMock.lvlib\\3AOne.vi"][0]
+    assert one.get("instance") == "LMock One.lvlib\\3AOne Identical Inputs.vi"
+    # the mock created first is passed into One, Write, When, and the driver's Create
+    create_out = re.search(r"Mock Class Generator out:([\w.]+)", cs[0][2]).group(1)
+    assert f"Mock in:{create_out}" in cs[1][1]
+    drv_create = cs[4][1]
+    when_out = re.search(r"Mock out:([\w.]+)", cs[3][2]).group(1)
+    assert f"Serial:{when_out}" in drv_create
+    assert f"Mock:{when_out}" in cs[-1][1]
+    # the driver object flows Create -> Read Voltage -> Destroy
+    drv = re.search(r"Driver out:([\w.]+)", cs[4][2]).group(1)
+    assert f"Driver in:{drv}" in cs[5][1]
+    # every call's error in is the previous call's error out
+    prev = "4101.value"
+    for t, ins, outs in cs:
+        m = re.search(r"error in \(no error\):([\w.]*)", ins)
+        if "When" in t:
+            assert m is None and "error out:" not in outs, t
+            continue
+        assert m.group(1) == prev, t
+        prev = re.search(r"error out:([\w.]+)", outs).group(1)
+    consts = {c.get("_name"): c.get("value") for c in root.iter("Constant")}
+    assert consts["write buffer"] == "MEASURE:VOLTAGE?"
+    assert consts["Description"].startswith("Read Voltage writes")
+    assert len(b.loaded) == 7
+
+
+def test_equal_spec_types_expected_from_actual():
+    spec = {"name": "Test Voltage Is Parsed", "description": "d",
+            "mock": {"class": MK + "Mock Serial.lvclass",
+                     "when": [{"vi": "Read.vi", "in": {"read buffer": "+0.1234V"}}]},
+            "steps": [{"vi": D + "Create.vi", "in": {"Serial": "@mock"}},
+                      {"vi": D + "Read Voltage.vi"}, {"vi": D + "Destroy.vi"}],
+            "assert": {"kind": "equal", "actual": "@Voltage",
+                       "expected": {"value": 0.1234, "label": "Expected voltage (V)"},
+                       "description": "Voltage is parsed from +0.1234V"}}
+    _, xml = build(spec)
+    root = ET.fromstring(xml)
+    exp = [c for c in root.iter("Constant") if c.get("_name") == "Expected voltage (V)"][0]
+    assert exp.get("type") == "double" and exp.get("value") == "0.1234"
+    pie = [c for c in root.iter("Call") if "Pass If Equal" in c.get("target")][0]
+    assert re.search(r"Actual:\d+\.o2", pie.get("inputs"))
+
+
+def test_error_assert_goes_after_the_act_step():
+    spec = {"name": "Test Error Reply", "description": "d",
+            "mock": {"class": MK + "Mock Serial.lvclass",
+                     "when": [{"vi": "Read.vi", "in": {"error out": {"status": True, "code": 56,
+                                                                    "source": "timeout"}}}]},
+            "steps": [{"vi": D + "Create.vi", "in": {"Serial": "@mock"}},
+                      {"vi": D + "Read Voltage.vi"}, {"vi": D + "Destroy.vi"}],
+            "assert": {"kind": "error", "codes": [56], "description": "a timeout is passed on"}}
+    _, xml = build(spec)
+    cs = calls(xml)
+    targets = [c[0] for c in cs]
+    i = next(i for i, t in enumerate(targets) if "Pass If Specific Error" in t)
+    assert targets[i - 1].endswith("Read Voltage.vi") and targets[i + 1].endswith("Destroy.vi")
+    assert "error in (no error):4190.e" in cs[i + 1][1]
+    assert "error in (no error):4101.value" in cs[i][1]
+    root = ET.fromstring(xml)
+    when = [c for c in root.iter("Constant") if c.get("_name") == "error out"][0]
+    assert when.get("value") == "[true,56,timeout]"
+
+
+def test_parameterized_fields_are_unbundled():
+    fields = ("Scenario\tString\t\t\nParameters\tCluster\t\t\n"
+              "Parameters.Command\tString\t\t\nParameters.Reply\tString\t\t\n")
+    spec = dict(VERIFY, mock={"class": MK + "Mock Serial.lvclass",
+                              "expect": {"vi": "Write.vi", "in": {"write buffer": "@Command"}},
+                              "when": [{"vi": "Read.vi", "in": {"read buffer": "@Reply"}}]})
+    _, xml = build(spec, fields)
+    root = ET.fromstring(xml)
+    unb = [n for n in root.iter("Node") if n.get("_name") == "Unbundle By Name"][0]
+    assert unb.get("fields") == "Parameters.Command,Parameters.Reply"
+    assert "write buffer:4110.Parameters.Command" in calls(xml)[2][1]
+
+
+@pytest.mark.parametrize("change, msg", [
+    (lambda s: s["steps"].__setitem__(1, {"vi": D + "Read Voltage.vi", "in": {"Volts": 1}}), "no input 'Volts'"),
+    (lambda s: s["assert"].pop("description"), "needs a description"),
+    (lambda s: s.__setitem__("name", "Read"), "start with Test"),
+    (lambda s: s["steps"][0].__setitem__("in", {"Serial": "x"}), "class input takes a wire"),
+])
+def test_spec_errors(change, msg):
+    import copy
+    s = copy.deepcopy(VERIFY)
+    change(s)
+    with pytest.raises(ValueError, match=re.escape(msg)):
+        build(s)
+
+
+def test_unknown_case_field():
+    fields = "Scenario\tString\t\t\nParameters\tCluster\t\t\nParameters.Command\tString\t\t\n"
+    s = dict(VERIFY, mock={"class": MK + "Mock Serial.lvclass",
+                           "expect": {"vi": "Write.vi", "in": {"write buffer": "@Cmd"}}})
+    with pytest.raises(ValueError, match="not a field"):
+        build(s, fields)
+
+
+def test_literals():
+    assert S.literal("cluster{bool.status,int32.code,string.source}",
+                     {"status": False, "code": 1, "source": "a,b"}) == "[false,1,a\\2Cb]"
+    assert S.literal("array{int32}", [1, 2]) == "[1,2]"
+    assert S.literal("uint16{Off,On}", "On") == "1"
+    assert S.literal("string", "a\nb") == "a\\0Ab"

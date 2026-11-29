@@ -299,6 +299,28 @@
               <Tunnel _id="Out2" inputs="value:9975.err" uid="9978" uid_parent="9970"/>
               <Tunnel _id="Out3" inputs="value:9976.value" uid="9979" uid_parent="9970"/>
             </CaseFrame>
+            <CaseFrame selector="&quot;remove_labels&quot;" selectout="" uid="9980" uid_parent="500">
+              <Tunnel _id="In1" outputs="value:9981.a1" uid="9981" uid_parent="9980"/>
+              <Tunnel _id="In2" outputs="value:" uid="9982" uid_parent="9980"/>
+              <Tunnel _id="In3" outputs="value:" uid="9983" uid_parent="9980"/>
+              <Node _name="String To Path" inputs="string:9981.a1" outputs="path:9984.v" uid="9984" uid_parent="9980"/>
+              <Call target="Remove Free Labels.vi" inputs="VI Path:9984.v,error in (no error):" outputs="Report:9985.r,error out:9985.err" uid="9985" uid_parent="9980"/>
+              <Constant _name="No Quit" outputs="value:9986.value" type="bool" uid="9986" uid_parent="9980" value="false"/>
+              <Tunnel _id="Out1" inputs="value:9985.r" uid="9987" uid_parent="9980"/>
+              <Tunnel _id="Out2" inputs="value:9985.err" uid="9988" uid_parent="9980"/>
+              <Tunnel _id="Out3" inputs="value:9986.value" uid="9989" uid_parent="9980"/>
+            </CaseFrame>
+            <CaseFrame selector="&quot;terminals&quot;" selectout="" uid="9990" uid_parent="500">
+              <Tunnel _id="In1" outputs="value:9991.a1" uid="9991" uid_parent="9990"/>
+              <Tunnel _id="In2" outputs="value:" uid="9992" uid_parent="9990"/>
+              <Tunnel _id="In3" outputs="value:" uid="9993" uid_parent="9990"/>
+              <Node _name="String To Path" inputs="string:9991.a1" outputs="path:9994.v" uid="9994" uid_parent="9990"/>
+              <Call target="Read Terminals.vi" inputs="VI Path:9994.v,error in (no error):" outputs="Report:9995.r,error out:9995.err" uid="9995" uid_parent="9990"/>
+              <Constant _name="No Quit" outputs="value:9996.value" type="bool" uid="9996" uid_parent="9990" value="false"/>
+              <Tunnel _id="Out1" inputs="value:9995.r" uid="9997" uid_parent="9990"/>
+              <Tunnel _id="Out2" inputs="value:9995.err" uid="9998" uid_parent="9990"/>
+              <Tunnel _id="Out3" inputs="value:9996.value" uid="9999" uid_parent="9990"/>
+            </CaseFrame>
             <CaseFrame selector="&quot;unsaved&quot;" selectout="" uid="980" uid_parent="500">
               <Tunnel _id="In1" outputs="value:" uid="981" uid_parent="980"/>
               <Tunnel _id="In2" outputs="value:" uid="982" uid_parent="980"/>

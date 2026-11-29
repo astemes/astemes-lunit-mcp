@@ -7,6 +7,7 @@ Thin: every LabVIEW file operation happens in LUnit MCP Server.vi
 from __future__ import annotations
 
 import functools
+import json
 import os
 import re
 import tempfile
@@ -29,6 +30,7 @@ from . import launcher
 from . import params as F
 from . import methods as M
 from . import project as P
+from . import spec as S
 from .labview import DEFAULT_PORT, LabVIEW, LabVIEWError, NotRunning
 from .report import parse
 
@@ -352,6 +354,9 @@ def lunit_create_test(project: str, class_name: str, folder: str,
         _call("edit_field", str(cls), str(F.OPS["add"]), label, arg, *items)
     for label in removes:
         _call("edit_field", str(cls), str(F.OPS["remove"]), label, "")
+    params_vi = cls.parent / "Parameters.vi"
+    if params_vi.is_file():
+        _call("remove_labels", str(params_vi))
     members = [str(p) for p in P.member_vis(cls)]
     _call("save_changed", str(cls), *members)
     _reload()
@@ -470,6 +475,85 @@ def lunit_test_method_skeleton(test_class: str, method_name: str,
     return (f"Generate into: {vi}\n"
             "Then: lunit_add_test_method(test_class, vi_path)\n\n"
             + M.skeleton(name, description, fields, assertion))
+
+
+_TERMS: dict[str, tuple[float, S.VI]] = {}
+VILIB = launcher.DEFAULT_LABVIEW.parent / "vi.lib"
+
+
+def _terminals(vi_path: str) -> S.VI:
+    """Read Terminals.vi in the project's context, cached by file time."""
+    p = Path(_path(vi_path))
+    if not p.is_file():
+        raise ValueError(f"no such VI: {p}")
+    t = p.stat().st_mtime
+    hit = _TERMS.get(str(p))
+    if hit and hit[0] == t:
+        return hit[1]
+    vi = S.parse_terminals(_call("terminals", str(p)))
+    _TERMS[str(p)] = (t, vi)
+    return vi
+
+
+@_tool()
+def lunit_terminals(vi: str) -> str:
+    """The connector pane of a VI, short: its qualified name, then one line
+    per terminal "<in|out> <label>: <type>" (* = required). Use it for
+    calls you write by hand; lunit_write_test_method reads them itself."""
+    v = _terminals(vi)
+    lines = [v.name]
+    for t in sorted(v.terms, key=lambda t: (t.out, t.idx)):
+        lines.append(f"{'out' if t.out else 'in '} {t.label}{'*' if t.rule == 1 else ''}: {t.type}")
+    return "\n".join(lines)
+
+
+@_tool()
+def lunit_write_test_method(test_class: str, spec: dict[str, Any]) -> str:
+    """Write the complete AIXML of a test method from a short spec, with
+    every terminal, type, constant and wire filled in from the VIs
+    themselves (docs/method-spec.md). Generate the VI from the file it
+    names with your code-generation tool, then lunit_add_test_method.
+
+    spec: {"name": "Test ...", "description": "why the expected value holds",
+     "mock": {"class": "<mock .lvclass>",
+              "expect": {"vi": "Write.vi", "times": "One", "match": "Identical Inputs",
+                         "in": {...}},          # a call test (assert verify)
+              "when": [{"vi": "Read.vi", "in": {"read buffer": "+1.0V"}}]},
+     "steps": [{"vi": "<path>/Create.vi", "in": {"Serial": "@mock"}},
+               {"vi": "<path>/Read Voltage.vi"}, {"vi": "<path>/Destroy.vi"}],
+     "assert": {"kind": "equal", "actual": "@Voltage", "expected": 1.0,
+                "description": "Voltage is ... (source)"}}
+    Inputs ("in") take a JSON value, {"value": v, "label": "..."}, "@mock",
+    "@<case field>" (parameterized class), "@<output label>" or
+    "@<step>.<output label>". Class inputs not given take the object of their
+    chain. assert kinds: "verify" (the mock's expectation), "equal"
+    (expected, actual, optional delta), "error" (codes; checked after the
+    last step that is not Destroy/Close, or after step "after")."""
+    cls = _class_path(test_class)
+    fields = _call("describe", str(cls)) if M.is_parameterized(cls) else None
+    b = S.Builder(lambda p: _terminals(p), fields, VILIB)
+    xml = b.build(spec)
+    name = spec["name"].strip()
+    vi = cls.parent / (name if name.lower().endswith(".vi") else name + ".vi")
+    _check_length(vi, "method")
+    if vi.exists():
+        raise ValueError(f"already exists: {vi}")
+    out = Path(tempfile.gettempdir()) / "lunit-mcp" / "methods" / (vi.stem + ".xml")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(xml, encoding="utf-8")
+    # The generator resolves a project VI only when it is open; for a class one
+    # member is enough (docs/codegen-provider.md).
+    vilib = Path(_path(str(VILIB)))
+    open_first: dict[str, str] = {}
+    for p in b.loaded:
+        q = Path(_path(p))
+        if q.is_relative_to(vilib):
+            continue
+        owner = next((str(c) for c in q.parent.glob("*.lvclass")), str(q))
+        open_first.setdefault(owner, str(q))
+    return (f"AIXML: {out}\nGenerate into: {vi}\n"
+            f"Open first, in the project (one per class): {'; '.join(open_first.values())}\n"
+            "Then: lunit_add_test_method(test_class, vi_path)")
 
 
 @_tool()

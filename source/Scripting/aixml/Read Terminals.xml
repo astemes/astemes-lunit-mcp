@@ -1,0 +1,97 @@
+<VI _name="Read Terminals.vi" description="Reads the connector pane of a VI for code generation (docs/method-spec.md). Report\3A the first line is the VI's name as LabVIEW calls it (qualified with its library or class). Then\2C for each terminal index of the connector pane that has a control\3A a line that starts with the record separator 0x1E and T\2C then TAB index TAB direction (in or out) TAB wiring rule (number) TAB label\2C followed by the lines of Describe Type.vi for the control's value. Opens the VI in the calling application instance (the project's context) and closes the reference afterwards. Reads only.">
+  <Control _name="VI Path" conIdx="11" connection="required" outputs="value:100.value" type="path" uid="100" uid_parent="root" value=""/>
+  <Control _name="error in (no error)" conIdx="8" connection="recommended" outputs="value:101.value" type="cluster{bool.status,int32.code,string.source}" uid="101" uid_parent="root" value="[false,0,]"/>
+  <Constant _name="Tab" outputs="value:102.value" type="string" uid="102" uid_parent="root" value="\09"/>
+  <Constant _name="LF" outputs="value:103.value" type="string" uid="103" uid_parent="root" value="\0A"/>
+  <Constant _name="Terminal tag" outputs="value:104.value" type="string" uid="104" uid_parent="root" value="\1ET\09"/>
+  <Constant _name="Field tag" outputs="value:105.value" type="string" uid="105" uid_parent="root" value="F\09"/>
+  <Constant _name="In" outputs="value:106.value" type="string" uid="106" uid_parent="root" value="in"/>
+  <Constant _name="Out" outputs="value:107.value" type="string" uid="107" uid_parent="root" value="out"/>
+  <Constant _name="Number format" outputs="value:108.value" type="string" uid="108" uid_parent="root" value="%d"/>
+  <Constant _name="Line start" outputs="value:109.value" type="string" uid="109" uid_parent="root" value="^"/>
+  <Node _name="Open VI Reference" inputs="application reference (local):,vi path:100.value,options:,error in (no error):101.value,type specifier VI Refnum (for type only):,password (&quot;&quot;):" outputs="vi reference:110.vi,error out:110.err" uid="110" uid_parent="root"/>
+  <Node _name="Property Node" fields="read+VI Name" type="{LV.VI}" inputs="reference:110.vi,error in (no error):110.err" outputs="VI Name:111.name,reference out:,error out:111.err" uid="111" uid_parent="root"/>
+  <Node _name="Property Node" fields="read+Connector Pane\3AReference" type="{LV.VI}" inputs="reference:110.vi,error in (no error):111.err" outputs="Connector Pane\3AReference:112.cp,reference out:,error out:112.err" uid="112" uid_parent="root"/>
+  <Node _name="Property Node" fields="read+Controls[]" type="{LV.ConnectorPane}" inputs="reference:112.cp,error in (no error):112.err" outputs="Controls[]:113.ctls,reference out:,error out:113.err" uid="113" uid_parent="root"/>
+  <Node _name="Concatenate Strings" inputs="string:111.name,string:103.value" outputs="concatenated string:114.head" uid="114" uid_parent="root"/>
+  <Structure _name="For Loop" count="200.value" maxin="" maxout="" uid="200" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:113.ctls" mode="index" outputs="value:201.c" uid="201" uid_parent="200"/>
+    <Tunnel _id="In2" inputs="value:112.cp" outputs="value:202.cp" uid="202" uid_parent="200"/>
+    <Tunnel _id="In3" inputs="value:102.value" outputs="value:203.tab" uid="203" uid_parent="200"/>
+    <Tunnel _id="In4" inputs="value:103.value" outputs="value:204.lf" uid="204" uid_parent="200"/>
+    <Tunnel _id="In5" inputs="value:104.value" outputs="value:205.ttag" uid="205" uid_parent="200"/>
+    <Tunnel _id="In6" inputs="value:105.value" outputs="value:206.ftag" uid="206" uid_parent="200"/>
+    <Tunnel _id="In7" inputs="value:106.value" outputs="value:207.in" uid="207" uid_parent="200"/>
+    <Tunnel _id="In8" inputs="value:107.value" outputs="value:208.out" uid="208" uid_parent="200"/>
+    <Tunnel _id="In9" inputs="value:108.value" outputs="value:209.fmt" uid="209" uid_parent="200"/>
+    <Tunnel _id="In10" inputs="value:109.value" outputs="value:210.start" uid="210" uid_parent="200"/>
+    <ShiftReg uid="211" uid_parent="200">
+      <Left inputs="value:113.err" outputs="value:212.e" uid="212" uid_parent="211"/>
+      <Right inputs="value:281.err" outputs="value:213.err" uid="213" uid_parent="211"/>
+    </ShiftReg>
+    <Node _name="Not A Number/Path/Refnum?" inputs="number/path/refnum:201.c" outputs="NaN/Path/Refnum?:220.none" uid="220" uid_parent="200"/>
+    <Structure _name="Case Structure" selectin="220.none" uid="300" uid_parent="200">
+      <Tunnel _id="In1" inputs="value:201.c" uid="301" uid_parent="300"/>
+      <Tunnel _id="In2" inputs="value:202.cp" uid="302" uid_parent="300"/>
+      <Tunnel _id="In3" inputs="value:212.e" uid="303" uid_parent="300"/>
+      <Tunnel _id="In4" inputs="value:203.tab" uid="304" uid_parent="300"/>
+      <Tunnel _id="In5" inputs="value:204.lf" uid="305" uid_parent="300"/>
+      <Tunnel _id="In6" inputs="value:205.ttag" uid="306" uid_parent="300"/>
+      <Tunnel _id="In7" inputs="value:206.ftag" uid="307" uid_parent="300"/>
+      <Tunnel _id="In8" inputs="value:207.in" uid="308" uid_parent="300"/>
+      <Tunnel _id="In9" inputs="value:208.out" uid="309" uid_parent="300"/>
+      <Tunnel _id="In10" inputs="value:209.fmt" uid="310" uid_parent="300"/>
+      <Tunnel _id="In11" inputs="value:210.start" uid="311" uid_parent="300"/>
+      <Tunnel _id="In12" inputs="value:200.value" uid="312" uid_parent="300"/>
+      <CaseFrame selector="True" selectout="" uid="320" uid_parent="300">
+        <Tunnel _id="In1" outputs="value:" uid="321" uid_parent="320"/>
+        <Tunnel _id="In2" outputs="value:" uid="322" uid_parent="320"/>
+        <Tunnel _id="In3" outputs="value:323.e" uid="323" uid_parent="320"/>
+        <Tunnel _id="In4" outputs="value:" uid="324" uid_parent="320"/>
+        <Tunnel _id="In5" outputs="value:" uid="325" uid_parent="320"/>
+        <Tunnel _id="In6" outputs="value:" uid="326" uid_parent="320"/>
+        <Tunnel _id="In7" outputs="value:" uid="327" uid_parent="320"/>
+        <Tunnel _id="In8" outputs="value:" uid="328" uid_parent="320"/>
+        <Tunnel _id="In9" outputs="value:" uid="329" uid_parent="320"/>
+        <Tunnel _id="In10" outputs="value:" uid="330" uid_parent="320"/>
+        <Tunnel _id="In11" outputs="value:" uid="331" uid_parent="320"/>
+        <Tunnel _id="In12" outputs="value:" uid="332" uid_parent="320"/>
+        <Constant _name="Nothing" outputs="value:333.value" type="string" uid="333" uid_parent="320" value=""/>
+        <Tunnel _id="Out1" inputs="value:323.e" uid="334" uid_parent="320"/>
+        <Tunnel _id="Out2" inputs="value:333.value" uid="335" uid_parent="320"/>
+      </CaseFrame>
+      <CaseFrame selector="False" selectout="" uid="340" uid_parent="300">
+        <Tunnel _id="In1" outputs="value:341.c" uid="341" uid_parent="340"/>
+        <Tunnel _id="In2" outputs="value:342.cp" uid="342" uid_parent="340"/>
+        <Tunnel _id="In3" outputs="value:343.e" uid="343" uid_parent="340"/>
+        <Tunnel _id="In4" outputs="value:344.tab" uid="344" uid_parent="340"/>
+        <Tunnel _id="In5" outputs="value:345.lf" uid="345" uid_parent="340"/>
+        <Tunnel _id="In6" outputs="value:346.ttag" uid="346" uid_parent="340"/>
+        <Tunnel _id="In7" outputs="value:347.ftag" uid="347" uid_parent="340"/>
+        <Tunnel _id="In8" outputs="value:348.in" uid="348" uid_parent="340"/>
+        <Tunnel _id="In9" outputs="value:349.out" uid="349" uid_parent="340"/>
+        <Tunnel _id="In10" outputs="value:350.fmt" uid="350" uid_parent="340"/>
+        <Tunnel _id="In11" outputs="value:351.start" uid="351" uid_parent="340"/>
+        <Tunnel _id="In12" outputs="value:352.i" uid="352" uid_parent="340"/>
+        <Node _name="Property Node" fields="read+Label.Text" type="{LV.Control}" inputs="reference:341.c,error in (no error):343.e" outputs="Label.Text:353.label,reference out:,error out:353.err" uid="353" uid_parent="340"/>
+        <Node _name="Property Node" fields="read+Indicator" type="{LV.Control}" inputs="reference:341.c,error in (no error):353.err" outputs="Indicator:354.ind,reference out:,error out:354.err" uid="354" uid_parent="340"/>
+        <Node _name="Property Node" fields="read+Value" type="{LV.Control}" inputs="reference:341.c,error in (no error):354.err" outputs="Value:355.v,reference out:,error out:355.err" uid="355" uid_parent="340"/>
+        <Node _name="Invoke Node" target="GetWiringRule" type="{LV.ConnectorPane}" inputs="reference:342.cp,error in (no error):355.err,TermIdx:352.i" outputs="Get Wire Rule:356.rule,reference out:,error out:356.err" uid="356" uid_parent="340"/>
+        <Call target="Describe Type.vi" inputs="Type:355.v,error in (no error):356.err" outputs="Fields:357.rows,error out:357.err" uid="357" uid_parent="340"/>
+        <Node _name="Select" inputs="t:349.out,s:354.ind,f:348.in" outputs="s? t\3Af:358.dir" uid="358" uid_parent="340"/>
+        <Node _name="Format Into String" inputs="initial string:,error in:,input 1:352.i,format string:350.fmt" outputs="resulting string:359.idx,error out:" uid="359" uid_parent="340"/>
+        <Node _name="Format Into String" inputs="initial string:,error in:,input 1:356.rule,format string:350.fmt" outputs="resulting string:360.rule,error out:" uid="360" uid_parent="340"/>
+        <Node _name="Concatenate Strings" inputs="string:346.ttag,string:359.idx,string:344.tab,string:358.dir,string:344.tab,string:360.rule,string:344.tab,string:353.label,string:345.lf,string:357.rows" outputs="concatenated string:362.block" uid="362" uid_parent="340"/>
+        <Tunnel _id="Out1" inputs="value:357.err" uid="364" uid_parent="340"/>
+        <Tunnel _id="Out2" inputs="value:362.block" uid="365" uid_parent="340"/>
+      </CaseFrame>
+      <Tunnel _id="Out1" outputs="value:281.err" uid="380" uid_parent="300"/>
+      <Tunnel _id="Out2" outputs="value:282.block" uid="381" uid_parent="300"/>
+    </Structure>
+    <Tunnel _id="Out1" inputs="value:282.block" mode="index" outputs="value:290.blocks" uid="290" uid_parent="200"/>
+  </Structure>
+  <Node _name="Concatenate Strings" inputs="string:114.head,string:290.blocks" outputs="concatenated string:400.s" uid="400" uid_parent="root"/>
+  <Node _name="Close Reference" inputs="reference:110.vi,error in (no error):213.err" outputs="error out:401.err" uid="401" uid_parent="root"/>
+  <Indicator _name="Report" conIdx="3" connection="recommended" inputs="value:400.s" type="string" uid="600" uid_parent="root" value=""/>
+  <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:401.err" type="cluster{bool.status,int32.code,string.source}" uid="601" uid_parent="root" value="[false,0,]"/>
+</VI>

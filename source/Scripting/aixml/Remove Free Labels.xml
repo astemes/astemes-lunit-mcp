@@ -1,0 +1,56 @@
+<VI _name="Remove Free Labels.vi" description="Deletes every free label on the block diagram of a VI and saves it (docs/create-test.md: the parameterized template's Parameters.vi carries a free label from the framework). Objects are found with TRef Traverse for References.vi (class Text, block diagram, nested structures included). Only objects whose Class Name is exactly Text are deleted, so owned labels and captions are kept. Report: one line per object found, its class name, a tab and deleted or kept. The VI reference is closed only after the loop, because closing it invalidates every object reference.">
+  <Control _name="VI Path" conIdx="11" connection="required" outputs="value:100.value" type="path" uid="100" uid_parent="root" value=""/>
+  <Control _name="error in (no error)" conIdx="8" connection="recommended" outputs="value:101.value" type="cluster{bool.status,int32.code,string.source}" uid="101" uid_parent="root" value="[false,0,]"/>
+  <Constant _name="Class Name" outputs="value:102.value" type="string" uid="102" uid_parent="root" value="Text"/>
+  <Constant _name="Block diagram" outputs="value:103.value" type="uint16{FP,BD,Other}" uid="103" uid_parent="root" value="1"/>
+  <Constant _name="Tab" outputs="value:104.value" type="string" uid="104" uid_parent="root" value="\09"/>
+  <Constant _name="Deleted" outputs="value:105.value" type="string" uid="105" uid_parent="root" value="deleted\0A"/>
+  <Constant _name="Kept" outputs="value:106.value" type="string" uid="106" uid_parent="root" value="kept\0A"/>
+  <Node _name="Open VI Reference" inputs="application reference (local):,vi path:100.value,options:,error in (no error):101.value,type specifier VI Refnum (for type only):,password (&quot;&quot;):" outputs="vi reference:110.vi,error out:110.err" uid="110" uid_parent="root"/>
+  <Call target="TRef Traverse for References.vi" inputs="VI Refnum:110.vi,Class Name:102.value,error in (no error):110.err,Traverse Target:103.value,Other Refnum:,Traverse Generated Code (F):" outputs="dup VI Refnum:,References:112.objs,# of Refs:,error out:112.err" uid="112" uid_parent="root"/>
+  <Structure _name="For Loop" count="" maxin="" maxout="" uid="200" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:112.objs" mode="index" outputs="value:201.o" uid="201" uid_parent="200"/>
+    <Tunnel _id="In2" inputs="value:102.value" outputs="value:202.cls" uid="202" uid_parent="200"/>
+    <Tunnel _id="In3" inputs="value:104.value" outputs="value:203.tab" uid="203" uid_parent="200"/>
+    <Tunnel _id="In4" inputs="value:105.value" outputs="value:204.del" uid="204" uid_parent="200"/>
+    <Tunnel _id="In5" inputs="value:106.value" outputs="value:205.kept" uid="205" uid_parent="200"/>
+    <ShiftReg uid="206" uid_parent="200">
+      <Left inputs="value:112.err" outputs="value:207.e" uid="207" uid_parent="206"/>
+      <Right inputs="value:221.err" outputs="value:208.err" uid="208" uid_parent="206"/>
+    </ShiftReg>
+    <Node _name="Property Node" fields="read+Class Name" type="{LV.GObject}" inputs="reference:201.o,error in (no error):207.e" outputs="Class Name:210.name,reference out:,error out:210.err" uid="210" uid_parent="200"/>
+    <Node _name="Equal?" inputs="x:210.name,y:202.cls" outputs="x = y?:211.free" uid="211" uid_parent="200"/>
+    <Structure _name="Case Structure" selectin="211.free" uid="300" uid_parent="200">
+      <Tunnel _id="In1" inputs="value:201.o" uid="301" uid_parent="300"/>
+      <Tunnel _id="In2" inputs="value:210.err" uid="302" uid_parent="300"/>
+      <Tunnel _id="In3" inputs="value:204.del" uid="303" uid_parent="300"/>
+      <Tunnel _id="In4" inputs="value:205.kept" uid="304" uid_parent="300"/>
+      <CaseFrame selector="True" selectout="" uid="310" uid_parent="300">
+        <Tunnel _id="In1" outputs="value:311.o" uid="311" uid_parent="310"/>
+        <Tunnel _id="In2" outputs="value:312.err" uid="312" uid_parent="310"/>
+        <Tunnel _id="In3" outputs="value:313.del" uid="313" uid_parent="310"/>
+        <Tunnel _id="In4" outputs="value:" uid="314" uid_parent="310"/>
+        <Node _name="Invoke Node" target="Delete" type="{LV.GObject}" inputs="reference:311.o,error in (no error):312.err" outputs="reference out:,error out:315.err" uid="315" uid_parent="310"/>
+        <Tunnel _id="Out1" inputs="value:315.err" uid="316" uid_parent="310"/>
+        <Tunnel _id="Out2" inputs="value:313.del" uid="317" uid_parent="310"/>
+      </CaseFrame>
+      <CaseFrame selector="False" selectout="" uid="320" uid_parent="300">
+        <Tunnel _id="In1" outputs="value:" uid="321" uid_parent="320"/>
+        <Tunnel _id="In2" outputs="value:322.err" uid="322" uid_parent="320"/>
+        <Tunnel _id="In3" outputs="value:" uid="323" uid_parent="320"/>
+        <Tunnel _id="In4" outputs="value:324.kept" uid="324" uid_parent="320"/>
+        <Tunnel _id="Out1" inputs="value:322.err" uid="326" uid_parent="320"/>
+        <Tunnel _id="Out2" inputs="value:324.kept" uid="327" uid_parent="320"/>
+      </CaseFrame>
+      <Tunnel _id="Out1" outputs="value:221.err" uid="330" uid_parent="300"/>
+      <Tunnel _id="Out2" outputs="value:222.what" uid="331" uid_parent="300"/>
+    </Structure>
+    <Node _name="Concatenate Strings" inputs="string:210.name,string:203.tab,string:222.what" outputs="concatenated string:230.line" uid="230" uid_parent="200"/>
+    <Tunnel _id="Out1" inputs="value:230.line" mode="index" outputs="value:290.lines" uid="290" uid_parent="200"/>
+  </Structure>
+  <Node _name="Concatenate Strings" inputs="string:290.lines" outputs="concatenated string:400.s" uid="400" uid_parent="root"/>
+  <Node _name="Invoke Node" target="Save.Instrument" type="{LV.VI}" inputs="reference:110.vi,error in (no error):208.err" outputs="reference out:,error out:401.err" uid="401" uid_parent="root"/>
+  <Node _name="Close Reference" inputs="reference:110.vi,error in (no error):401.err" outputs="error out:402.err" uid="402" uid_parent="root"/>
+  <Indicator _name="Report" conIdx="3" connection="recommended" inputs="value:400.s" type="string" uid="600" uid_parent="root" value=""/>
+  <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:402.err" type="cluster{bool.status,int32.code,string.source}" uid="601" uid_parent="root" value="[false,0,]"/>
+</VI>

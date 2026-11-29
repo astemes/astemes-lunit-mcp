@@ -61,6 +61,7 @@ class Term:
     items: list[str] = field(default_factory=list)
     kids: list[str] = field(default_factory=list)   # cluster element labels, in order
     elem_kids: bool = False
+    node: Any = None       # methods._Node of the type, for selecting elements
 
 
 @dataclass
@@ -131,6 +132,7 @@ def parse_terminals(report: str) -> VI:
                 t.type = node.type or "unsupported"
             t.items = list(node.items)
             t.kids = list(node.kids)
+            t.node = node
         terms.append(t)
     return VI(name, terms)
 
@@ -199,6 +201,10 @@ def literal(aix_type: str, v: Any) -> str:
             return str(items.index(v))
         return str(int(v))
     if base == "string":
+        if isinstance(v, dict) and set(v) == {"hex"}:
+            # binary data (a PNG, a waveform): every byte as an AIXML escape
+            raw = bytes.fromhex(re.sub(r"\s", "", v["hex"]))
+            return "".join("\\%02X" % b for b in raw)
         return _esc_str(v if isinstance(v, str) else json.dumps(v))
     if base == "path":
         return _esc_str(str(v))
@@ -253,6 +259,9 @@ class Builder:
             for (i, lab), net in reversed(list(ctx["outs"].items())):
                 if lab == ref:
                     return net
+            for (i, lab), net in reversed(list(ctx["outs"].items())):
+                if ref.startswith(lab) and ref[len(lab):len(lab) + 1] in (".", "["):
+                    return self._select(net, ctx["types"][net], ref[len(lab):], ctx)
             if self.fields_text is not None:
                 self.case_fields.add(ref)
                 return f"4110.Parameters.{ref}"
@@ -266,6 +275,41 @@ class Builder:
                           f'type="{_a(term.type)}" uid="{uid}" uid_parent="root" '
                           f'value="{_a(literal(term.type, v))}"/>')
         return f"{uid}.value"
+
+    def _select(self, net: str, term: Term, path: str, ctx: dict) -> str:
+        """An element of a cluster or array output: ".field", "[i]", chained."""
+        node, where = term.node, term.label
+        for name, idx in re.findall(r"\.([^.\[\]]+)|\[(\d+)\]", path):
+            if node is None:
+                raise ValueError(f"@{term.label}{path}: {where} has no elements")
+            uid = self._new()
+            if name:
+                if name not in node.kids:
+                    raise ValueError(f"@{term.label}{path}: {where} has no field {name!r}; "
+                                     f"fields: {', '.join(node.kids)}")
+                self.lines.append(f'  <Node _name="Unbundle By Name" fields="{_a(name)}" '
+                                  f'inputs="input cluster:{net}" outputs="{_a(name)}:{uid}.v" '
+                                  f'uid="{uid}" uid_parent="root"/>')
+                node, where = node.kids[name], f"{where}.{name}"
+            else:
+                if node.elem is None:
+                    raise ValueError(f"@{term.label}{path}: {where} is not an array")
+                iuid = self._new()
+                self.lines.append(f'  <Constant _name="Index" outputs="value:{iuid}.value" '
+                                  f'type="int32" uid="{iuid}" uid_parent="root" value="{idx}"/>')
+                self.lines.append(f'  <Node _name="Index Array" inputs="array:{net},index:'
+                                  f'{iuid}.value" outputs="element:{uid}.v" uid="{uid}" '
+                                  'uid_parent="root"/>')
+                node, where = node.elem, f"{where}[{idx}]"
+            net = f"{uid}.v"
+        t = Term(0, True, 2, where.split(".")[-1].split("[")[0], "", node=node)
+        try:
+            t.type, t.default = M._type(node)
+        except ValueError as e:
+            raise ValueError(f"@{term.label}{path}: {e}") from None
+        t.items = list(node.items)
+        ctx["types"][net] = t
+        return net
 
     def _call(self, vi: VI, given: dict, ctx: dict, chain: str, err: str | None,
               extra_in: dict | None = None, instance: str = "", target: str = "",

@@ -65,6 +65,8 @@ it elsewhere, give `"after": <step index>`.
 | `"@Reply"` | the case field `Reply` (parameterized class) |
 | `"@Voltage"` | the latest step output labelled `Voltage` |
 | `"@1.Voltage"` | output `Voltage` of step 1 (0-based) |
+| `"@Status.channels[1].output.voltage"` | one element of a cluster or array output (unbundled and indexed for you); the `expected` constant takes that element's type |
+| `{"hex": "89504E47"}` | binary data in a string (a PNG, a waveform), byte by byte |
 
 Class inputs that you do not give are filled from their chain: the object of
 the code under test, or the mock. Error wires are threaded for you.

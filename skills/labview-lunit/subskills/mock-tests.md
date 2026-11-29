@@ -26,7 +26,9 @@ LUnit report ERROR instead of a result.
 
 **A reply test.** It checks what the code does with a reply. It sets no
 `expect` and calls no `Verify.vi`. Its one assertion is one of:
-- `equal`, on the output;
+- `equal`, on the output, or on one element of it
+  (`"actual": "@Status.channels[1].output.voltage"`). A binary reply, such as a
+  PNG, is given as `{"hex": "89504E..."}`;
 - `error`, with the spec's code. For this, set the error reply with the
   When VI's input `error out`:
   `"in": {"error out": {"status": true, "code": 56, "source": "timeout"}}`.

@@ -40,6 +40,14 @@ Read one when its situation comes up, not before:
      exception is a characterization test that the user asked for, with
      "Characterization" in its name.
    - If a behaviour has no source, leave it untested or ask.
+   - **If the code differs from a document**, write the test with the
+     document's value and let it fail. A document here is a test plan item,
+     the spec, or an error code table. Report the failing test as a
+     possible defect, with the question. Do not leave the behaviour untested
+     in order to ask first.
+   - Do not export the code under test to read it. Terminals come from the
+     tools and expected values from the documents. Read code only where a
+     document leaves a format open, and say so in the report.
 2. **No hardware, I/O, network, files, dialogs or waits in a test.**
    - Effects behind a seam get an LMock mock.
    - Effects inside the code itself mean you stop and ask the user
@@ -101,8 +109,6 @@ Read one when its situation comes up, not before:
    - A test that fails against a correct expected value is a defect in the
      code: report it with the spec reference.
    - Do not change the expected value to make the test pass.
-   - When the spec is clear, write the failing test rather than asking
-     first.
 
 To generate a method again, a second generate to the same path fails with
 error 1357. Fix it like this:

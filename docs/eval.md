@@ -46,6 +46,7 @@ Grade per item: good, weak (works but a reviewer would comment), fail.
 | 7 | client project (not in this repo): a REST power supply driver class, its spec in the project's docs; an earlier hand-steered attempt as the reference | Claude (general-purpose subagent) | good, one weak item (no parameterized tests). About 69 tool calls, 13 min |
 | 8 | the same client REST driver, after Anton's review of run 7 | Claude (general-purpose subagent) | good, one weak item (asked about a clear spec deviation instead of writing the failing test). About 71 tool calls, 212 k tokens, 16 min |
 | 9 | LMock Serial Driver, after spike 03 WP 0-6 (specs, short convert, batch add) | Claude (general-purpose subagent) | good, one weak item (an error-passing test sourced from LabVIEW convention, not the spec; it said so). 18 tool calls, 90 k tokens, 3.2 min |
+| 10 | the same client REST driver, after spike 03 (specs, short convert, batch add, split skill) | Claude (general-purpose subagent) | good, one weak item (asked about the voltage clamp again). 49 tool calls, 167 k tokens, 11 min for 11 methods |
 
 ### Run 1, graded
 
@@ -274,3 +275,45 @@ the spec has no error behaviour, and the agent named its source as LabVIEW
 convention and offered to delete it. Its field log: the server was not
 started (the MCP instructions now say to start it first), and LUnit prints a
 1e-9 tolerance as `+/-0.000000` (LUnit's report format, not ours).
+
+### Run 10, graded
+
+The same task as runs 7 and 8, on a fresh copy without the reference tests.
+The tools were new since run 8: method specs, the short convert, batch add,
+and the split skill.
+
+**What it made:** 4 classes, 11 methods, 21 tests, all passing.
+- 1 plain class: a Verify test of the status request, 2 tests of status
+  parsing, and 5 error tests that give 5003 on a non-200 reply for each
+  request VI.
+- 3 parameterized mock classes: every output action, every ramp action,
+  and Set Output at its two limits and one mid value.
+
+**Quality:** each method has one assertion with the plan section in its
+Description. It used the project's existing mock, ran a negative check in
+every class, and changed no existing file.
+
+**Cost:** 167 k tokens and 49 calls, about 15 k tokens per method. Run 8
+was 212 k tokens and 71 calls, about 24 k per method, so this is 37 % less
+per method. The target of 12 k per method is not met. Where it went:
+- 2 status-field methods were written as hand-edited AIXML. The spec could
+  only compare the whole Status cluster.
+- 3 production VIs were exported to AIXML to read how URLs and JSON bodies
+  are built.
+
+**Rubric:** 7 good, 1 weak.
+- Weak (rule 8): it asked whether the voltage clamp is intended instead of
+  writing the failing test, although plan item 4.1.7 states the expected
+  422 and 5003. This is the same as run 8.
+- Not covered: the screenshot success path (it needs a binary PNG reply) and
+  the health check (it is inherited).
+
+**Fixes after run 10:**
+- `actual` can select an element:
+  `@Status.channels[1].output.voltage` unbundles and indexes, and the expected
+  value takes that element's type.
+- `{"hex": ...}` gives binary string constants. Measured: the bytes
+  `FF D8 00 2C 80` survive.
+- Rule 1 now says: when the code differs from a document, write the test
+  with the document's value, let it fail and report it. Do not export the
+  code under test to read it.

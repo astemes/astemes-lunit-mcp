@@ -83,6 +83,12 @@ Wiring:
     the fields used);
   - `@<output label>`, the latest step with that output;
   - `@<step>.<output label>`.
+  - `@<output label>.<field>[<index>]...`: one element of a cluster or array
+    output, through `Unbundle By Name` and `Index Array` nodes. The
+    `expected` constant takes that element's type.
+  - `{"hex": "89504E..."}` for binary data in a string. Each byte becomes an
+    AIXML `\XX` escape. Measured 2026-11-29: `\FF\D8\00\2C\80` gives the
+    bytes 255 216 0 44 128.
 - **Assertions** (one per method):
   - `verify`: `Verify.vi` on the mock wire.
   - `equal`: Pass If Equal. `actual` is a step output; the `expected`

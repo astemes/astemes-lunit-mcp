@@ -235,3 +235,44 @@ def test_literals():
     assert S.literal("array{int32}", [1, 2]) == "[1,2]"
     assert S.literal("uint16{Off,On}", "On") == "1"
     assert S.literal("string", "a\nb") == "a\\0Ab"
+
+
+STATUS_ROWS = ("Status\tCluster\t\t\nStatus.ok\tBoolean\t\t\nStatus.channels\tArray\t\t\n"
+               "Status.channels[].ch\tCluster\t\t\nStatus.channels[].ch.output\tCluster\t\t\n"
+               "Status.channels[].ch.output.voltage\tDouble Float\t\t\n"
+               "Status.channels[].ch.output.current\tDouble Float\t\t\n")
+REPORTS[D + "Status.vi"] = report("Driver.lvclass:Status.vi",
+                                  term(0, "out", 2, "error out", ERRROWS("error out")),
+                                  term(2, "out", 2, "Status", STATUS_ROWS),
+                                  term(3, "out", 2, "Driver out", cls("Driver out")),
+                                  term(8, "in", 2, "error in (no error)", ERRROWS("error in (no error)")),
+                                  term(11, "in", 1, "Driver in", cls("Driver in")))
+
+
+def test_equal_on_an_element_of_a_cluster_output():
+    spec = {"name": "Test Status Voltage", "description": "d",
+            "steps": [{"vi": D + "Create.vi"}, {"vi": D + "Status.vi"}],
+            "assert": {"kind": "equal", "actual": "@Status.channels[1].output.voltage",
+                       "expected": 4.0, "description": "voltage of channel 1"}}
+    _, xml = build(spec)
+    root = ET.fromstring(xml)
+    nodes = [(n.get("_name"), n.get("fields")) for n in root.iter("Node")]
+    assert nodes == [("Unbundle By Name", "channels"), ("Index Array", None),
+                     ("Unbundle By Name", "output"), ("Unbundle By Name", "voltage")]
+    idx = [c for c in root.iter("Constant") if c.get("_name") == "Index"][0]
+    assert idx.get("value") == "1"
+    exp = [c for c in root.iter("Constant") if c.get("_name") == "Expected voltage"][0]
+    assert exp.get("type") == "double" and exp.get("value") == "4.0"
+
+
+def test_select_names_the_fields_on_a_typo():
+    spec = {"name": "Test Status Voltage", "description": "d",
+            "steps": [{"vi": D + "Create.vi"}, {"vi": D + "Status.vi"}],
+            "assert": {"kind": "equal", "actual": "@Status.channels[1].outptu.voltage",
+                       "expected": 4.0, "description": "x"}}
+    with pytest.raises(ValueError, match="no field 'outptu'; fields: output"):
+        build(spec)
+
+
+def test_hex_string_literal():
+    assert S.literal("string", {"hex": "FF D8 00"}) == "\\FF\\D8\\00"

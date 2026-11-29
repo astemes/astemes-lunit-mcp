@@ -148,3 +148,22 @@ def mock_folder(lvproj: Path) -> str:
         return f
     t = test_folder(lvproj)
     return f"{t}/Test Doubles" if t else "Test Doubles"
+
+
+def mock_disk_folder(lvproj: Path) -> Path:
+    """Where a new mock's folder goes on disk: next to the existing mocks,
+    else next to the test classes, else the project's folder. A class in
+    "<dir>/<Name>/<Name>.lvclass" counts as <dir>."""
+    def home(c: Path) -> Path:
+        d = c.parent
+        if d.suffix.lower() == ".lvclass":
+            d = d.parent
+        return d.parent
+
+    found = class_folders(lvproj)
+    for pick in (lambda c: c.stem.startswith("Mock "),
+                 lambda c: bool(set(parents(c)) & _TEST_PARENTS)):
+        dirs = [str(home(c)) for _, c in found if pick(c)]
+        if dirs:
+            return Path(max(sorted(set(dirs)), key=dirs.count))
+    return lvproj.parent

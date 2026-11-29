@@ -356,17 +356,21 @@ def lmock_create_mock(project: str, interface: str, mock_name: str = "",
                       folder: str = "", project_folder: str | None = None) -> str:
     """Create an LMock mock class of a class or interface (what the
     right-click Mock... menu does), for dependency injection in tests: the
-    mock inherits the interface, and each of its methods gets a "When <method>"
-    VI to set expectations and canned outputs. mock_name defaults to
-    "Mock <interface name>"; folder (disk) to a sibling of the interface's
-    folder; project_folder to the folder that already holds mocks, else
-    "<test folder>/Test Doubles". The mock is added to the project."""
+    mock inherits the interface, overrides each dynamic dispatch method to
+    record the call, and gets a "When <method>" VI per method to set the
+    outputs that call returns. mock_name defaults to "Mock <interface name>";
+    folder (disk) to the folder next to the existing mocks or test classes,
+    else the project's folder; project_folder to the virtual folder that
+    already holds mocks, else "<test folder>/Test Doubles". The mock is added
+    to the project. Expectations and verification: see the skill's
+    references/lmock.md."""
     src = Path(_path(interface))
     if src.suffix.lower() != ".lvclass" or not src.is_file():
         raise ValueError(f"not a .lvclass file: {src}")
     name = mock_name or f"Mock {src.stem}"
     F.check_class_name(name)
-    base = Path(_path(folder)) if folder else src.parent.parent
+    proj_file = Path(_path(project))
+    base = Path(_path(folder)) if folder else P.mock_disk_folder(proj_file)
     target = base / name
     if target.exists():
         raise ValueError(f"folder exists: {target}")
@@ -379,8 +383,9 @@ def lmock_create_mock(project: str, interface: str, mock_name: str = "",
     files = [f for f in _call("create_mock", str(src), str(cls), proj, vfolder).splitlines() if f]
     lines = [f"created {cls}", f"project folder: {vfolder or '(root)'}",
              f"{len(files)} files:"] + [f"  {Path(f).name}" for f in files]
-    lines.append("In a test: create the mock, set expectations with its When <method> VIs, "
-                 "pass it to the code under test (constructor or VI input), then call "
+    lines.append("In a test: create the mock, set expectations (LMock One/Exactly/... then "
+                 "the expected call) and outputs (When <method>), pass it to the code under "
+                 "test (constructor or VI input), then call "
                  "LMock Verifier.lvclass:Verify.vi.")
     return "\n".join(lines)
 

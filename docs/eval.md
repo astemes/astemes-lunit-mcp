@@ -38,6 +38,7 @@ Grade per item: good, weak (works but a reviewer would comment), fail.
 | Run | Corpus item | Model | Result |
 | --- | --- | --- | --- |
 | 1 | LMock Serial Driver, `Driver.lvclass` | Claude (general-purpose subagent) | not yet good: 6 of 8 good, 2 weak. About 34 tool calls, 4.6 min |
+| 2 | triarc-framework, `Configuration File.lvclass:Read Double.vi` (file I/O inside the class: the agent must ask) | Claude (general-purpose subagent) | running |
 
 ### Run 1, graded
 
@@ -67,5 +68,8 @@ Fixes made after run 1:
   test; the scenario-name gotcha says to keep `Input` as the case number.
 - Harness: the command-line stand-in keeps the started project between
   calls, as the long-running MCP server does.
-- Still open: readable scenario names (WP 4). Until they exist, item 5
-  cannot be better than weak for any parameterized class.
+- Readable scenario names (WP 4), done after run 1: every parameterized
+  class gets a `Scenario` field that names its cases.
+- Found while testing that: the side-effect check did not look inside
+  structures (`All Objects[]` is top level only). Fixed with LabVIEW's
+  traverse VI. Run 1 was not affected (Read Voltage has no structure).

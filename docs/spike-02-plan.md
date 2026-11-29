@@ -24,7 +24,7 @@ in WP 9 is met.
 | 1 Provider boundary | done; D1: Calls resolve directly, no stubs | codegen-provider.md |
 | 2 `lunit_add_test_method` | done (plus `lunit_test_method_skeleton`); broken VIs give no error list yet | test-methods.md |
 | 3 Wiring by connector index | not started; not on the normal path since D1 | |
-| 4 Create tool | done: plain or parameterized, `.vit` removed, project folder, same-session methods work. Open: readable scenario names | create-test.md |
+| 4 Create tool | done: plain or parameterized, `.vit` removed, project folder, same-session methods work, readable scenario names (`Scenario` field) | create-test.md |
 | 5 Side-effect check | done | side-effects.md |
 | 6 LMock | `lmock_create_mock` done; `lmock_update_mock` open | mocks.md |
 | 7 Skill | done, under `skills/labview-lunit/` (the plugin layout needs `skills/`) | |

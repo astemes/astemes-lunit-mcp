@@ -25,6 +25,15 @@ The spike runs in the same agent loop as spike 02: each work package has a
 
 ## Work packages
 
+### WP 0. No template free label in Parameters.vi
+
+The parameterized template's `Parameters.vi` carries a free label from the
+framework. Anton (2026-11-29): delete it when the MCP creates the class.
+`lunit_create_test` removes every free label from the new class's
+`Parameters.vi` diagram (scripting, in the project's context) before it
+saves. Done when a new parameterized class has no free label there and its
+cases still round-trip.
+
 ### WP 1. Measure tokens in every eval run
 
 Add tokens and tool calls to the eval table, per run, and split them by

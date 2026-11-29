@@ -43,8 +43,8 @@ because the names follow the interface):
 <Call target="Mock Serial.lvclass\3AWrite.vi" inputs="Serial in:1110.m,write buffer:1001.value,error in (no error):1110.e" outputs="Serial out:1120.m,return count:,error out:1120.e" uid="1120" uid_parent="root"/>
 ```
 
-LMock is installed in `<LabVIEW>i.lib\Astemes\LMock\` (for example
-`...i.lib\Astemes\LMock\Verify.vi`); read terminal names there with the
+LMock is installed in `<LabVIEW>\vi.lib\Astemes\LMock\` (for example
+`...\vi.lib\Astemes\LMock\Verify.vi`); read terminal names there with the
 provider's terminal-names operation.
 
 A mock's `Create.vi` output is named `Mock Class Generator out`, and a

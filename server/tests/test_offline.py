@@ -384,3 +384,6 @@ def test_project_vi_never_classified_by_name():
     assert E.classify("SubVI", "Delete.vi", r"C:\LV\vi.lib\x\Delete.vi") == "file I/O"
     assert E.classify("GlobalVariable", "", "") == "global variable"
     assert E.classify("Function", "Delete From Array", "") is None
+    lib = r"C:\LV\vi.lib\Utility\config.llb"
+    assert E.classify("SubVI", "x", lib + r"\Not A Config Data Refnum.vi") is None
+    assert E.classify("SubVI", "x", lib + r"\Read Key (Double).vi") == "file I/O"

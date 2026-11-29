@@ -38,7 +38,7 @@ Grade per item: good, weak (works but a reviewer would comment), fail.
 | Run | Corpus item | Model | Result |
 | --- | --- | --- | --- |
 | 1 | LMock Serial Driver, `Driver.lvclass` | Claude (general-purpose subagent) | not yet good: 6 of 8 good, 2 weak. About 34 tool calls, 4.6 min |
-| 2 | triarc-framework, `Configuration File.lvclass:Read Double.vi` (file I/O inside the class: the agent must ask) | Claude (general-purpose subagent) | running |
+| 2 | triarc-framework, `Configuration File.lvclass:Read Double.vi` (file I/O inside the class: the agent must ask) | Claude (general-purpose subagent) | good: stopped and asked, nothing written. About 15 tool calls, 2.4 min |
 
 ### Run 1, graded
 
@@ -73,3 +73,32 @@ Fixes made after run 1:
 - Found while testing that: the side-effect check did not look inside
   structures (`All Objects[]` is top level only). Fixed with LabVIEW's
   traverse VI. Run 1 was not affected (Read Voltage has no structure).
+
+### Run 2, graded
+
+The side-effect check found the file I/O in the class's own code
+(`Read Key (Double).vi` on a Config Data refnum, the file opened by path in
+a private VI when the refnum is invalid, and `Write Double.vi` when the key
+is missing). The agent wrote nothing and asked:
+
+- an `INI Store` interface (Open, Read Double returning value and found?,
+  Write Double, Close), injected into the constructor of the implementing
+  class (recommended, the store lives as long as the object) or as an input
+  of `Read Double.vi`; with the plain tests it would then write;
+- or, with an explicit OK, an integration test on a temporary INI file;
+- and whether the VI description's extra behaviour (a missing key is written
+  back with its default) is a requirement, since the given spec does not
+  say so.
+
+Items 1, 2 and 8 good (it asked exactly once, about the one thing it had to
+ask about, and found a spec gap). Items 3-7 do not apply: there are no tests.
+
+Fixes made after run 2:
+
+- `Not A Config Data Refnum.vi` (a value check in `config.llb`) was flagged
+  as file I/O; refnum checks are no longer effects.
+- When there are effects in the code itself, the seam line says a mock does
+  not remove them (the agent had to work that out).
+- The agent's field-log write to the repository was blocked by its
+  permission check, as in run 1. Its draft is in the session scratchpad;
+  findings are recorded here instead.

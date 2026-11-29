@@ -56,6 +56,9 @@ _BY_CLASS: dict[str, str] = {
     "EventStructure": "user interface events (waits for the user)",
 }
 
+# Library VIs in those folders that only look at a value (gate run 2).
+_PURE = re.compile(r"^Not an? .*Refnum|^Is .*Refnum Valid|^Valid .*Refnum", re.I)
+
 # vi.lib folders whose VIs reach the outside world.
 _BY_PATH: list[tuple[str, re.Pattern[str]]] = [
     ("file I/O", re.compile(r"[\\/](file\.llb|config\.llb)[\\/]", re.I)),
@@ -141,6 +144,8 @@ def classify(cls: str, label: str, callee: str) -> str | None:
     if callee and not is_library(callee):
         return None
     name = Path(callee).name if callee else label
+    if name and _PURE.search(name):
+        return None
     for kind, rx in _BY_NAME:
         if name and rx.search(name):
             return kind
@@ -215,7 +220,9 @@ def format_report(root: Path, rep: Report) -> str:
         lines.append("No side effects in the code itself.")
     if rep.seams:
         lines.append("Seams (dynamic dispatch into other classes; if the code under test "
-                     "receives that object, mock it with lmock_create_mock and inject it):")
+                     "receives that object, mock it with lmock_create_mock and inject it"
+                     + ("; a mock does not remove the effects in the code itself above"
+                        if direct else "") + "):")
         for cls in sorted(rep.seams):
             lines.append(f"  {cls}: {', '.join(sorted(rep.seams[cls]))}")
     if behind:

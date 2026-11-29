@@ -42,6 +42,7 @@ Grade per item: good, weak (works but a reviewer would comment), fail.
 | 3 | LMock Serial Driver again | Claude (general-purpose subagent) | not good: the skill's negative check for mock tests broke the session. About 45 tool calls, 7 min |
 | 4 | LMock Serial Driver again | Claude (general-purpose subagent) | good. About 28 tool calls, 3.9 min |
 | 5 | triarc-framework `Read Double.vi` again | Claude (general-purpose subagent) | good: asked, nothing written. About 7 tool calls |
+| 6 | LMock Serial Driver again | Claude (general-purpose subagent) | good. About 25 tool calls, 3.4 min |
 
 ### Run 1, graded
 
@@ -160,3 +161,24 @@ why an input of the dynamic dispatch VI is worse (every override changes),
 offered an integration test only with explicit consent, and raised the same
 spec gap (the default written back). No refnum false alarm this time.
 Good; triarc has two good runs in a row.
+
+### Run 6, graded
+
+Same two classes; parse tolerance 1e-6 V with its reason (below the
+0.1 mV resolution of the reply); two named spec-example cases; both
+negative checks done (the mock one with a temporary copy, removed). 3 of 3
+passed, no help needed. All eight items good.
+
+Small fixes after run 6: `lmock_create_mock` now creates the base folder
+when only that folder is missing (the agent had to create the test classes
+first); the skill names where LMock is installed, so terminal names can be
+read.
+
+## Gate result (2026-11-29)
+
+Met. Serial Driver: runs 4 and 6 good in a row. triarc configuration file:
+runs 2 and 5 good in a row. Every run since the fixes finished without help.
+Not covered: a second model (only Claude was run), and a pure parameterized
+function test (no corpus item), where the stand-in class wire makes
+validation refuse and the skill's convert-without-validation step applies;
+that step was measured by hand, not by a fresh agent.

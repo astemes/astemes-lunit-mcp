@@ -382,7 +382,9 @@ def lmock_create_mock(project: str, interface: str, mock_name: str = "",
     if target.exists():
         raise ValueError(f"folder exists: {target}")
     if not base.is_dir():
-        raise ValueError(f"not a folder: {base}")
+        if not base.parent.is_dir():
+            raise ValueError(f"not a folder: {base.parent}")
+        base.mkdir()
     proj = _use_project(project)
     vfolder = _check_project_folder(P.mock_folder(Path(proj)) if project_folder is None
                                     else project_folder)

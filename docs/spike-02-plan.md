@@ -27,9 +27,10 @@ in WP 9 is met.
 | 4 Create tool | done: plain or parameterized, `.vit` removed, project folder, same-session methods work, readable scenario names (`Scenario` field) | create-test.md |
 | 5 Side-effect check | done | side-effects.md |
 | 6 LMock | `lmock_create_mock` done; `lmock_update_mock` open | mocks.md |
+| 2b `lunit_remove_test_method` | done (negative checks, regenerating a method) | test-methods.md |
 | 7 Skill | done, under `skills/labview-lunit/` (the plugin layout needs `skills/`) | |
 | 8 Housekeeping | field log filed; user.lib stubs **kept** (a trial test in the client repo still links one; hand task); 2020 check done | |
-| 9 Gate | running | eval.md |
+| 9 Gate | met 2026-11-29 (Claude only; see eval.md) | eval.md |
 
 ## Decisions (2026-11-29)
 

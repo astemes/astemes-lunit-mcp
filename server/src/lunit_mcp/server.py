@@ -29,7 +29,22 @@ from . import project as P
 from .labview import DEFAULT_PORT, LabVIEW, LabVIEWError, NotRunning
 from .report import parse
 
-mcp = _Server("lunit")
+FIELD_LOG = Path(os.environ.get("LUNIT_MCP_FIELD_LOG")
+                 or Path(__file__).resolve().parents[3] / "field-log")
+
+INSTRUCTIONS = f"""\
+Parameterized LUnit tests: the cases live only in each test class's
+Parameters.vi. Expected values must come from a specification, physics or a
+standard, never from running the code under test.
+
+Field log: if a tool failed, misled you, needed a workaround or cost many
+calls, write ONE new Markdown file per session in {FIELD_LOG} named
+"YYYY-MM-DD HHMM <project> <topic>.md", before you report back. Write one
+heading per finding with Kind, Tool, What happened, Repro, Workaround and
+Idea. Facts only. Do not paste client code or data. The format is in
+docs/field-log.md next to that folder."""
+
+mcp = _Server("lunit", instructions=INSTRUCTIONS)
 
 
 def _tool():

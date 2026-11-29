@@ -10,3 +10,6 @@ builds/
 # Python tooling, if any
 __pycache__/
 .venv/
+
+# Field log written by agents on client projects (docs/field-log.md)
+field-log/

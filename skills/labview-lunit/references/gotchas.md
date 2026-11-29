@@ -1,0 +1,16 @@
+# Gotchas
+
+Measured on LabVIEW 2026 with labview-mcp 1.8.5; provider-specific ones are
+in [codegen-providers.md](codegen-providers.md).
+
+| Symptom | Cause and fix |
+| --- | --- |
+| `lunit_add_test_method` says BROKEN | A wire type does not match its terminal. Export the VI with the provider and compare each `Call` with the callee's terminal names and types. Common: a class wire into a non-class terminal, a missing required input, a polymorphic VI without `instance` and `adapt="true"`. |
+| It retyped fewer than 2 terminals | The class terminals must be named exactly `Test Case In` and `Test Case Out`. Keep the skeleton's names. |
+| The new method does not show up in the run | The name must start with `Test`; it must be a class member (`lunit_add_test_method` does that). |
+| A tool says "the server runs in <project>" | The lunit server serves one project at a time. `lunit_stop_server`, then go on. |
+| A tool seems to hang | LabVIEW may show a dialog (an error inside a library VI with automatic error handling). Ask the user to look at the LabVIEW screen and close it, and log it in the field log. |
+| `lmock_create_mock` refuses an existing folder | The mock's folder must not exist (LMock's generator stops with a dialog otherwise). Give another `mock_name` or `folder`. |
+| Parameterized run lists the scenario names as numbers | The template names each case by formatting its first number. Give the class a descriptive first field, or say in each case which row it is. |
+| Expected value does not match and you are sure of the source | Report a defect. Do not change the expected value. |
+| You need to change production code to inject a dependency | Stop and ask the user (SKILL.md rule 2). |

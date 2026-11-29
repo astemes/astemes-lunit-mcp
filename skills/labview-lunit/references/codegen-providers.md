@@ -1,0 +1,44 @@
+# Code-generation providers
+
+The lunit tools take and return VI paths and files only. A provider does the
+operations below. Find which provider is installed (look at the MCP tools you
+have) and use its column. Use nothing else from the provider for LUnit work:
+not its LUnit or unit-test tools, not its subagents, not its placeholder or
+stub tools.
+
+| Operation | labview-mcp (Zühlke, on NI's LabVIEW AI service) | Emerson (official) |
+| --- | --- | --- |
+| Load a project and VIs, so a `Call` to project code resolves | `lvai_open_file(projectPath, projectName, viPaths)`: the `.lvproj`, its file name, and one absolute VI path per line (every class member or project VI the test calls, at least one per class) | to be added when released |
+| Generate a VI from AIXML | `lvai_generate_vi(aiXmlFilePath, viPath)`: write the AIXML to a file first | |
+| Validate AIXML | `lvai_validate_aixml` (`lvai_generate_vi` validates too) | |
+| Terminal names of a VI to call | `lvai_vi_terminals(viPath)`: gives a ready `Call` element; for a polymorphic VI it lists each instance | |
+| Export a VI to AIXML | `lvai_convert_vi_to_aixml(viPath)` | |
+| Is a VI executable? | `lvai_exec_state(viPath)` (`lunit_add_test_method` also reports it) | |
+| AIXML syntax and node terminal names | `lvai_aixml_reference(node=...)` | |
+
+## labview-mcp notes
+
+- `lvai_generate_vi` on a fresh test method answers `ok: false` with
+  "Unsupported SubVI" lines and "not executable". That is expected: the
+  file is written, and the stand-in class terminals are fixed by
+  `lunit_add_test_method`. Any **other** error line (a misspelt terminal,
+  "Object terminal not found", a type clash between two non-class wires) is
+  real: fix the AIXML.
+- Every project VI the test calls must be loaded first with
+  `lvai_open_file` and the project pair; the lunit server having the project
+  open is not enough (the convert answers error 53).
+- Error 53 although everything is loaded: a VI of the same name is loaded in
+  another project. Close that project or restart LabVIEW.
+- Error 1357 ("already in memory"): the target path is open; close it in
+  LabVIEW, or pick the path the skeleton gave and make sure no older copy is
+  open.
+- Error 1051 after a failed attempt: the VI name is burned until LabVIEW
+  restarts. Regenerate under the same path after a restart.
+- Always generate through `lvai_generate_vi` (it validates first). Converting
+  AIXML with an invalid property name has crashed LabVIEW.
+- Library VIs in an `.llb` (DAQmx and others) have no readable terminals;
+  export a shipped example that calls them and copy its `Call`.
+- String constants: write a tab as `\09` and a line feed as `\0A`; double
+  every other backslash.
+- `lvai_run_vi_and_read_values` refuses an input with an empty value: leave
+  it out instead.

@@ -1,0 +1,7 @@
+{
+  "name": "labview-lunit",
+  "version": "0.2.0",
+  "description": "LUnit tests for LabVIEW: the lunit MCP server (test classes, LMock mocks, test methods, cases, runs, side-effect check) and the labview-lunit skill.",
+  "author": { "name": "Astemes" },
+  "license": "MIT"
+}

@@ -17,6 +17,6 @@ in [codegen-providers.md](codegen-providers.md).
 | Generating a method again answers 1357 | See codegen-providers.md: remove the method, close and reload the project, generate. For a negative check, use a temporary copy under a new name instead. |
 | `Pass If Equal` fails on two clusters that print the same values | The actual cluster comes from a typedef, the expected constant is a plain cluster: the types differ. Compare each field as a scalar (unbundle both). |
 | `lunit_create_test` or the skeleton says "path too long" | Windows and LabVIEW stop at 259 characters, and the class needs room for its method names. Use a shorter class name (`<Short name> <Behaviour> Test`); the tools refuse before they write anything. |
-| A derived AIXML still calls the old VI, or a target lost its `A` | A shell heredoc ate a backslash. Write scripts that derive AIXML with your file-writing tool, not inline in the shell, and check the targets before generating. |
+| A derived AIXML still calls the old VI, or a target lost its `\3A` | A shell heredoc ate a backslash. Write scripts that derive AIXML with your file-writing tool, not inline in the shell, and check the targets before generating. |
 | Exporting a VI to AIXML answers error 7 | The target folder does not exist. Create it first. |
 | `lunit_add_test_method` 56002 or `lunit_run_tests` 1003 after a workaround | Project VIs were loaded outside their project. Ask the user to restart LabVIEW; say so in the field log. |

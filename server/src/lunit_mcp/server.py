@@ -40,8 +40,9 @@ FIELD_LOG = Path(os.environ.get("LUNIT_MCP_FIELD_LOG")
 SKILL = Path(__file__).resolve().parents[3] / "skills" / "labview-lunit" / "SKILL.md"
 
 INSTRUCTIONS = f"""\
-LUnit tests for LabVIEW, plain or parameterized, with LMock mocks. Before
-writing tests, read the labview-lunit skill: {SKILL}
+LUnit tests for LabVIEW, plain or parameterized, with LMock mocks. Start
+with lunit_start_server(project). Before writing tests, read the
+labview-lunit skill: {SKILL}
 (and its references folder). In short: expected values come from a
 specification, physics or a standard, never from running the code under
 test; no I/O in a test (check with lunit_check_side_effects, mock what the

@@ -45,6 +45,7 @@ Grade per item: good, weak (works but a reviewer would comment), fail.
 | 6 | LMock Serial Driver again | Claude (general-purpose subagent) | good. About 25 tool calls, 3.4 min |
 | 7 | client project (not in this repo): a REST power supply driver class, its spec in the project's docs; an earlier hand-steered attempt as the reference | Claude (general-purpose subagent) | good, one weak item (no parameterized tests). About 69 tool calls, 13 min |
 | 8 | the same client REST driver, after Anton's review of run 7 | Claude (general-purpose subagent) | good, one weak item (asked about a clear spec deviation instead of writing the failing test). About 71 tool calls, 212 k tokens, 16 min |
+| 9 | LMock Serial Driver, after spike 03 WP 0-6 (specs, short convert, batch add) | Claude (general-purpose subagent) | good, one weak item (an error-passing test sourced from LabVIEW convention, not the spec; it said so). 18 tool calls, 90 k tokens, 3.2 min |
 
 ### Run 1, graded
 
@@ -250,3 +251,26 @@ Not covered: a second model (only Claude was run), and a pure parameterized
 function test (no corpus item), where the stand-in class wire makes
 validation refuse and the skill's convert-without-validation step applies;
 that step was measured by hand, not by a fresh agent.
+
+### Run 9, graded
+
+First run with `lunit_write_test_methods`, the provider's short convert and
+`lunit_add_test_methods`. The agent made a mock, a plain class (a Verify test
+of `MEASURE:VOLTAGE?`, an error-reply test with error 56) and a parameterized
+class (4 replies: the spec's two examples and two built from the spec's
+format), 6 tests, all pass. Negative checks in both classes (a spec copy
+with `MEASURE:CURRENT?`, removed afterwards; a changed case value, put back).
+Every method was executable on the first convert; no AIXML was written by
+hand and no terminal was looked up.
+
+Cost: 18 tool calls, 90 k tokens, 3.2 min for 3 methods and a negative copy.
+Run 6 (the same task with skeletons) took 25 calls and 3.4 min; tokens were
+not measured then. Most of the 90 k is the fixed cost of reading the skill
+and `lunit.py list` (WP 8). The per-method cost is now a spec of 10-15 lines
+and one 150-token convert answer.
+
+Rubric: 7 good, 1 weak. Weak: rule 1 (sourced values) for the error test;
+the spec has no error behaviour, and the agent named its source as LabVIEW
+convention and offered to delete it. Its field log: the server was not
+started (the MCP instructions now say to start it first), and LUnit prints a
+1e-9 tolerance as `+/-0.000000` (LUnit's report format, not ours).

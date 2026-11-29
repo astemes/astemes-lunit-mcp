@@ -89,6 +89,20 @@ Wiring:
   - `{"hex": "89504E..."}` for binary data in a string. Each byte becomes an
     AIXML `\XX` escape. Measured 2026-11-29: `\FF\D8\00\2C\80` gives the
     bytes 255 216 0 44 128.
+- **JSON bodies.** `{"json": {...}}` in `expect.in` makes the expectation
+  `Matching String Inputs`. LMock's comparator matches each string input with
+  LabVIEW's Match Pattern (expected is the pattern) and compares other
+  inputs with Equal.
+  - The JSON becomes an anchored pattern. It allows whitespace between
+    tokens, and a number `2` also matches `2.000`.
+  - The other string inputs of the call become exact, escaped, anchored
+    patterns.
+  - A case field cannot be used next to a JSON body; the tool refuses it.
+  - Measured 2026-11-29 with Match Pattern: the pattern for
+    `{"action":"set","voltage":2,...}` matched the compact text and a spaced
+    text with `2.000000`. It did not match `voltage":3` or text with a prefix.
+  - End to end on the client driver, `Set Output` with voltage 2.5: the JSON test
+    passed and a copy expecting voltage 3 failed.
 - **Assertions** (one per method):
   - `verify`: `Verify.vi` on the mock wire.
   - `equal`: Pass If Equal. `actual` is a step output; the `expected`

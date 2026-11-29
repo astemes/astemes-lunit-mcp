@@ -67,6 +67,7 @@ it elsewhere, give `"after": <step index>`.
 | `"@1.Voltage"` | output `Voltage` of step 1 (0-based) |
 | `"@Status.channels[1].output.voltage"` | one element of a cluster or array output (unbundled and indexed for you); the `expected` constant takes that element's type |
 | `{"hex": "89504E47"}` | binary data in a string (a PNG, a waveform), byte by byte |
+| `{"json": {"action": "set", "voltage": 2}}` | in `expect.in` only: a JSON request body, matched by content (any spacing, `2` = `2.000`), not as exact text. The other string inputs of that call are still matched exactly. Use it when the documents give the fields but not the formatting; do not read the code to find the formatting |
 
 Class inputs that you do not give are filled from their chain: the object of
 the code under test, or the mock. Error wires are threaded for you.

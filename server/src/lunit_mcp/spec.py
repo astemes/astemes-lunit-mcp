@@ -217,6 +217,67 @@ def literal(aix_type: str, v: Any) -> str:
     raise ValueError(f"no constant for type {aix_type!r}")
 
 
+# --- JSON request bodies ----------------------------------------------------
+# LMock's Matching String Inputs compares every string input with LabVIEW's
+# Match Pattern (expected = pattern), other inputs with Equal. A JSON body is
+# then matched by content: any whitespace, and numbers in any decimal form.
+
+_MP_SPECIAL = set(r".?\^[]+*$")
+_WS = "[ \t\r\n]*"
+
+
+def _is_json(v: Any) -> bool:
+    return isinstance(v, dict) and set(v) == {"json"}
+
+
+def _mp_escape(s: str) -> str:
+    return "".join("\\" + c if c in _MP_SPECIAL else c for c in s)
+
+
+def json_pattern(v: Any) -> str:
+    """A Match Pattern that matches the JSON text of v, however it is spaced."""
+    def p(x: Any) -> str:
+        if isinstance(x, dict):
+            items = [_mp_escape(json.dumps(str(k))) + _WS + ":" + _WS + p(val)
+                     for k, val in x.items()]
+            return "{" + _WS + (_WS + "," + _WS).join(items) + _WS + "}"
+        if isinstance(x, list):
+            return r"\[" + _WS + (_WS + "," + _WS).join(p(e) for e in x) + _WS + r"\]"
+        if isinstance(x, bool) or x is None:
+            return json.dumps(x)
+        if isinstance(x, (int, float)):
+            txt = repr(float(x)) if isinstance(x, float) else str(x)
+            if "e" in txt or "inf" in txt or "nan" in txt:
+                raise ValueError(f"json: number {x!r} cannot be matched; use a plain value")
+            whole, _, frac = txt.partition(".")
+            frac = frac.rstrip("0")
+            return _mp_escape(whole) + (r"\." + frac + "0*" if frac else r"\.?0*")
+        return _mp_escape(json.dumps(x, ensure_ascii=False))
+    return "^" + _WS + p(v["json"] if _is_json(v) else v) + _WS + "$"
+
+
+def _as_patterns(vi: "VI", given: dict) -> dict:
+    """Inputs of an expected call under Matching String Inputs: JSON values as
+    patterns, other strings as exact patterns."""
+    out = {}
+    for label, v in given.items():
+        t = vi.term(label, out=False)
+        if _is_json(v):
+            if t.type != "string":
+                raise ValueError(f'{vi.name}: {label!r} is {t.type}, {{"json": ...}} needs a string')
+            out[label] = {"value": json_pattern(v), "label": f"{label} (JSON pattern)"}
+        elif t.type == "string":
+            val, lab = (v["value"], v.get("label")) if isinstance(v, dict) and "value" in v else (v, None)
+            if isinstance(val, str) and val.startswith("@"):
+                raise ValueError(f"{label}: a case field cannot be matched next to a JSON body; "
+                                 "give it as text, or use Identical Inputs")
+            out[label] = {"value": "^" + _mp_escape(val) + "$",
+                          "label": lab or f"{label} (exact pattern)"}
+        else:
+            out[label] = v
+    return out
+
+
 # --- the builder ------------------------------------------------------------
 
 class Builder:
@@ -423,6 +484,14 @@ class Builder:
             if exp:
                 times = exp.get("times", "One")
                 match = exp.get("match", "Identical Inputs")
+                mv = self._vi(str(mcls.parent / exp["vi"]))
+                exp_in = dict(exp.get("in") or {})
+                if any(_is_json(v) for v in exp_in.values()):
+                    if match not in ("Identical Inputs", "Matching String Inputs"):
+                        raise ValueError(f'expect: {{"json": ...}} needs match "Matching '
+                                         f'String Inputs", not {match!r}')
+                    match = "Matching String Inputs"
+                    exp_in = _as_patterns(mv, exp_in)
                 inst_path = self.vilib / "Astemes" / "LMock" / f"{times} {match}.vi"
                 if not inst_path.is_file():
                     raise ValueError(f"no LMock expectation {times} {match} ({inst_path})")
@@ -430,8 +499,7 @@ class Builder:
                 _, err = self._call(ev, exp.get("args") or {}, ctx, "mock", err,
                                     target=f"LMock.lvlib\\3A{times}.vi",
                                     instance=f"LMock {times}.lvlib\\3A{times} {match}.vi")
-                mv = self._vi(str(mcls.parent / exp["vi"]))
-                _, err = self._call(mv, exp.get("in") or {}, ctx, "mock", err)
+                _, err = self._call(mv, exp_in, ctx, "mock", err)
             for w in mock.get("when") or []:
                 wname = w["vi"] if w["vi"].lower().startswith("when ") else "When " + w["vi"]
                 wv = self._vi(str(mcls.parent / wname))

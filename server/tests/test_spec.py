@@ -276,3 +276,30 @@ def test_select_names_the_fields_on_a_typo():
 
 def test_hex_string_literal():
     assert S.literal("string", {"hex": "FF D8 00"}) == "\\FF\\D8\\00"
+
+
+REPORTS[str(VILIB / "Astemes/LMock/One Matching String Inputs.vi")] = REPORTS[
+    str(VILIB / "Astemes/LMock/One Identical Inputs.vi")]
+
+
+def test_json_body_becomes_a_pattern():
+    s = dict(VERIFY, mock={"class": MK + "Mock Serial.lvclass",
+                           "expect": {"vi": "Write.vi",
+                                      "in": {"write buffer": {"json": {"action": "set", "voltage": 2}}}}})
+    _, xml = build(s)
+    root = ET.fromstring(xml)
+    one = [c for c in root.iter("Call") if c.get("target") == "LMock.lvlib\\3AOne.vi"][0]
+    assert one.get("instance").endswith("One Matching String Inputs.vi")
+    pat = [c for c in root.iter("Constant") if c.get("_name") == "write buffer (JSON pattern)"][0]
+    assert pat.get("value").startswith("^") and "voltage" in pat.get("value")
+
+
+def test_json_pattern_matches_any_spacing():
+    import re as _re
+    pat = S.json_pattern({"json": {"a": "x.y", "n": 2, "f": 0.25, "l": [1, True]}})
+    # Match Pattern syntax is close enough to Python's for these constructs
+    rx = _re.compile(pat)
+    assert rx.search('{"a":"x.y","n":2,"f":0.25,"l":[1,true]}')
+    assert rx.search('{ "a" : "x.y", "n": 2.000, "f": 0.250000, "l": [ 1, true ] }\r\n')
+    assert not rx.search('{"a":"xzy","n":2,"f":0.25,"l":[1,true]}')
+    assert not rx.search('{"a":"x.y","n":3,"f":0.25,"l":[1,true]}')

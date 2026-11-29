@@ -52,6 +52,10 @@ LUnit report ERROR instead of a result.
 
 Choose the loosest comparison that still tests the behaviour.
 
+A JSON request body goes in as `{"json": {...}}` in `expect.in`. It is
+matched by content: any spacing, and numbers in any decimal form. The tool
+switches the expectation to `Matching String Inputs` by itself.
+
 ## Inject
 
 Pass the mock into the code under test where the code receives the

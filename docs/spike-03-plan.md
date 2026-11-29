@@ -40,9 +40,9 @@ Status 2026-11-29 (details in [method-spec.md](method-spec.md)):
   (dependencies, mock tests, parameterized tests, hand-written AIXML).
 - **WP 1: done.** The harness reports tokens per subagent, and docs/eval.md
   records them from run 8 on.
-- **WP 7: deferred.** No server-written method has been broken in runs 9
-  and 10 (17 methods), so the reasons-for-broken report would only serve
-  hand-written AIXML.
+- **WP 7: done.** A BROKEN answer lists each broken wire with the terminal
+  names it joins (`Broken Wires.vi`, docs/test-methods.md). Adding the
+  node names waits for a LabVIEW restart.
 - **WP 9: in progress.**
   - Run 10 (client REST driver): 15 k tokens per method, against 24 k in
     run 8.

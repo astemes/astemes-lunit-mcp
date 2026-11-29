@@ -592,7 +592,30 @@ def _finish(cls: Path, vi_path: str, icon_text: str = "") -> tuple[bool, str]:
                  f'"{M.IN}" and "{M.OUT}")')
     if r.get("icon") and r["icon"] != "ok":
         line += f"; icon: {r['icon']}"
+    if not ok:
+        line += "\n" + _broken_report(vi)
     return ok, line
+
+
+def _broken_report(vi: Path) -> str:
+    """The broken wires of a VI (Broken Wires.vi), one line each: the
+    terminals it joins, the source first."""
+    try:
+        rows = [r for r in _call("broken", str(vi)).replace("\r", "").split("\n") if r.strip()]
+    except Exception as e:  # the report is a help, not the result
+        return f"  (could not read the broken wires: {e})"
+    if not rows:
+        return ("  no broken wire: a subVI is missing or broken (was every callee open "
+                "when the VI was generated?)")
+    out = []
+    for r in rows[:10]:
+        parts = [p.strip() for p in r.split(";") if p.strip()]
+        src = [p[1:] for p in parts if p.startswith(">")]
+        sinks = [p for p in parts if not p.startswith(">")]
+        out.append(f"  broken wire: {', '.join(src) or '?'} -> {', '.join(sinks) or '?'}")
+    if len(rows) > 10:
+        out.append(f"  ... {len(rows) - 10} more")
+    return "\n".join(out)
 
 
 @_tool()
@@ -608,8 +631,8 @@ def lunit_add_test_methods(test_class: str, vi_paths: list[str], run: bool = Tru
     results = [_finish(cls, p) for p in vi_paths]
     lines = [l for _, l in results]
     if not all(ok for ok, _ in results):
-        lines.append("BROKEN: open the VI in LabVIEW and read its error list; most often a "
-                     "wire of the wrong type or a subVI that was not loaded when it was generated")
+        lines.append("BROKEN: a broken wire joins two terminals of different types; fix the "
+                     "spec value or the output it reads, remove the method and write it again")
     elif run:
         lines.append(lunit_run_tests(str(cls)))
     return "\n".join(lines)
@@ -638,8 +661,7 @@ def lunit_add_test_method(test_class: str, vi_path: str, icon_text: str = "") ->
     if r.get("icon"):
         lines.append(f"icon: {r['icon']}")
     lines.append("executable" if state not in ("", "0") else
-                 "BROKEN: open the VI in LabVIEW and read its error list; most often a wire "
-                 "of the wrong type or a subVI that was not loaded when it was generated")
+                 "BROKEN:\n" + _broken_report(vi))
     return "\n".join(lines)
 
 

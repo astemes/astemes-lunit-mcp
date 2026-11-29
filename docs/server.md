@@ -51,6 +51,7 @@ agent ──stdio/MCP──▶ Python server ──TCP 127.0.0.1──▶ LUnit 
 | `nodes` | VI path | one line per diagram node, nested ones too: class, label, callee path | `Read Diagram Nodes.vi` (docs/side-effects.md) |
 | `remove_members` | class path, pattern | removed file names | `Remove Class Members.vi` |
 | `name_by` | class path, field | the unbundled names in `Build Parameters.vi` after the change | `Name Scenarios By Field.vi` (docs/create-test.md) |
+| `broken` | VI path | one line per broken wire: its terminal names, the source marked `>` | `Broken Wires.vi` (docs/test-methods.md) |
 | `remove_labels` | VI path | one line per free label: class, deleted or kept | `Remove Free Labels.vi` (docs/create-test.md) |
 | `terminals` | VI path | the VI's qualified name, then per connector pane terminal a 0x1E-led line `T idx in/out rule label` and its Describe Type rows | `Read Terminals.vi` (docs/method-spec.md) |
 | `unsaved` | VI or control paths... | names with unsaved changes, one per line | `Unsaved VIs.vi` |

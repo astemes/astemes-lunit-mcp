@@ -56,6 +56,34 @@ Returns the target VI path (the class folder) and an AIXML document:
 The Python tool warns when fewer than two terminals were retyped and says
 "BROKEN" when the state is 0.
 
+### Why a method is broken (`Broken Wires.vi`)
+
+On BROKEN the tool calls `Broken Wires.vi` (server command `broken`) and
+adds one line per broken wire, `broken wire: <source> -> <sinks>`, with the
+names of the terminals the wire joins (at most 10 lines).
+
+1. `TRef Traverse for References.vi` finds every object of class `Wire` on
+   the block diagram, nested structures included.
+2. Each reference goes through `To More Specific Class` (`Wire`), then
+   `Is Broken?`.
+3. For a broken wire, `Terminals[]` gives each terminal's `Name` and
+   `Is Source?`. The source is marked with a leading `>`.
+4. Reads only; nothing is saved.
+
+When no wire is broken, the report says a subVI is missing or broken
+(most often a callee that was not open when the VI was converted).
+
+Measured 2026-11-29:
+- A VI with a string constant wired into `Add` answered `>text; x;`.
+- A server-written test method with the error cluster wired into the
+  driver's `Serial` input answered
+  `broken wire: error out -> error in (no error), Serial`.
+
+Open: the terminal names do not say which node they belong to (`error out`
+of which call). Next step: per terminal read `Owner`, cast it to `SubVI`
+and read `VI Name`. Not done yet, because regenerating a callee of the
+loaded server VI needs a LabVIEW restart (error 1357).
+
 Both Quick Drop VIs exist in LabVIEW 2020 at the same paths
 (`resource\dialog\QuickDrop\plugins\_Arrange VIWin SubVIs\` and
 `vi.lib\LabVIEW Icon API\Set Text Icon\`), checked 2026-11-29.

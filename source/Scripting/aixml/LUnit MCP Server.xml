@@ -321,6 +321,17 @@
               <Tunnel _id="Out2" inputs="value:9995.err" uid="9998" uid_parent="9990"/>
               <Tunnel _id="Out3" inputs="value:9996.value" uid="9999" uid_parent="9990"/>
             </CaseFrame>
+            <CaseFrame selector="&quot;broken&quot;" selectout="" uid="9940" uid_parent="500">
+              <Tunnel _id="In1" outputs="value:9941.a1" uid="9941" uid_parent="9940"/>
+              <Tunnel _id="In2" outputs="value:" uid="9942" uid_parent="9940"/>
+              <Tunnel _id="In3" outputs="value:" uid="9943" uid_parent="9940"/>
+              <Node _name="String To Path" inputs="string:9941.a1" outputs="path:9944.v" uid="9944" uid_parent="9940"/>
+              <Call target="Broken Wires.vi" inputs="VI Path:9944.v,error in (no error):" outputs="Report:9945.r,error out:9945.err" uid="9945" uid_parent="9940"/>
+              <Constant _name="No Quit" outputs="value:9946.value" type="bool" uid="9946" uid_parent="9940" value="false"/>
+              <Tunnel _id="Out1" inputs="value:9945.r" uid="9947" uid_parent="9940"/>
+              <Tunnel _id="Out2" inputs="value:9945.err" uid="9948" uid_parent="9940"/>
+              <Tunnel _id="Out3" inputs="value:9946.value" uid="9949" uid_parent="9940"/>
+            </CaseFrame>
             <CaseFrame selector="&quot;unsaved&quot;" selectout="" uid="980" uid_parent="500">
               <Tunnel _id="In1" outputs="value:" uid="981" uid_parent="980"/>
               <Tunnel _id="In2" outputs="value:" uid="982" uid_parent="980"/>

@@ -48,6 +48,7 @@ agent ──stdio/MCP──▶ Python server ──TCP 127.0.0.1──▶ LUnit 
 | `edit_field` | class path, operation (0 add, 1 remove, 2 rename), field, argument, enum items... | `ok` | `Edit Parameters Field.vi` |
 | `create_test` | project path, folder, class name, plain (`1`/`0`), project folder | the new class path | `Create Test Class.vi` (docs/create-test.md) |
 | `create_mock` | interface path, mock class path, project path, project folder | created files, one per line | `Create Mock.vi` (docs/mocks.md) |
+| `update_mock` | project path, mock class path | the mock class name | `Update Mock.vi` (docs/mocks.md) |
 | `nodes` | VI path | one line per diagram node, nested ones too: class, label, callee path | `Read Diagram Nodes.vi` (docs/side-effects.md) |
 | `remove_members` | class path, pattern | removed file names | `Remove Class Members.vi` |
 | `name_by` | class path, field | the unbundled names in `Build Parameters.vi` after the change | `Name Scenarios By Field.vi` (docs/create-test.md) |

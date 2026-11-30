@@ -406,3 +406,45 @@ def test_create_test_refuses_long_class_path(tmp_path):
     with pytest.raises(Exception, match="too long"):
         S.lunit_create_test(str(tmp_path / "p.lvproj"), "Example Instrument Driver Output Action Parameterized Test",
                             str(deep), parameterized=False)
+
+
+def _mock_project(tmp_path, parents):
+    d = tmp_path / "Mock Serial"
+    d.mkdir()
+    items = "".join(f'<Item Name="{n}" Type="Parent" URL="x"/>' for n in parents)
+    (d / "Mock Serial.lvclass").write_text(
+        f'<Library LVVersion="20008000">{items}<Item Name="Read.vi" Type="VI" URL="../Read.vi"/></Library>',
+        encoding="utf-8")
+    (d / "Read.vi").write_bytes(b"")
+    proj = tmp_path / "p.lvproj"
+    proj.write_text('<Project><Item Name="My Computer" Type="My Computer">'
+                    '<Item Name="Mock Serial.lvclass" Type="LVClass" URL="../Mock Serial/Mock Serial.lvclass"/>'
+                    '</Item></Project>', encoding="utf-8")
+    return proj, d / "Mock Serial.lvclass"
+
+
+def test_update_mock_refuses_a_class_that_is_not_a_mock(tmp_path, monkeypatch):
+    import pytest
+    from lunit_mcp import server as S
+    monkeypatch.setattr(S, "_project", None)
+    proj, cls = _mock_project(tmp_path, ["Serial.lvclass"])
+    with pytest.raises(Exception, match="not an LMock mock"):
+        S.lmock_update_mock(str(proj), str(cls))
+
+
+def test_update_mock_reports_added_and_removed_files(tmp_path, monkeypatch):
+    from lunit_mcp import server as S
+    monkeypatch.setattr(S, "_project", None)
+    proj, cls = _mock_project(tmp_path, ["Mock.lvclass", "Serial.lvclass"])
+    sent = []
+
+    def fake(cmd, *args):
+        sent.append((cmd, *args))
+        (cls.parent / "Read.vi").unlink()
+        (cls.parent / "Flush.vi").write_bytes(b"")
+        return "Mock Serial.lvclass"
+
+    monkeypatch.setattr(S, "_call", fake)
+    out = S.lmock_update_mock(str(proj), str(cls))
+    assert sent == [("update_mock", str(proj.resolve()), str(cls.resolve()))]
+    assert "added: Flush.vi" in out and "removed: Read.vi" in out

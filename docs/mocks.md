@@ -23,6 +23,24 @@ base folder exists; the server is not running in another project.
 
 **Result:** the mock class path, the project folder and the created files.
 
+## `lmock_update_mock(project, mock)`
+
+Regenerates a mock after its interface changed: a method added, removed or
+with other terminals. It is LMock's right-click Update Mock, without the
+active project and without a dialog (Spike 04 WP 2,
+[lmock-update-in-project.md](lmock-update-in-project.md)).
+
+- Checks before anything is written: `mock` is a `.lvclass` in the project
+  and inherits LMock's `Mock.lvclass`.
+- Server command `update_mock` calls `Update Mock.vi`, which opens the
+  project, calls `LMock Mock Class Updater.lvclass:LMock Update Mock Class
+  In Project.vi` from vi.lib (LMock 1.4.15 or later) and saves the project.
+- It calls the installed LMock, never the LMock source: the source
+  generator would make the mock inherit the source copy of `Mock.lvclass`.
+- Returns the mock's member VIs and the files added to and removed from
+  the mock's folder. Tests that use a removed method stay broken; the agent
+  fixes them after.
+
 ## `Create Mock.vi`
 
 Inputs: `Interface Path`, `Mock Class Path`, `Project Path`, `Project

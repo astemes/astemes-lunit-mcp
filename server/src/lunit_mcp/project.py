@@ -92,6 +92,17 @@ def member_vis(lvclass: Path) -> list[Path]:
             and not it.get("URL", "").startswith("/<")]
 
 
+MOCK_PARENT = "Mock.lvclass"  # every LMock mock inherits LMock's Mock.lvclass
+
+
+def folder_files(folder: Path) -> set[str]:
+    """Names of the files directly in a folder (empty if it is missing)."""
+    try:
+        return {p.name for p in folder.iterdir() if p.is_file()}
+    except OSError:
+        return set()
+
+
 _PARENT = re.compile(r'<Item Name="([^"]+)" Type="Parent"')
 _TEST_PARENTS = {"Test Case.lvclass", "Parameterized Test Case.lvclass"}
 

@@ -46,6 +46,11 @@ given project wherever the old one read the active project:
 
 Errors are returned, nothing is shown. The project is not closed and not
 saved by the VI (the caller decides).
+No VI in the chain closes the Project reference: it belongs to the
+caller. (The copies first kept the old `Close Reference` of the project
+in `Disconnect from Library In Project.vi` and `Add New to Project In
+Project.vi`; measured 2026-11-30, `Substitute Class In Project.vi` then
+answered error 1055 on the closed reference.)
 
 ## New private members
 

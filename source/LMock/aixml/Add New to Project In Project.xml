@@ -21,9 +21,8 @@
       <Tunnel _id="In2" outputs="value:" uid="984" uid_parent="855"/>
       <Tunnel _id="In3" outputs="value:9004.value" uid="9004" uid_parent="855"/>
       <Node _name="Property Node" fields="read+My Computer" inputs="reference:9004.value,error in (no error):906.value" outputs="My Computer:946.My Computer,reference out:946.reference out,error out:946.error out" type="{LV.Project}" uid="946" uid_parent="855"/>
-      <Node _name="Close Reference" inputs="reference:946.reference out,error in (no error):946.error out" outputs="error out:210.error out" uid="210" uid_parent="855"/>
       <Tunnel _id="Out1" inputs="value:946.My Computer" uid="879" uid_parent="855"/>
-      <Tunnel _id="Out2" inputs="value:210.error out" uid="894" uid_parent="855"/>
+      <Tunnel _id="Out2" inputs="value:946.error out" uid="894" uid_parent="855"/>
     </CaseFrame>
     <Tunnel _id="Out1" outputs="value:880.value" uid="880" uid_parent="840"/>
     <Tunnel _id="Out2" outputs="value:895.value" uid="895" uid_parent="840"/>

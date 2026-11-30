@@ -1,0 +1,12 @@
+<VI _name="Update Mock.vi" description="Regenerates the LMock mock class at Mock Class Path from its parent interface, in the project at Project Path, with LMock's Update Mock Class In Project.vi (the right-click Update Mock menu, without the active project and without a dialog), then saves the project. Report: the name of the mock class.">
+  <Control _name="Project Path" conIdx="11" connection="required" outputs="value:100.value" type="path" uid="100" uid_parent="root" value=""/>
+  <Control _name="Mock Class Path" conIdx="10" connection="required" outputs="value:101.value" type="path" uid="101" uid_parent="root" value=""/>
+  <Control _name="error in (no error)" conIdx="8" connection="recommended" outputs="value:103.value" type="cluster{bool.status,int32.code,string.source}" uid="103" uid_parent="root" value="[false,0,]"/>
+  <Node _name="Invoke Node" target="Project:Open" type="{LV.Application}" inputs="Path:100.value,error in (no error):103.value" outputs="reference out:,error out:110.err,Project:110.proj" uid="110" uid_parent="root"/>
+  <Call target="LMock Mock Class Updater.lvclass\3ALMock Update Mock Class In Project.vi" inputs="Project:110.proj,Mock Class Path:101.value,error in (no error):110.err" outputs="error out:120.err" uid="120" uid_parent="root"/>
+  <Node _name="Invoke Node" target="Save" type="{LV.Project}" inputs="reference:110.proj,error in (no error):120.err" outputs="reference out:,error out:130.err" uid="130" uid_parent="root"/>
+  <Node _name="Close Reference" inputs="reference:110.proj,error in (no error):130.err" outputs="error out:140.err" uid="140" uid_parent="root"/>
+  <Node _name="Strip Path" inputs="path:101.value" outputs="stripped path:,name:150.name" uid="150" uid_parent="root"/>
+  <Indicator _name="Report" conIdx="3" connection="recommended" inputs="value:150.name" type="string" uid="600" uid_parent="root" value=""/>
+  <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:140.err" type="cluster{bool.status,int32.code,string.source}" uid="601" uid_parent="root" value="[false,0,]"/>
+</VI>

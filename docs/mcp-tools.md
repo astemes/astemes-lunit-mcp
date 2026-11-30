@@ -99,6 +99,7 @@ project plus a filter: a class path is the filter. Cases are passed flat.
 | `lunit_create_test` | project, class name, folder, parameterized, field list, project folder | Built: the new class path, its folder and fields ([create-test.md](create-test.md)) |
 | `lunit_remove_test_method` | test class, method name | Built: removes a test method from the class and deletes the file ([test-methods.md](test-methods.md)) |
 | `lmock_create_mock` | project, interface, mock name, folder, project folder | Built: the mock class and its files ([mocks.md](mocks.md)) |
+| `lmock_update_mock` | project, mock class | Built, not measured yet: regenerates the mock from its interface ([mocks.md](mocks.md)) |
 | `lunit_add_parameter` | test class, label, type, default value | Built: the new field list, saved and broken VIs |
 | `lunit_remove_parameter` | test class, label | Built: the new field list, saved and broken VIs |
 | `lunit_rename_parameter` | test class, old label, new label | Built: the new field list, saved and broken VIs |

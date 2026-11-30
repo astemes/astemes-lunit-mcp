@@ -22,8 +22,7 @@
   <Node _name="Invoke Node" inputs="reference:1535.value,error in (no error):1774.value" outputs="reference out:,error out:1657.error out" target="Delete" type="{LV.ProjectItem}" uid="1657" uid_parent="root"/>
   <Node _name="Close Reference" inputs="reference:902.Children[],error in (no error):1657.error out" outputs="error out:" uid="2844" uid_parent="root"/>
   <Node _name="Property Node" fields="read+My Computer" inputs="reference:9001.value,error in (no error):1657.error out" outputs="My Computer:2448.My Computer,reference out:2448.reference out,error out:2448.error out" type="{LV.Project}" uid="2448" uid_parent="root"/>
-  <Node _name="Close Reference" inputs="reference:2448.reference out,error in (no error):2448.error out" outputs="error out:242.error out" uid="242" uid_parent="root"/>
-  <Node _name="Invoke Node" inputs="reference:2448.My Computer,error in (no error):242.error out,Path:189.value" outputs="reference out:2567.reference out,error out:2567.error out,AddFile:" target="AddFile" type="{LV.TargetItem}" uid="2567" uid_parent="root"/>
+  <Node _name="Invoke Node" inputs="reference:2448.My Computer,error in (no error):2448.error out,Path:189.value" outputs="reference out:2567.reference out,error out:2567.error out,AddFile:" target="AddFile" type="{LV.TargetItem}" uid="2567" uid_parent="root"/>
   <Node _name="Close Reference" inputs="reference:2567.reference out,error in (no error):2567.error out" outputs="error out:437.error out" uid="437" uid_parent="root"/>
   <Call inputs="specific error code to clear (0\3A all):,error in (no error):437.error out" outputs="specific error cleared?:,error out:484.error out" target="Clear Errors.vi" uid="484" uid_parent="root"/>
   <Node _name="Merge Errors" inputs="error in:426.error out,error in:484.error out" outputs="error out:642.error out" uid="642" uid_parent="root"/>

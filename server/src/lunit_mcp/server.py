@@ -427,6 +427,38 @@ def lmock_create_mock(project: str, interface: str, mock_name: str = "",
 
 
 @_tool()
+def lmock_update_mock(project: str, mock: str) -> str:
+    """Regenerate an LMock mock class after its interface changed (what the
+    right-click Update Mock menu does, without a dialog): the mock is built
+    again from the interface it inherits, so it overrides each method the
+    interface has now and has a "When <method>" VI per method. mock is the
+    mock's .lvclass in the project. Tests that call a method the interface
+    no longer has stay broken: fix them after. Returns the mock's member VIs
+    and the files added and removed."""
+    cls = Path(_path(mock))
+    if cls.suffix.lower() != ".lvclass" or not cls.is_file():
+        raise ValueError(f"not a .lvclass file: {cls}")
+    if P.MOCK_PARENT not in P.parents(cls):
+        raise ValueError(f"not an LMock mock (it does not inherit {P.MOCK_PARENT}): {cls.name}")
+    proj = _use_project(project)
+    if not any(c.is_file() and c.samefile(cls) for c in P.classes(Path(proj))):
+        raise ValueError(f"{cls.name} is not in {Path(proj).name}")
+    before = P.folder_files(cls.parent)
+    _call("update_mock", proj, str(cls))
+    after = P.folder_files(cls.parent)
+    lines = [f"updated {cls.name}",
+             "members: " + ", ".join(sorted(p.name for p in P.member_vis(cls)))]
+    added, removed = sorted(after - before), sorted(before - after)
+    if added:
+        lines.append("added: " + ", ".join(added))
+    if removed:
+        lines.append("removed: " + ", ".join(removed))
+    lines.append("Run the tests: a test that sets an expectation on a removed method "
+                 "is broken now.")
+    return "\n".join(lines)
+
+
+@_tool()
 def lunit_check_side_effects(vi: str, limit: int = 400) -> str:
     """Before writing tests: list what the VI under test does to the outside
     world (file I/O, network, instruments, the command line, registry,

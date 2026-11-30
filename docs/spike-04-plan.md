@@ -14,7 +14,11 @@ and WP 7 measures the whole with a fresh agent.
 
 - **WP 0: done.** Open points from spike 03.
 - **WP 1: done.** `lunit_find_affected`.
-- WP 2 to WP 7: open.
+- **WP 5: built, not measured end to end.** `Remove Item From Project.vi`
+  and the Python side are done; `LUnit MCP Server.vi` needs a LabVIEW
+  restart before it can be regenerated with the `remove_item` command.
+- **WP 2: blocked on a decision** (below).
+- WP 3, 4, 6, 7: open.
 
 ### WP 0. Open points from spike 03
 
@@ -97,6 +101,19 @@ the change did not reach was rewritten, and the cost is recorded in
 docs/eval.md.
 
 ## Questions for Anton
+
+- WP 2: LMock's `LMock Update Mock Class.vi` cannot be called from the
+  server as it is. It finds the mock through `Project:Active Project`
+  (the IDE's frontmost project, not the server's), replaces the class with
+  `Replace Item With`, and ends in `Simple Error Handler.vi`, whose dialog
+  would block the server. Options: (a) our own `Update Mock.vi` that does
+  the same steps with the project the server opened and no dialog (about
+  three new VIs, the largest piece of this spike); (b) LMock gets a
+  non-interactive entry that takes a project reference (a change in the
+  LMock repository, which is ours too); (c) regenerate: remove the old
+  mock and create it again with `lmock_create_mock`, then repair the tests
+  that lost their links. My suggestion: (b), as the add-on split proposed
+  for `lunit_create_test`.
 
 - WP 3: which repair route? My suggestion is 1 (rebuild the spec from the
   exported AIXML): it needs nothing stored and works on tests written by

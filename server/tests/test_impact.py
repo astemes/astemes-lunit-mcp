@@ -92,3 +92,42 @@ def test_a_missing_subvi_is_matched_by_name(proj, monkeypatch):
     got = sorted((h.method.name, h.via[-1], h.change.kind) for h in rep.hits)
     assert got == [("Test B.vi", "Create.vi (missing)", "vi"),
                    ("Test B.vi", "Other Gone.vi (missing)", "missing")]
+
+
+def test_removal_of_a_test_class_in_its_own_folder(proj):
+    lv, _, t = proj
+    (t / "Tests").rename(t / "Driver Test")
+    lvt = lv.read_text(encoding="utf-8").replace("../Tests/Driver Test.lvclass", "../Driver Test/Driver Test.lvclass")
+    lv.write_text(lvt, encoding="utf-8")
+    r = I.removal(lv, t / "Driver Test/Driver Test.lvclass")
+    assert r.delete_dir == t / "Driver Test" and r.folder == ""
+    assert "folder" in I.delete_class_files(r) and not (t / "Driver Test").exists()
+
+
+def test_removal_in_a_shared_folder_deletes_only_the_class_files(proj):
+    lv, _, t = proj
+    (t / "Tests/Other.lvclass").write_text("x", encoding="utf-8")
+    r = I.removal(lv, t / "Tests/Driver Test.lvclass")
+    assert r.delete_dir is None
+    assert sorted(f.name for f in r.files) == ["Driver Test.lvclass", "Setup.vi", "Test A.vi", "Test B.vi"]
+
+
+@pytest.mark.parametrize("rel, msg", [("Driver/Driver.lvclass", "not an LUnit test class"),
+                                      ("Mock Serial/Mock Serial.lvclass", "not an LUnit test class")])
+def test_removal_refuses_code_and_mocks(proj, rel, msg):
+    lv, _, t = proj
+    with pytest.raises(ValueError, match=msg):
+        I.removal(lv, t / rel)
+
+
+def test_removal_refuses_a_class_with_children(proj):
+    lv, _, t = proj
+    f = t / "Tests2/Child Test.lvclass"
+    f.parent.mkdir()
+    f.write_text('<Library><Item Name="Driver Test.lvclass" Type="Parent" URL="../../Tests/Driver Test.lvclass"/></Library>',
+                 encoding="utf-8")
+    lv.write_text(lv.read_text(encoding="utf-8").replace(
+        "</Item></Project>", '<Item Name="Child Test.lvclass" Type="LVClass" URL="../Tests2/Child Test.lvclass"/></Item></Project>'),
+        encoding="utf-8")
+    with pytest.raises(ValueError, match="inherit from Driver Test.lvclass"):
+        I.removal(lv, t / "Tests/Driver Test.lvclass")

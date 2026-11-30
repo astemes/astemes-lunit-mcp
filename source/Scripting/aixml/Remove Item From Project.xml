@@ -1,0 +1,46 @@
+<VI _name="Remove Item From Project.vi" description="Removes the item with path Item Path (for example a test class) from the virtual folder Folder of the project (names separated by /, empty for My Computer) and saves the project. The files stay on disk. Report: the name of the removed item. A folder or an item that is not there gives an error, and the project is not saved.">
+  <Control _name="Project Path" conIdx="11" connection="required" outputs="value:100.value" type="path" uid="100" uid_parent="root" value=""/>
+  <Control _name="Folder" conIdx="10" connection="required" outputs="value:101.value" type="string" uid="101" uid_parent="root" value=""/>
+  <Control _name="Item Path" conIdx="9" connection="required" outputs="value:102.value" type="path" uid="102" uid_parent="root" value=""/>
+  <Control _name="error in (no error)" conIdx="8" connection="recommended" outputs="value:103.value" type="cluster{bool.status,int32.code,string.source}" uid="103" uid_parent="root" value="[false,0,]"/>
+  <Constant _name="slash" outputs="value:104.value" type="string" uid="104" uid_parent="root" value="/"/>
+  <Constant _name="string array" outputs="value:105.value" type="array{string}" uid="105" uid_parent="root" value="[]"/>
+  <Constant _name="format" outputs="value:106.value" type="string" uid="106" uid_parent="root" value="%s"/>
+  <Node _name="Invoke Node" target="Project:Open" type="{LV.Application}" inputs="Path:100.value,error in (no error):103.value" outputs="reference out:,error out:110.err,Project:110.proj" uid="110" uid_parent="root"/>
+  <Node _name="Property Node" fields="read+My Computer" type="{LV.Project}" inputs="reference:110.proj,error in (no error):110.err" outputs="My Computer:111.mc,reference out:,error out:111.err" uid="111" uid_parent="root"/>
+  <Node _name="Spreadsheet String To Array" inputs="format string:106.value,spreadsheet string:101.value,array type (2D Dbl):105.value,delimiter (Tab):104.value" outputs="array:112.parts" uid="112" uid_parent="root"/>
+  <Structure _name="For Loop" count="" maxin="" maxout="" uid="200" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:112.parts" mode="index" outputs="value:201.part" uid="201" uid_parent="200"/>
+    <ShiftReg uid="203" uid_parent="200">
+      <Left inputs="value:111.mc" outputs="value:204.cur" uid="204" uid_parent="203"/>
+      <Right inputs="value:232.item" outputs="value:205.folder" uid="205" uid_parent="203"/>
+    </ShiftReg>
+    <ShiftReg uid="206" uid_parent="200">
+      <Left inputs="value:111.err" outputs="value:207.e" uid="207" uid_parent="206"/>
+      <Right inputs="value:210.err" outputs="value:208.err" uid="208" uid_parent="206"/>
+    </ShiftReg>
+    <Node _name="Property Node" fields="read+Owned Items[]" type="{LV.ProjectItem}" inputs="reference:204.cur,error in (no error):207.e" outputs="Owned Items[]:210.items,reference out:,error out:210.err" uid="210" uid_parent="200"/>
+    <Structure _name="For Loop" count="" maxin="" maxout="" uid="220" uid_parent="200">
+      <Tunnel _id="In1" inputs="value:210.items" mode="index" outputs="value:221.it" uid="221" uid_parent="220"/>
+      <Node _name="Property Node" fields="read+Name" type="{LV.ProjectItem}" inputs="reference:221.it,error in (no error):" outputs="Name:222.n,reference out:,error out:" uid="222" uid_parent="220"/>
+      <Tunnel _id="Out1" inputs="value:222.n" mode="index" outputs="value:223.names" uid="223" uid_parent="220"/>
+    </Structure>
+    <Node _name="Search 1D Array" inputs="1D array:223.names,element:201.part,start index (0):" outputs="index of element:230.idx" uid="230" uid_parent="200"/>
+    <Node _name="Index Array" inputs="array:210.items,index:230.idx" outputs="element:232.item" uid="232" uid_parent="200"/>
+  </Structure>
+  <Node _name="Property Node" fields="read+Owned Items[]" type="{LV.ProjectItem}" inputs="reference:205.folder,error in (no error):208.err" outputs="Owned Items[]:300.items,reference out:,error out:300.err" uid="300" uid_parent="root"/>
+  <Structure _name="For Loop" count="" maxin="" maxout="" uid="310" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:300.items" mode="index" outputs="value:311.it" uid="311" uid_parent="310"/>
+    <Node _name="Property Node" fields="read+Path" type="{LV.ProjectItem}" inputs="reference:311.it,error in (no error):" outputs="Path:312.p,reference out:,error out:" uid="312" uid_parent="310"/>
+    <Tunnel _id="Out1" inputs="value:312.p" mode="index" outputs="value:313.paths" uid="313" uid_parent="310"/>
+  </Structure>
+  <Node _name="Search 1D Array" inputs="1D array:313.paths,element:102.value,start index (0):" outputs="index of element:320.idx" uid="320" uid_parent="root"/>
+  <Node _name="Index Array" inputs="array:300.items,index:320.idx" outputs="element:321.item" uid="321" uid_parent="root"/>
+  <Node _name="Invoke Node" target="Delete" type="{LV.ProjectItem}" inputs="reference:321.item,error in (no error):300.err" outputs="reference out:,error out:322.err" uid="322" uid_parent="root"/>
+  <Node _name="Invoke Node" target="Save" type="{LV.Project}" inputs="reference:110.proj,error in (no error):322.err" outputs="reference out:,error out:323.err" uid="323" uid_parent="root"/>
+  <Node _name="Close Reference" inputs="reference:300.items,error in (no error):323.err" outputs="error out:324.err" uid="324" uid_parent="root"/>
+  <Node _name="Close Reference" inputs="reference:110.proj,error in (no error):324.err" outputs="error out:325.err" uid="325" uid_parent="root"/>
+  <Node _name="Strip Path" inputs="path:102.value" outputs="stripped path:,name:330.name" uid="330" uid_parent="root"/>
+  <Indicator _name="Report" conIdx="3" connection="recommended" inputs="value:330.name" type="string" uid="600" uid_parent="root" value=""/>
+  <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:325.err" type="cluster{bool.status,int32.code,string.source}" uid="601" uid_parent="root" value="[false,0,]"/>
+</VI>

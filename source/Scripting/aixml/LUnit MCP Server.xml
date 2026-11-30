@@ -96,7 +96,7 @@
               <Tunnel _id="In1" outputs="value:" uid="511" uid_parent="510"/>
               <Tunnel _id="In2" outputs="value:" uid="512" uid_parent="510"/>
               <Tunnel _id="In3" outputs="value:" uid="9600" uid_parent="510"/>
-              <Constant _name="Version" outputs="value:513.value" type="string" uid="513" uid_parent="510" value="LUnit MCP 0.5"/>
+              <Constant _name="Version" outputs="value:513.value" type="string" uid="513" uid_parent="510" value="LUnit MCP 0.6"/>
               <Constant _name="No Error" outputs="value:514.value" type="cluster{bool.status,int32.code,string.source}" uid="514" uid_parent="510" value="[false,0,]"/>
               <Constant _name="No Quit" outputs="value:515.value" type="bool" uid="515" uid_parent="510" value="false"/>
               <Tunnel _id="Out1" inputs="value:513.value" uid="516" uid_parent="510"/>
@@ -287,6 +287,20 @@
               <Tunnel _id="Out1" inputs="value:9965.r" uid="9967" uid_parent="9960"/>
               <Tunnel _id="Out2" inputs="value:9965.err" uid="9968" uid_parent="9960"/>
               <Tunnel _id="Out3" inputs="value:9966.value" uid="9969" uid_parent="9960"/>
+            </CaseFrame>
+            <CaseFrame selector="&quot;remove_item&quot;" selectout="" uid="9810" uid_parent="500">
+              <Tunnel _id="In1" outputs="value:9811.a1" uid="9811" uid_parent="9810"/>
+              <Tunnel _id="In2" outputs="value:9812.a2" uid="9812" uid_parent="9810"/>
+              <Tunnel _id="In3" outputs="value:9813.f" uid="9813" uid_parent="9810"/>
+              <Node _name="String To Path" inputs="string:9811.a1" outputs="path:9814.p" uid="9814" uid_parent="9810"/>
+              <Node _name="String To Path" inputs="string:9812.a2" outputs="path:9815.i" uid="9815" uid_parent="9810"/>
+              <Constant _name="three" outputs="value:9816.value" type="int32" uid="9816" uid_parent="9810" value="3"/>
+              <Node _name="Index Array" inputs="array:9813.f,index:9816.value" outputs="element:9817.folder" uid="9817" uid_parent="9810"/>
+              <Call target="Remove Item From Project.vi" inputs="Project Path:9814.p,Folder:9817.folder,Item Path:9815.i,error in (no error):" outputs="Report:9818.r,error out:9818.err" uid="9818" uid_parent="9810"/>
+              <Constant _name="No Quit" outputs="value:9819.value" type="bool" uid="9819" uid_parent="9810" value="false"/>
+              <Tunnel _id="Out1" inputs="value:9818.r" uid="9820" uid_parent="9810"/>
+              <Tunnel _id="Out2" inputs="value:9818.err" uid="9821" uid_parent="9810"/>
+              <Tunnel _id="Out3" inputs="value:9819.value" uid="9822" uid_parent="9810"/>
             </CaseFrame>
             <CaseFrame selector="&quot;remove_members&quot;" selectout="" uid="9970" uid_parent="500">
               <Tunnel _id="In1" outputs="value:9971.a1" uid="9971" uid_parent="9970"/>

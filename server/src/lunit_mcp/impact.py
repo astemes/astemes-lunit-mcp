@@ -256,3 +256,49 @@ def format_report(rep: Impact, broken: Callable[[Path], list[str]] | None = None
                      + (", directly or through the project VIs below it" if rep.transitive
                         else " directly"))
     return "\n".join(lines)
+
+
+# --- removing a test class ----------------------------------------------------
+
+@dataclass
+class Removal:
+    cls: Path
+    folder: str              # virtual folder in the project, "" for My Computer
+    delete_dir: Path | None  # the class folder, when it holds only this class
+    files: list[Path]        # else: the class file and its members
+
+
+_OTHER_OWNERS = (".lvclass", ".lvlib", ".lvproj", ".lvlibp")
+
+
+def removal(lvproj: Path, cls: Path) -> Removal:
+    """Check that cls can be removed and say what goes. Raises ValueError
+    with the reason; nothing is touched here."""
+    if not _is_test_class(cls):
+        raise ValueError(f"{cls.name} is not an LUnit test class (it does not inherit from "
+                         f"{' or '.join(sorted(P._TEST_PARENTS))}); only test classes are removed")
+    where = [f for f, c in P.class_folders(lvproj) if _key(c) == _key(cls)]
+    if not where:
+        raise ValueError(f"{cls.name} is not in {lvproj.name} under My Computer "
+                         "(a class inside a library is not removed)")
+    heirs = [c.name for c in P.classes(lvproj)
+             if _key(c) != _key(cls) and cls.name.lower() in ancestors(c) - {c.name.lower()}]
+    if heirs:
+        raise ValueError(f"{', '.join(heirs)} inherit from {cls.name}; remove them first")
+    d = cls.parent
+    others = [f for f in d.rglob("*") if f.suffix.lower() in _OTHER_OWNERS and _key(f) != _key(cls)]
+    alone = (not others and d.name.lower() == cls.stem.lower()
+             and _key(d) != _key(lvproj.parent))
+    if alone:
+        return Removal(cls, where[0], d, [])
+    return Removal(cls, where[0], None, [cls] + [v for v in P.member_vis(cls) if v.is_file()])
+
+
+def delete_class_files(r: Removal) -> str:
+    import shutil
+    if r.delete_dir is not None:
+        shutil.rmtree(r.delete_dir)
+        return f"folder {r.delete_dir}"
+    for f in r.files:
+        f.unlink(missing_ok=True)
+    return f"{len(r.files)} files: " + ", ".join(f.name for f in r.files)

@@ -731,6 +731,22 @@ def lunit_remove_test_method(test_class: str, method: str) -> str:
 
 
 @_tool()
+def lunit_remove_test_class(project: str, test_class: str) -> str:
+    """Remove a test class from the project and delete its files: a class
+    started again, or left empty by a run that stopped. Only LUnit test
+    classes are removed (never code under test or a mock), and only when no
+    other class inherits from them. The class folder is deleted when it
+    holds only this class, else the class file and its members."""
+    proj = Path(_use_project(project))
+    cls = _class_path(test_class)
+    plan = I.removal(proj, cls)
+    _call("remove_item", str(proj), str(cls), plan.folder)
+    deleted = I.delete_class_files(plan)
+    return (f"removed {cls.name} from project folder {plan.folder or '(root)'}\n"
+            f"deleted {deleted}")
+
+
+@_tool()
 def lunit_get_test_cases(test_class: str) -> str:
     """List the cases in a parameterized LUnit test's Parameters.vi, one line
     each: `#index "name": field=value, ...`. The name is the one LUnit shows;

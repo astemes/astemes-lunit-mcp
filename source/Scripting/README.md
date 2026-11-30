@@ -23,6 +23,7 @@ See [docs/spike-01-parameters-roundtrip.md](../../docs/spike-01-parameters-round
 | `Find Project Folder.vi` | Project item of a virtual folder, created if missing (docs/create-test.md) |
 | `Create Mock.vi` | LMock mock of a class or interface, added to a project folder (docs/mocks.md) |
 | `Read Diagram Nodes.vi` | Class, label and callee of each block diagram node, inside structures too (docs/side-effects.md) |
+| `Remove Item From Project.vi` | Removes an item (a test class) from a project folder and saves the project; the files stay (docs/remove-test-class.md) |
 | `Remove Class Members.vi` | Deletes the class members whose name matches a pattern, saves the class, deletes the files |
 | `Broken Wires.vi` | Lists the broken wires on a VI's block diagram, the terminal names each joins with the source marked `>`; used for the BROKEN report (docs/test-methods.md) |
 | `Remove Free Labels.vi` | Deletes the free labels (class `Text`) on a VI's block diagram and saves it; used on a new class's `Parameters.vi` (docs/create-test.md) |

@@ -21,7 +21,9 @@
   <Constant _name="Wait" outputs="value:133.value" type="bool" uid="133" uid_parent="root" value="true"/>
   <Node _name="Invoke Node" target="Ctrl Val.Set" type="{LV.VI}" inputs="reference:130.vi,error in (no error):130.err,Control Name:131.value,Value:113.port" outputs="reference out:,error out:140.err" uid="140" uid_parent="root"/>
   <Node _name="Invoke Node" target="Ctrl Val.Set" type="{LV.VI}" inputs="reference:130.vi,error in (no error):140.err,Control Name:132.value,Value:114.idle" outputs="reference out:,error out:141.err" uid="141" uid_parent="root"/>
-  <Node _name="Invoke Node" target="Run VI" type="{LV.VI}" inputs="reference:130.vi,error in (no error):141.err,Wait until done:133.value" outputs="reference out:,error out:142.err" uid="142" uid_parent="root"/>
+  <Constant _name="Project Name" outputs="value:134.value" type="string" uid="134" uid_parent="root" value="Project Path"/>
+  <Node _name="Invoke Node" target="Ctrl Val.Set" type="{LV.VI}" inputs="reference:130.vi,error in (no error):141.err,Control Name:134.value,Value:110.proj" outputs="reference out:,error out:135.err" uid="135" uid_parent="root"/>
+  <Node _name="Invoke Node" target="Run VI" type="{LV.VI}" inputs="reference:130.vi,error in (no error):135.err,Wait until done:133.value" outputs="reference out:,error out:142.err" uid="142" uid_parent="root"/>
   <Constant _name="Error Name" outputs="value:143.value" type="string" uid="143" uid_parent="root" value="error out"/>
   <Node _name="Invoke Node" target="Ctrl Val.Get" type="{LV.VI}" inputs="reference:130.vi,error in (no error):142.err,Control Name:143.value" outputs="reference out:,error out:144.err,Value:144.ev" uid="144" uid_parent="root"/>
   <Constant _name="Error Type" outputs="value:145.value" type="cluster{bool.status,int32.code,string.source}" uid="145" uid_parent="root" value="[false,0,]"/>

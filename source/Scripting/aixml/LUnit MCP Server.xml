@@ -1,5 +1,6 @@
 <VI _name="LUnit MCP Server.vi" description="Command server for the LUnit MCP Python server. Run it from the project that holds the test classes\2C so scripting runs in that application instance.\0A\0AListens on 127.0.0.1\3APort\2C one connection at a time\2C many requests per connection. Each message is a 4-byte big-endian length followed by a flattened 1D string array. Request\3A [command\2C args...]. Reply\3A [code\2C payload]\2C code 0 on success\2C otherwise the LabVIEW error code with the error source as payload.\0A\0ACommands\3A ping\3B read_cases class\3B describe class\3B names class\3B write_cases class json\3B run_tests target report\3B edit_field class op field arg items...\3B save_changed class vis...\3B create_test project folder name\3B unsaved vis...\3B shutdown. Unknown command\3A error 5310. Stops on shutdown\2C on Stop\2C or after Idle Stop (ms) without a connection when that is above 0 (for tests). See docs/server.md.">
   <Control _name="Port" conIdx="11" connection="recommended" outputs="value:101.value" type="uint16" uid="101" uid_parent="root" value="58431"/>
+  <Control _name="Project Path" conIdx="9" connection="recommended" outputs="value:98.value" type="string" uid="98" uid_parent="root" value=""/>
   <Control _name="Idle Stop (ms)" conIdx="10" connection="recommended" outputs="value:99.value" type="int32" uid="99" uid_parent="root" value="0"/>
   <Constant _name="Address" outputs="value:102.value" type="string" uid="102" uid_parent="root" value="127.0.0.1"/>
   <Constant _name="Wait ms" outputs="value:103.value" type="int32" uid="103" uid_parent="root" value="250"/>
@@ -96,12 +97,25 @@
               <Tunnel _id="In1" outputs="value:" uid="511" uid_parent="510"/>
               <Tunnel _id="In2" outputs="value:" uid="512" uid_parent="510"/>
               <Tunnel _id="In3" outputs="value:" uid="9600" uid_parent="510"/>
-              <Constant _name="Version" outputs="value:513.value" type="string" uid="513" uid_parent="510" value="LUnit MCP 0.7"/>
+              <Constant _name="Version" outputs="value:513.value" type="string" uid="513" uid_parent="510" value="LUnit MCP 0.8"/>
               <Constant _name="No Error" outputs="value:514.value" type="cluster{bool.status,int32.code,string.source}" uid="514" uid_parent="510" value="[false,0,]"/>
               <Constant _name="No Quit" outputs="value:515.value" type="bool" uid="515" uid_parent="510" value="false"/>
               <Tunnel _id="Out1" inputs="value:513.value" uid="516" uid_parent="510"/>
               <Tunnel _id="Out2" inputs="value:514.value" uid="517" uid_parent="510"/>
               <Tunnel _id="Out3" inputs="value:515.value" uid="518" uid_parent="510"/>
+            </CaseFrame>
+            <CaseFrame selector="&quot;project&quot;" selectout="" uid="7600" uid_parent="500">
+              <Tunnel _id="In1" outputs="value:" uid="7601" uid_parent="7600"/>
+              <Tunnel _id="In2" outputs="value:" uid="7602" uid_parent="7600"/>
+              <Tunnel _id="In3" outputs="value:" uid="7603" uid_parent="7600"/>
+              <Constant _name="Control Name" outputs="value:7604.value" type="string" uid="7604" uid_parent="7600" value="Project Path"/>
+              <Constant _name="String Type" outputs="value:7605.value" type="string" uid="7605" uid_parent="7600" value=""/>
+              <Node _name="Invoke Node" target="Ctrl Val.Get" type="{LV.VI}" inputs="reference:,error in (no error):,Control Name:7604.value" outputs="reference out:,error out:7606.err,Value:7606.v" uid="7606" uid_parent="7600"/>
+              <Node _name="Variant To Data" inputs="variant:7606.v,type:7605.value,error in:7606.err" outputs="data:7607.path,error out:7607.err" uid="7607" uid_parent="7600"/>
+              <Constant _name="No Quit" outputs="value:7608.value" type="bool" uid="7608" uid_parent="7600" value="false"/>
+              <Tunnel _id="Out1" inputs="value:7607.path" uid="7609" uid_parent="7600"/>
+              <Tunnel _id="Out2" inputs="value:7607.err" uid="7610" uid_parent="7600"/>
+              <Tunnel _id="Out3" inputs="value:7608.value" uid="7611" uid_parent="7600"/>
             </CaseFrame>
             <CaseFrame selector="&quot;read_cases&quot;" selectout="" uid="520" uid_parent="500">
               <Tunnel _id="In1" outputs="value:521.a1" uid="521" uid_parent="520"/>

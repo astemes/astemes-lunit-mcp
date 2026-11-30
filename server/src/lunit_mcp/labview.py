@@ -88,13 +88,14 @@ class LabVIEW:
 
     def call(self, command: str, *args: str) -> str:
         fields = [command, *args]
+        # One connection per call: the server VI serves one connection until
+        # it closes, so a kept socket would lock out every other client.
+        # No retry: the connection is fresh, so a failure means the server
+        # stopped mid-call, and sending a mutating command again is unsafe.
         try:
             reply = self._roundtrip(fields)
-        except (ConnectionError, OSError) as e:
-            if isinstance(e, NotRunning):
-                raise
-            self.close()  # stale connection: reconnect once
-            reply = self._roundtrip(fields)
+        finally:
+            self.close()
         code, payload = (reply + ["", ""])[:2]
         if code != "0":
             raise LabVIEWError(int(code) if code.lstrip("-").isdigit() else -1,

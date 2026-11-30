@@ -92,6 +92,20 @@ def member_vis(lvclass: Path) -> list[Path]:
             and not it.get("URL", "").startswith("/<")]
 
 
+_ITEM = re.compile(r'<Item Name="([^"]+)" Type="VI"[^>]*>(.*?)</Item>', re.S)
+
+
+def dynamic_methods(lvclass: Path) -> list[str]:
+    """Names of a class's dynamic dispatch member VIs (from the .lvclass XML:
+    NI.ClassItem.IsStaticMethod is false), the methods a child can override."""
+    try:
+        text = lvclass.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return []
+    return [name for name, body in _ITEM.findall(text)
+            if '"NI.ClassItem.IsStaticMethod" Type="Bool">false<' in body]
+
+
 MOCK_PARENT = "Mock.lvclass"  # every LMock mock inherits LMock's Mock.lvclass
 
 

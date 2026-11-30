@@ -108,10 +108,38 @@ _KEEP_REPORTS = os.environ.get("LUNIT_MCP_KEEP_REPORTS", "") not in ("", "0")
 _project: str | None = os.environ.get("LUNIT_MCP_PROJECT") or None
 
 
+def _same_file(a: str, b: str) -> bool:
+    try:
+        return Path(a).samefile(b)
+    except OSError:
+        return os.path.normcase(os.path.normpath(a)) == os.path.normcase(os.path.normpath(b))
+
+
+def _check_server_project() -> None:
+    """Refuse when the server that answers runs in another project: its
+    scripting would edit in the wrong application instance (measured
+    2026-11-30: error 1051, a class of that name is already loaded)."""
+    if not _project:
+        return
+    try:
+        running = _lv.call("project")
+    except LabVIEWError:
+        raise RuntimeError("the server VI is older than LUnit MCP 0.8 and cannot say which "
+                           "project it runs in; stop it with lunit_stop_server and call again") from None
+    if running and not _same_file(running, _project):
+        raise RuntimeError(f"the server on port {_lv.port} runs in {running}, not in "
+                           f"{_project}; stop it with lunit_stop_server first")
+
+
+_UNCHECKED = {"ping", "project", "shutdown"}
+
+
 def _call(cmd: str, *args: str) -> str:
     with _lock:
         try:
             try:
+                if cmd not in _UNCHECKED:
+                    _check_server_project()
                 return _lv.call(cmd, *args)
             except NotRunning as e:
                 if not _project:
@@ -440,6 +468,11 @@ def lmock_update_mock(project: str, mock: str) -> str:
         raise ValueError(f"not a .lvclass file: {cls}")
     if P.MOCK_PARENT not in P.parents(cls):
         raise ValueError(f"not an LMock mock (it does not inherit {P.MOCK_PARENT}): {cls.name}")
+    updater = (launcher._labview_exe().parent / "vi.lib" / "Astemes" / "LMock"
+               / "LMock Update Mock Class In Project.vi")
+    if launcher._labview_exe().is_file() and not updater.is_file():
+        raise RuntimeError(f"lmock_update_mock needs LMock 1.4.15 or later; {updater.name} "
+                           f"is not in {updater.parent}. Update LMock with VIPM.")
     proj = _use_project(project)
     if not any(c.is_file() and c.samefile(cls) for c in P.classes(Path(proj))):
         raise ValueError(f"{cls.name} is not in {Path(proj).name}")
@@ -912,7 +945,26 @@ def lunit_run_tests(target: str) -> str:
                 case_cache[suite] = None
         return case_cache[suite]
 
-    return "\n".join([head] + failure_lines(res, cases_of))
+    lines = [head] + failure_lines(res, cases_of)
+    if any(f.status.lower() == "broken" for f in res.failures):
+        lines += _override_hints(tpath)
+    return "\n".join(lines)
+
+
+def _override_hints(target: Path) -> list[str]:
+    """For BROKEN tests: classes that do not override a method of the class or
+    interface they inherit. A missing must-override method breaks the class
+    and every test that loads it, without a broken wire in the test."""
+    proj = target if target.suffix.lower() == ".lvproj" else (Path(_project) if _project else None)
+    if proj is None or not proj.is_file():
+        return []
+    found = I.project_missing_overrides(proj)
+    if not found:
+        return []
+    out = ["Possible cause: classes that do not override a method of what they inherit "
+           "(a must-override method breaks them and every test that loads them):"]
+    out += [f"  {c.name}: {', '.join(miss)} (from {par.name})" for c, par, miss in found]
+    return out
 
 
 def failure_lines(res, cases_of) -> list[str]:
@@ -952,7 +1004,9 @@ def lunit_start_server(project: str) -> str:
     _project = _path(project)
     with _lock:
         _lv.close()
-        return launcher.start(_project, _lv.port)
+        out = launcher.start(_project, _lv.port)
+        _check_server_project()
+        return out
 
 
 @_tool()

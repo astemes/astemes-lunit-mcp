@@ -54,9 +54,17 @@ example, LabVIEW 2026:
 | none (mock regenerated as it is) | 12.7 s; 5 members as before, still in `Tests/Test Doubles`; 7 of 7 tests pass, also after a LabVIEW restart |
 | `Flush.vi` added to `Serial.lvclass` | mock gains `Flush.vi` and `When Flush.vi`, both executable; folder kept. The tests stay broken, because `Simulated Serial` and `Serial Logging Decorator` must override the new method too (that is the code's change, not the mock's) |
 
-Open: the tool trusts that the running server is in `project`. A server
-started in another project answers too, and LabVIEW then refuses the
-update (error 1051, a class of that name is already loaded).
+A server running in another project is refused before anything is
+written (server 0.8, docs/server.md). The tool also refuses when the
+installed LMock has no `LMock Update Mock Class In Project.vi` (LMock
+before 1.4.15).
+
+Seen, not a fault so far: after an update the test VIs and the mock's VIs
+still carry the temporary class name (`lvtemporary_<n>.lvclass`) as text,
+and `lunit_find_affected` shows it in call paths
+(`lvtemporary_295745.lvclass:Create.vi`). They load and pass after a
+LabVIEW restart. Spike 04 WP 8 item 3 compares this with the right-click
+update in the IDE.
 
 
 ## `Create Mock.vi`

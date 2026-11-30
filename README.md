@@ -19,7 +19,9 @@ between versions. [Roadmap](docs/roadmap.md).
     methods*.
 - **LabVIEW CLI**, which is installed with LabVIEW.
 - These VIPM packages: **LUnit**, the **LUnit Parameterized Test** add-on,
-  **LMock** and **JSONtext**.
+  **LMock** (1.4.15 or later, for `lmock_update_mock`) and **JSONtext**.
+  Installing or updating a package with VIPM (also its CLI) closes and
+  restarts that LabVIEW without asking: save open work first.
 - [uv](https://docs.astral.sh/uv/getting-started/installation/). uv brings
   Python 3.10 or later and the server's dependencies on first start.
 - A LabVIEW code-generation MCP. The agent uses it to write block diagrams.

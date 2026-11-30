@@ -26,8 +26,22 @@ agent ──stdio/MCP──▶ Python server ──TCP 127.0.0.1──▶ LUnit 
 - Front panel: `Port` (default 58431), `Idle Stop (ms)` (default 0, off),
   `Stop`. `Idle Stop` ends the VI after that long without a connection; it
   is for automated tests, which cannot press `Stop`.
+- Front panel `Project Path`: set by `Start LUnit MCP Server.vi` to the
+  project it opened. The `project` command returns it (0.8), and the Python
+  server refuses every command when it differs from the project of the
+  call, because the scripting would edit in the wrong application
+  instance (measured 2026-11-30: error 1051, a class of that name is
+  already loaded).
 - Listens on `127.0.0.1:Port`, one connection at a time, many requests per
-  connection. Stops on `Stop` or on the `shutdown` command.
+  connection. Stops on `Stop` or on the `shutdown` command. A client that
+  keeps its connection open locks every other client out, so the Python
+  client opens one connection per call (13 ms per call with the project
+  check, measured 2026-11-30) and two clients take turns.
+- Paths are passed with backslashes. `String To Path` does not take
+  `C:/...` (error 7); the Python tools pass resolved paths.
+- Do not open the LMock source project (`astemes-lmock/source/LMock.lvproj`)
+  in the LabVIEW that runs the server: its `Mock.lvclass` has the same name
+  as vi.lib's, and tests then broke without a broken wire.
 - **Framing.** Each message is a 4-byte big-endian length followed by a
   LabVIEW flattened 1D string array (I32 count, then I32 length + bytes per
   string). This is exactly what `Flatten To String` / `Unflatten From String`
@@ -40,6 +54,7 @@ agent ──stdio/MCP──▶ Python server ──TCP 127.0.0.1──▶ LUnit 
 | Command | Args | Payload on success | Calls |
 | --- | --- | --- | --- |
 | `ping` | | `LUnit MCP <version>` | |
+| `project` | | the project path the server was started in | |
 | `read_cases` | class path | cases JSON | `Read Parameters.vi` |
 | `write_cases` | class path, cases JSON | written JSON | `Write Parameters.vi` |
 | `describe` | class path | one line per field: path, type, typedef, items (each after 0x1F) | `Describe Parameters.vi` |
@@ -117,7 +132,9 @@ Environment overrides: `LUNIT_MCP_LABVIEW`, `LUNIT_MCP_LABVIEWCLI`,
 
 - Python 3.10+, the `mcp` package (FastMCP), stdio transport. No other
   runtime dependency.
-- Connects lazily and reconnects once on a broken connection. If nothing
+- Opens one connection per call and does not retry (a failure mid-call
+  means the server stopped, and a mutating command must not run twice).
+  Checks first that the server runs in the call's project. If nothing
   listens, the tool error says: open the project and run
   `LUnit MCP Server.vi`.
 - Add, update and remove are read-modify-write in Python on top of

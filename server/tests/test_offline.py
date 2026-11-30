@@ -448,3 +448,37 @@ def test_update_mock_reports_added_and_removed_files(tmp_path, monkeypatch):
     out = S.lmock_update_mock(str(proj), str(cls))
     assert sent == [("update_mock", str(proj.resolve()), str(cls.resolve()), "Doubles")]
     assert "added: Flush.vi" in out and "removed: Read.vi" in out
+
+
+def test_server_in_another_project_is_refused(tmp_path, monkeypatch):
+    import pytest
+    from lunit_mcp import server as S
+    a, b = tmp_path / "a.lvproj", tmp_path / "b.lvproj"
+    a.write_text("<Project/>"); b.write_text("<Project/>")
+    monkeypatch.setattr(S, "_project", str(b))
+
+    class Fake:
+        port = 1
+        def call(self, cmd, *args):
+            return str(a) if cmd == "project" else "ok"
+    monkeypatch.setattr(S, "_lv", Fake())
+    with pytest.raises(RuntimeError, match="runs in"):
+        S._call("names", "x")
+    assert S._call("ping") == "ok"
+    monkeypatch.setattr(S, "_project", str(a))
+    assert S._call("names", "x") == "ok"
+
+
+def test_missing_overrides(tmp_path):
+    from lunit_mcp import impact as I
+    (tmp_path / "Serial").mkdir()
+    dyn = '<Property Name="NI.ClassItem.IsStaticMethod" Type="Bool">false</Property>'
+    (tmp_path / "Serial" / "Serial.lvclass").write_text(
+        f'<Library><Item Name="Read.vi" Type="VI" URL="../Read.vi">{dyn}</Item>'
+        f'<Item Name="Flush.vi" Type="VI" URL="../Flush.vi">{dyn}</Item></Library>', encoding="utf-8")
+    (tmp_path / "Sim").mkdir()
+    (tmp_path / "Sim" / "Sim.lvclass").write_text(
+        '<Library><Item Name="Serial.lvclass" Type="Parent" URL="../../Serial/Serial.lvclass"/>'
+        '<Item Name="Read.vi" Type="VI" URL="../Read.vi"/></Library>', encoding="utf-8")
+    miss = I.missing_overrides(tmp_path / "Sim" / "Sim.lvclass")
+    assert [(p.name, m) for p, m in miss] == [("Serial.lvclass", ["Flush.vi"])]

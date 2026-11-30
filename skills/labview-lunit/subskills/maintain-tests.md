@@ -10,14 +10,22 @@ a method added to an interface) and tests broke or may have broken.
    and `.lvclass`. For a renamed or deleted VI give its **old** path. The
    answer lists:
    - mocks to regenerate, first;
-   - other classes that inherit the changed class (check their overrides);
+   - other classes that inherit the changed class, with the methods they
+     do not override. A method added to an interface breaks every class
+     that must override it, and every test that loads that class, with no
+     broken wire in the test. Adding those overrides is a change to the
+     code under test: ask the user, do not write it as part of the tests;
    - each affected test method, with the call path to the change.
      `(missing)` means LabVIEW cannot find that subVI any more.
 2. **Mocks first.** A mock that lags its interface breaks every test that
-   uses it. Regenerate it before you touch a test. (`lmock_update_mock` is
-   not built yet: ask the user.)
+   uses it. Regenerate it with `lmock_update_mock(project, mock)` before you
+   touch a test: it gets an override and a `When <method>` VI for each
+   method the interface has now, and keeps its project folder. Tests that
+   set expectations on a removed method are repaired in step 4.
 3. **Run the affected classes** with `lunit_run_tests`. Repair only what
-   fails or is broken. A method that the change reaches and that still
+   fails or is broken. When tests are BROKEN, the answer also lists the
+   classes that do not override a method of what they inherit: if one is
+   listed, that is the cause, and the fix is in the code (step 1). A method that the change reaches and that still
    passes stays as it is.
 4. **Repair a method.** Export it with the provider's export, get its spec
    with `lunit_spec_from_aixml`, change only what the code change needs,

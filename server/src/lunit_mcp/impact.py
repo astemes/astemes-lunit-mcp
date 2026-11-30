@@ -104,6 +104,39 @@ def ancestors(class_file: Path | None) -> set[str]:
     return names
 
 
+def parent_files(class_file: Path) -> list[Path]:
+    """The direct parents of a class that are files in the project (not vi.lib)."""
+    try:
+        text = class_file.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return []
+    return [Path(os.path.normpath(os.path.join(str(class_file), url.replace("/", os.sep))))
+            for _, url in _PARENTS.findall(text) if not url.startswith(("/&lt;", "/<"))]
+
+
+def missing_overrides(class_file: Path) -> list[tuple[Path, list[str]]]:
+    """(parent, its dynamic methods this class does not override), per
+    project parent with at least one. A must-override method missing breaks
+    the class, and every VI that loads it."""
+    own = {v.name.lower() for v in P.member_vis(class_file)}
+    out = []
+    for parent in parent_files(class_file):
+        miss = [m for m in P.dynamic_methods(parent) if m.lower() not in own]
+        if miss:
+            out.append((parent, miss))
+    return out
+
+
+def project_missing_overrides(lvproj: Path) -> list[tuple[Path, Path, list[str]]]:
+    """(class, parent, missing) for every non-test class of the project."""
+    out = []
+    for c in P.classes(lvproj):
+        if _is_test_class(c):
+            continue
+        out += [(c, par, miss) for par, miss in missing_overrides(c)]
+    return out
+
+
 def _is_test_class(c: Path) -> bool:
     return bool(ancestors(c) & {n.lower() for n in P._TEST_PARENTS})
 
@@ -227,7 +260,11 @@ def format_report(rep: Impact, broken: Callable[[Path], list[str]] | None = None
         lines += [f"  {mk} (inherits {parent})" for mk, parent in rep.mocks]
     if rep.children:
         lines.append("classes that inherit it (check their overrides):")
-        lines += [f"  {c.name} (inherits {parent})" for c, parent in rep.children]
+        for c, parent in rep.children:
+            miss = [m for par, ms in missing_overrides(c) if par.name.lower() == parent.lower()
+                    for m in ms]
+            lines.append(f"  {c.name} (inherits {parent})"
+                         + (f": does not override {', '.join(miss)}" if miss else ""))
     by_class: dict[Path, dict[Path, list[Hit]]] = {}
     for h in rep.hits:
         cls = next(c for c, ms in rep.tests.items() if h.method in ms)

@@ -20,7 +20,12 @@ and WP 7 measures the whole with a fresh agent.
   (branch `non-interactive-update`, released locally as 1.4.16.17; spec
   [lmock-update-in-project.md](lmock-update-in-project.md)). Open: the
   tool does not check which project the running server is in.
-- **WP 8: open.** Gaps and findings from WP 2 (below).
+- **WP 8: done except item 3** 2026-11-30. Server 0.8 reports its project
+  and the tools refuse another one; one connection per call; overrides
+  missing after an interface change are named by `lunit_find_affected` and
+  by `lunit_run_tests` on BROKEN tests; LMock 1.4.15 released by Anton
+  (item 5); notes in docs/server.md and the README. Item 3 needs the
+  right-click update in the IDE (a hand check, below).
 - **WP 3: done** 2026-11-30, `lunit_spec_from_aixml` (docs/respec.md); Anton chose rebuilding the spec from the exported AIXML.
 - **WP 6: done** (subskill `maintain-tests.md`; the BROKEN node names wait
   for the same restart as WP 5).
@@ -127,7 +132,15 @@ Found while measuring `lmock_update_mock` (2026-11-30, field log
    script, CI, a second agent) waits forever. Either the client closes
    the socket after each call or the server accepts the next connection;
    docs/server.md says which. Done when two clients can call in turn.
-3. **LMock: the update leaves the mock unsaved and moves it.** `Move
+3. **LMock: the update leaves the mock unsaved and moves it.** Open.
+   Running LMock's `Update Mock Class.vi` from outside the project's
+   application instance is no substitute for the menu (error 1696 in
+   `Replace Item With`, 2026-11-30), so this needs Anton: on a copy of the
+   Serial Driver example, right-click Mock Serial > Update Mock, Save All,
+   then check (a) the `.lvclass` member URLs point into `Mock Serial/`,
+   (b) the mock is still in `Tests/Test Doubles`, (c) whether the test VIs
+   contain `lvtemporary_` (they do after the server's update, and still
+   load and pass). `Move
    VIs.vi` saves the new VIs out of the temporary folder but not the
    `.lvclass`, and Disconnect/Add New put the mock under My Computer. This
    is LMock's own behaviour, so it should also hit the right-click update
@@ -165,5 +178,4 @@ Found while measuring `lmock_update_mock` (2026-11-30, field log
 Answered 2026-11-30: WP 2 route (b), an LMock entry; WP 3 rebuilds the
 spec from the exported AIXML; spike 04 before spike 08.
 
-- WP 8: in which order? My suggestion: 1 and 2 first (they make every tool
-  safer and are small), then 4 together with WP 7, then 3 and 5 in LMock.
+- WP 8 item 3: the IDE check above (a few minutes by hand).

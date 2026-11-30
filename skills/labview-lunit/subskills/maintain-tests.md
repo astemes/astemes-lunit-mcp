@@ -27,11 +27,19 @@ a method added to an interface) and tests broke or may have broken.
    Keep the method's name, its Description and its expected values: the
    change in the code does not change the specification, unless the user
    says that the behaviour changed on purpose.
-5. **Parameterized classes.** A new input of the code under test that the
-   cases must vary becomes a field (`lunit_add_parameter`). Its value in
-   the existing cases comes from the specification, never from running the
-   code. A renamed input is `lunit_rename_parameter`; the cases keep their
-   values.
+5. **Parameterized classes.**
+   - **Renamed input:** the test still runs (LabVIEW wires by connector
+     pane). Rename the field to match with `lunit_rename_parameter`: the
+     cases keep their values and the methods' Unbundle By Name follow.
+   - **New input that the cases must vary** (the spec gives it different
+     values per case): a field, `lunit_add_parameter`, then each case's
+     value from the specification with `lunit_update_test_case`, never
+     from running the code. Then repair the methods that call the VI: the
+     spec from `lunit_spec_from_aixml`, add `"<input>": "@<Field>"`, write
+     it again.
+   - **New input with one value for every case:** no field; a constant in
+     the method's spec, labelled with its source.
+   - Ask the user only when the specification gives no value for a case.
 6. **Run again** until the classes are green.
 
 ## Do not

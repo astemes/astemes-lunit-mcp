@@ -303,3 +303,104 @@ def test_json_pattern_matches_any_spacing():
     assert rx.search('{ "a" : "x.y", "n": 2.000, "f": 0.250000, "l": [ 1, true ] }\r\n')
     assert not rx.search('{"a":"xzy","n":2,"f":0.25,"l":[1,true]}')
     assert not rx.search('{"a":"x.y","n":3,"f":0.25,"l":[1,true]}')
+
+
+REPORTS[D + "Screenshot.vi"] = report("Driver.lvclass:Screenshot.vi",
+                                      term(0, "out", 2, "error out", ERRROWS("error out")),
+                                      term(2, "out", 2, "PNG", scalar("PNG", "String")),
+                                      term(1, "out", 2, "Status", STATUS_ROWS),
+                                      term(3, "out", 2, "Driver out", cls("Driver out")),
+                                      term(8, "in", 2, "error in (no error)", ERRROWS("error in (no error)")),
+                                      term(11, "in", 1, "Driver in", cls("Driver in")))
+
+
+@pytest.mark.parametrize("actual, node, out", [
+    ("@PNG#size", "String Length", "length"),
+    ("@Status.channels#size", "Array Size", "size(s)"),
+    ("@1.PNG#size", "String Length", "length"),
+])
+def test_size_of_an_output(actual, node, out):
+    spec = {"name": "Test Size", "description": "d",
+            "steps": [{"vi": D + "Create.vi"}, {"vi": D + "Screenshot.vi"}],
+            "assert": {"kind": "equal", "actual": actual, "expected": 3, "description": "x"}}
+    _, xml = build(spec)
+    root = ET.fromstring(xml)
+    n = [n for n in root.iter("Node") if n.get("_name") == node][0]
+    net = n.get("outputs").split(":")[1]
+    assert n.get("outputs") == f"{out}:{net}"
+    eq = [c for c in root.iter("Call") if "Actual:" in c.get("inputs")][0]
+    assert f"Actual:{net}" in eq.get("inputs")
+    exp = [c for c in root.iter("Constant") if c.get("_name", "").startswith("Expected")][0]
+    assert exp.get("type") == "int32" and exp.get("value") == "3"
+
+
+def test_size_of_a_number_is_refused():
+    spec = {"name": "Test Size", "description": "d",
+            "steps": [{"vi": D + "Create.vi"}, {"vi": D + "Status.vi"}],
+            "assert": {"kind": "equal", "actual": "@Status.ok#size", "expected": 1, "description": "x"}}
+    with pytest.raises(ValueError, match="counts an array or a string"):
+        build(spec)
+
+
+JSON_FIELDS = ("Scenario\tString\t\t\nParameters\tCluster\t\t\n"
+               "Parameters.Voltage\tDouble Float\t\t\nParameters.Channel\tI32\t\t\n"
+               "Parameters.On\tBoolean\t\t\nParameters.Name\tString\t\t\n"
+               "Parameters.Mode\tEnum U16\tOff;On\t\n")
+
+
+def json_spec(body, **extra):
+    return dict(VERIFY, mock={"class": MK + "Mock Serial.lvclass",
+                              "expect": {"vi": "Write.vi", "in": {"write buffer": body}}}, **extra)
+
+
+def test_case_fields_in_a_json_body_build_the_pattern_at_run_time():
+    _, xml = build(json_spec({"json": {"voltage": "@Voltage", "ch": "@Channel", "on": "@On",
+                                       "name": "@Name", "unit": "V"}}), JSON_FIELDS)
+    root = ET.fromstring(xml)
+    unb = [n for n in root.iter("Node") if n.get("_name") == "Unbundle By Name"][0]
+    assert unb.get("fields") == "Parameters.Channel,Parameters.Name,Parameters.On,Parameters.Voltage"
+    names = [n.get("_name") for n in root.iter("Node")]
+    assert names.count("Format Into String") == 2 and names.count("Select") == 1
+    # the whole pattern is one Concatenate Strings, wired to the expected call
+    write = [c for c in root.iter("Call") if c.get("target") == r"Mock Serial.lvclass\3AWrite.vi"][0]
+    pat_net = re.search(r"write buffer:([^,]+)", write.get("inputs")).group(1)
+    cat = [n for n in root.iter("Node") if n.get("outputs") == f"concatenated string:{pat_net}"]
+    assert cat and cat[0].get("inputs").count("string:") == 9
+    fmts = [c.get("value") for c in root.iter("Constant") if c.get("_name") == "format string"]
+    assert sorted(fmts) == ["%.;%#.12f", "%d"]
+
+
+def test_matching_without_json_passes_inputs_as_given():
+    s = dict(VERIFY, mock={"class": MK + "Mock Serial.lvclass",
+                           "expect": {"vi": "Write.vi", "in": {"write buffer": "@Name"}}})
+    s["mock"]["expect"]["match"] = "Matching String Inputs"
+    REPORTS[str(VILIB / "Astemes/LMock/One Matching String Inputs.vi")]  # exists
+    # a JSON body elsewhere switches to patterns; here the plain field is used directly
+    _, xml = build(s, JSON_FIELDS)
+    assert "write buffer:4110.Parameters.Name" in calls(xml)[2][1]
+
+
+def test_enum_field_in_a_json_body_is_refused():
+    with pytest.raises(ValueError, match="cannot be matched as a pattern"):
+        build(json_spec({"json": {"mode": "@Mode"}}), JSON_FIELDS)
+
+
+def test_unknown_field_in_a_json_body():
+    with pytest.raises(ValueError, match="not a field of the case"):
+        build(json_spec({"json": {"v": "@Volts"}}), JSON_FIELDS)
+
+
+def test_at_text_in_a_plain_class_json_body_is_literal():
+    _, xml = build(json_spec({"json": {"user": "@admin"}}))
+    pat = [c for c in ET.fromstring(xml).iter("Constant")
+           if c.get("_name") == "write buffer (JSON pattern)"][0]
+    assert "@admin" in pat.get("value")
+
+
+def test_runtime_escape_covers_every_special_character():
+    b = S.Builder(lambda p: None, JSON_FIELDS, VILIB)
+    b._field_pattern("Name", False)
+    finds = [c.get("value") for c in ET.fromstring("<r>" + "\n".join(b.lines) + "</r>").iter("Constant")
+             if c.get("_name") == "special character"]
+    assert finds[0] == r"\5C"          # the backslash first
+    assert len(finds) == len(S._MP_SPECIAL)

@@ -86,6 +86,10 @@ Wiring:
   - `@<output label>.<field>[<index>]...`: one element of a cluster or array
     output, through `Unbundle By Name` and `Index Array` nodes. The
     `expected` constant takes that element's type.
+  - `@<output>#size` (after any element path): the number of elements of
+    an array (`Array Size`) or of bytes of a string (`String Length`), an
+    I32, for the `actual` of an `equal`. Measured 2026-11-30: both nodes
+    from AIXML gave 5 for `abcde` and 3 for a 3-element array.
   - `{"hex": "89504E..."}` for binary data in a string. Each byte becomes an
     AIXML `\XX` escape. Measured 2026-11-29: `\FF\D8\00\2C\80` gives the
     bytes 255 216 0 44 128.
@@ -97,7 +101,20 @@ Wiring:
     tokens, and a number `2` also matches `2.000`.
   - The other string inputs of the call become exact, escaped, anchored
     patterns.
-  - A case field cannot be used next to a JSON body; the tool refuses it.
+  - A case field (`"@<field>"`) can be a value inside the JSON body, or
+    another string input of the call. The pattern is then built at run time
+    (`Concatenate Strings`): a String field is escaped for Match Pattern
+    with one `Search and Replace String` per special character (the
+    backslash first) and put in quotes in a body; a number field is
+    formatted with `%.;%#.12f` (`%d` for integers), escaped and followed by
+    `\.?0*`; a Boolean field selects `true` or `false`. Other field types
+    are refused. In a plain class, `"@..."` text in a body is literal.
+  - Measured 2026-11-30 on a probe VI built from the builder's own AIXML,
+    with LabVIEW's Match Pattern: case `{2.5, 3, true, "a.b*"}` matched
+    `{"voltage": 2.50, "ch":3, "on": true, "name":"a.b*"}`; case
+    `{0.1, -2, false, "x"}` matched `{"voltage":0.1000,"ch":-2,...}`;
+    case `{2, 3, true, "a.b"}` did not match a body with name `"aXb"`.
+    `%.;%#.12f` gave `2.5` for 2.5 and `2` for 2.0.
   - Measured 2026-11-29 with Match Pattern: the pattern for
     `{"action":"set","voltage":2,...}` matched the compact text and a spaced
     text with `2.000000`. It did not match `voltage":3` or text with a prefix.

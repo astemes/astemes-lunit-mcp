@@ -54,7 +54,9 @@ Choose the loosest comparison that still tests the behaviour.
 
 A JSON request body goes in as `{"json": {...}}` in `expect.in`. It is
 matched by content: any spacing, and numbers in any decimal form. The tool
-switches the expectation to `Matching String Inputs` by itself.
+switches the expectation to `Matching String Inputs` by itself. In a
+parameterized class, a value `"@<field>"` in the body is the case's field
+(String, Boolean or number), so one method covers every case.
 
 ## Inject
 

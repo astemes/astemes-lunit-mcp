@@ -46,6 +46,7 @@ from . import methods as M
 from .methods import ERR, IN, OUT, _a
 
 CLASS = "LabVIEW Class Instance"
+SIZE = "#size"     # "@Data#size": the number of elements of an array, or bytes of a string
 ERR_IN, ERR_OUT = "error in (no error)", "error out"
 _IS_ERR = re.compile(r"^error (in|out)", re.I)
 
@@ -234,48 +235,61 @@ def _mp_escape(s: str) -> str:
     return "".join("\\" + c if c in _MP_SPECIAL else c for c in s)
 
 
-def json_pattern(v: Any) -> str:
-    """A Match Pattern that matches the JSON text of v, however it is spaced."""
-    def p(x: Any) -> str:
+# Text that follows a number in a pattern: "2" also matches "2.0" and "2.000".
+NUM_TAIL = r"\.?0*"
+
+
+def json_pieces(v: Any, field: Callable[[str], bool] | None = None) -> list[Any]:
+    """The Match Pattern of the JSON text of v as pieces: pattern text, or
+    ("json", name) where a case field's value goes in at run time. field(s)
+    says whether the string s ("@Voltage") is a case field."""
+    out: list[Any] = []
+
+    def put(x: Any) -> None:
+        if isinstance(x, str) and out and isinstance(out[-1], str):
+            out[-1] += x
+        else:
+            out.append(x)
+
+    def p(x: Any) -> None:
         if isinstance(x, dict):
-            items = [_mp_escape(json.dumps(str(k))) + _WS + ":" + _WS + p(val)
-                     for k, val in x.items()]
-            return "{" + _WS + (_WS + "," + _WS).join(items) + _WS + "}"
-        if isinstance(x, list):
-            return r"\[" + _WS + (_WS + "," + _WS).join(p(e) for e in x) + _WS + r"\]"
-        if isinstance(x, bool) or x is None:
-            return json.dumps(x)
-        if isinstance(x, (int, float)):
+            put("{" + _WS)
+            for i, (k, val) in enumerate(x.items()):
+                if i:
+                    put(_WS + "," + _WS)
+                put(_mp_escape(json.dumps(str(k))) + _WS + ":" + _WS)
+                p(val)
+            put(_WS + "}")
+        elif isinstance(x, list):
+            put(r"\[" + _WS)
+            for i, e in enumerate(x):
+                if i:
+                    put(_WS + "," + _WS)
+                p(e)
+            put(_WS + r"\]")
+        elif isinstance(x, bool) or x is None:
+            put(json.dumps(x))
+        elif isinstance(x, (int, float)):
             txt = repr(float(x)) if isinstance(x, float) else str(x)
             if "e" in txt or "inf" in txt or "nan" in txt:
                 raise ValueError(f"json: number {x!r} cannot be matched; use a plain value")
             whole, _, frac = txt.partition(".")
             frac = frac.rstrip("0")
-            return _mp_escape(whole) + (r"\." + frac + "0*" if frac else r"\.?0*")
-        return _mp_escape(json.dumps(x, ensure_ascii=False))
-    return "^" + _WS + p(v["json"] if _is_json(v) else v) + _WS + "$"
-
-
-def _as_patterns(vi: "VI", given: dict) -> dict:
-    """Inputs of an expected call under Matching String Inputs: JSON values as
-    patterns, other strings as exact patterns."""
-    out = {}
-    for label, v in given.items():
-        t = vi.term(label, out=False)
-        if _is_json(v):
-            if t.type != "string":
-                raise ValueError(f'{vi.name}: {label!r} is {t.type}, {{"json": ...}} needs a string')
-            out[label] = {"value": json_pattern(v), "label": f"{label} (JSON pattern)"}
-        elif t.type == "string":
-            val, lab = (v["value"], v.get("label")) if isinstance(v, dict) and "value" in v else (v, None)
-            if isinstance(val, str) and val.startswith("@"):
-                raise ValueError(f"{label}: a case field cannot be matched next to a JSON body; "
-                                 "give it as text, or use Identical Inputs")
-            out[label] = {"value": "^" + _mp_escape(val) + "$",
-                          "label": lab or f"{label} (exact pattern)"}
+            put(_mp_escape(whole) + (r"\." + frac + "0*" if frac else NUM_TAIL))
+        elif isinstance(x, str) and field and field(x):
+            out.append(("json", x[1:]))
         else:
-            out[label] = v
+            put(_mp_escape(json.dumps(x, ensure_ascii=False)))
+
+    put("^" + _WS)
+    p(v["json"] if _is_json(v) else v)
+    put(_WS + "$")
     return out
+
+
+def json_pattern(v: Any) -> str:
+    """A Match Pattern that matches the JSON text of v, however it is spaced."""
+    return "".join(json_pieces(v))
 
 
 # --- the builder ------------------------------------------------------------
@@ -303,10 +317,19 @@ class Builder:
     # value -> net
     def _value(self, v: Any, term: Term, ctx: dict) -> str:
         label = term.label
+        if isinstance(v, dict) and set(v) == {"net"}:
+            return v["net"]
         if isinstance(v, dict) and "value" in v:
             label, v = v.get("label") or label, v["value"]
         if isinstance(v, str) and v.startswith("@"):
             ref = v[1:]
+            if ref.endswith(SIZE):
+                base = self._value("@" + ref[:-len(SIZE)], term, ctx)
+                bt = ctx["types"].get(base)
+                if bt is None:
+                    raise ValueError(f"@{ref}: {SIZE} counts a step output (an array or a "
+                                     "string), not a case field")
+                return self._size(base, bt, ref, ctx)
             if ref == "mock":
                 if not ctx.get("mock"):
                     raise ValueError("@mock used but the spec has no mock")
@@ -336,6 +359,128 @@ class Builder:
                           f'type="{_a(term.type)}" uid="{uid}" uid_parent="root" '
                           f'value="{_a(literal(term.type, v))}"/>')
         return f"{uid}.value"
+
+    def _size(self, net: str, t: Term, ref: str, ctx: dict) -> str:
+        """The number of elements of an array, or of bytes of a string."""
+        uid = self._new()
+        if t.type.startswith("array"):
+            self.lines.append(f'  <Node _name="Array Size" inputs="array:{net}" '
+                              f'outputs="size(s):{uid}.v" uid="{uid}" uid_parent="root"/>')
+        elif t.type == "string":
+            self.lines.append(f'  <Node _name="String Length" inputs="string:{net}" '
+                              f'outputs="length:{uid}.v" uid="{uid}" uid_parent="root"/>')
+        else:
+            raise ValueError(f"@{ref}: {t.label} is {t.type}; {SIZE} counts an array or a string")
+        out = f"{uid}.v"
+        ctx["types"][out] = Term(0, True, 2, f"{t.label} size", "int32")
+        return out
+
+    # --- patterns for Matching String Inputs --------------------------------
+
+    def _field_type(self, name: str) -> str:
+        if self.fields_text is None:
+            raise ValueError(f"@{name}: no case fields, the class is not parameterized")
+        known = M.parameters(self.fields_text).kids
+        if name not in known:
+            raise ValueError(f"@{name}: not a field of the case; fields: {', '.join(sorted(known))}")
+        self.case_fields.add(name)
+        return known[name].type
+
+    def _is_field(self, s: str) -> bool:
+        # In a parameterized class every "@name" string in a JSON body is a case field.
+        return self.fields_text is not None and s.startswith("@") and len(s) > 1
+
+    def _const(self, label: str, typ: str, value: str) -> str:
+        uid = self._new()
+        self.lines.append(f'  <Constant _name="{_a(label)}" outputs="value:{uid}.value" '
+                          f'type="{typ}" uid="{uid}" uid_parent="root" value="{_a(value)}"/>')
+        return f"{uid}.value"
+
+    def _mp_escape_net(self, net: str) -> str:
+        """Match Pattern escape of a string at run time: a backslash before each
+        special character, the backslash itself first."""
+        yes = self._const("replace all?", "bool", "true")
+        for ch in "\\" + "".join(sorted(_MP_SPECIAL - {"\\"})):
+            uid = self._new()
+            find = self._const("special character", "string", _esc_str(ch))
+            repl = self._const("escaped", "string", _esc_str("\\" + ch))
+            self.lines.append(f'  <Node _name="Search and Replace String" inputs="input string:'
+                              f'{net},search string:{find},replace string:{repl},replace all?:'
+                              f'{yes}" outputs="result string:{uid}.r" uid="{uid}" '
+                              'uid_parent="root"/>')
+            net = f"{uid}.r"
+        return net
+
+    def _field_pattern(self, name: str, json_text: bool) -> str:
+        """Net of the pattern text of case field name: its value, escaped. In a
+        JSON body a string goes in quotes and a number also matches 2.0 for 2."""
+        typ = self._field_type(name)
+        net = f"4110.Parameters.{name}"
+        if typ == "String":
+            esc = self._mp_escape_net(net)
+            if not json_text:
+                return esc
+            q = self._const("quote", "string", '"')
+            return self._concat([q, esc, q])
+        if not json_text:
+            raise ValueError(f"@{name}: a {typ} field is matched as text only inside a JSON body")
+        if typ == "Boolean":
+            uid = self._new()
+            t = self._const("true", "string", "true")
+            f = self._const("false", "string", "false")
+            self.lines.append(f'  <Node _name="Select" inputs="t:{t},s:{net},f:{f}" '
+                              f'outputs="s? t\\3Af:{uid}.v" uid="{uid}" uid_parent="root"/>')
+            return f"{uid}.v"
+        if typ in ("Double Float", "Single Float", "Extended Float") or re.match(r"^[IU]\d+$", typ):
+            # %.; a point as decimal separator, %# no trailing zeros
+            fmt = "%d" if typ[0] in "IU" else "%.;%#.12f"
+            uid = self._new()
+            fc = self._const("format string", "string", _esc_str(fmt))
+            self.lines.append(f'  <Node _name="Format Into String" inputs="input 1:{net},'
+                              f'format string:{fc}" outputs="resulting string:{uid}.s" '
+                              f'uid="{uid}" uid_parent="root"/>')
+            esc = self._mp_escape_net(f"{uid}.s")
+            tail = self._const("trailing zeros", "string", _esc_str(NUM_TAIL))
+            return self._concat([esc, tail])
+        raise ValueError(f"@{name}: a {typ} field cannot be matched as a pattern; use a "
+                         "String, Boolean or number field")
+
+    def _concat(self, nets: list[str]) -> str:
+        uid = self._new()
+        ins = ",".join(f"string:{n}" for n in nets)
+        self.lines.append(f'  <Node _name="Concatenate Strings" inputs="{ins}" '
+                          f'outputs="concatenated string:{uid}.c" uid="{uid}" uid_parent="root"/>')
+        return f"{uid}.c"
+
+    def _pattern(self, pieces: list[Any], label: str) -> Any:
+        """A spec value for the pattern: a constant when it has no case field,
+        else the net of the pattern built at run time."""
+        if all(isinstance(x, str) for x in pieces):
+            return {"value": "".join(pieces), "label": label}
+        nets = [self._const(label, "string", _esc_str(x)) if isinstance(x, str)
+                else self._field_pattern(x[1], x[0] == "json") for x in pieces]
+        return {"net": self._concat(nets)}
+
+    def _as_patterns(self, vi: VI, given: dict) -> dict:
+        """Inputs of an expected call under Matching String Inputs: JSON values as
+        patterns, other strings as exact patterns (case fields escaped at run time)."""
+        out = {}
+        for label, v in given.items():
+            t = vi.term(label, out=False)
+            if _is_json(v):
+                if t.type != "string":
+                    raise ValueError(f'{vi.name}: {label!r} is {t.type}, {{"json": ...}} needs a string')
+                out[label] = self._pattern(json_pieces(v, self._is_field), f"{label} (JSON pattern)")
+            elif t.type == "string":
+                val, lab = (v["value"], v.get("label")) if isinstance(v, dict) and "value" in v else (v, None)
+                if isinstance(val, str) and val.startswith("@"):
+                    pieces = ["^", ("text", val[1:]), "$"]
+                else:
+                    pieces = ["^" + _mp_escape(val) + "$"]
+                out[label] = self._pattern(pieces, lab or f"{label} (exact pattern)")
+            else:
+                out[label] = v
+        return out
 
     def _select(self, net: str, term: Term, path: str, ctx: dict) -> str:
         """An element of a cluster or array output: ".field", "[i]", chained."""
@@ -491,7 +636,7 @@ class Builder:
                         raise ValueError(f'expect: {{"json": ...}} needs match "Matching '
                                          f'String Inputs", not {match!r}')
                     match = "Matching String Inputs"
-                    exp_in = _as_patterns(mv, exp_in)
+                    exp_in = self._as_patterns(mv, exp_in)
                 inst_path = self.vilib / "Astemes" / "LMock" / f"{times} {match}.vi"
                 if not inst_path.is_file():
                     raise ValueError(f"no LMock expectation {times} {match} ({inst_path})")

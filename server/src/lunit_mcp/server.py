@@ -26,6 +26,7 @@ except ImportError:  # mcp 1.x
 
 from . import cases as C
 from . import effects as E
+from . import impact as I
 from . import launcher
 from . import params as F
 from . import methods as M
@@ -441,6 +442,31 @@ def lunit_check_side_effects(vi: str, limit: int = 400) -> str:
     return E.format_report(root, rep)
 
 
+@_tool()
+def lunit_find_affected(project: str, changed: list[str], transitive: bool = True) -> str:
+    """After the code under test changed: which test methods and mocks the
+    change reaches, in one call. changed: the .vi and .lvclass (class or
+    interface) paths that changed; for a renamed or deleted VI give its old
+    path. A test method is affected when it calls a changed VI or a member
+    of a changed class (or of a class that inherits from it, such as its
+    mock); transitive=True also follows the project VIs below the test and
+    shows the call path. Mocks that inherit from a changed class are listed
+    first: regenerate them before repairing their tests. Each affected
+    method's broken wires are listed under it. Run lunit_run_tests on the
+    listed classes to see which ones fail."""
+    proj = Path(_use_project(project))
+    if isinstance(changed, str):
+        changed = [changed]
+    chs = I.changes([_path(c) for c in changed])
+
+    def broken(vi: Path) -> list[str]:
+        rep = _broken_report(vi)
+        return [l.strip() for l in rep.splitlines() if l.strip().startswith("broken wire")]
+
+    rep = I.find(proj, chs, lambda p: _call("nodes", str(p)), transitive=transitive)
+    return I.format_report(rep, broken)
+
+
 # Windows and LabVIEW paths stop at 259 characters. Leave room for the
 # test method names that go next to the class file.
 MAX_PATH = 259
@@ -542,7 +568,9 @@ def lunit_write_test_methods(test_class: str, specs: list[dict[str, Any]]) -> st
                 "description": "Voltage is ... (source)"}}
     Inputs ("in") take a JSON value, {"value": v, "label": "..."}, "@mock",
     "@<case field>" (parameterized class), "@<output label>" or
-    "@<step>.<output label>". Class inputs not given take the object of their
+    "@<step>.<output label>", "@<output>#size" (elements of an array, bytes of
+    a string). In a {"json": ...} body "@<case field>" is the case's value.
+    Class inputs not given take the object of their
     chain. A When VI's input "error out" is the error the mocked call returns.
     assert kinds: "verify" (the mock's expectation; a call test has no other
     assertion), "equal" (expected, actual, optional delta), "error" (codes;

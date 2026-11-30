@@ -1,0 +1,41 @@
+# Maintain tests after the code changed
+
+Read this when the code under test changed (a VI renamed, an input added,
+a method added to an interface) and tests broke or may have broken.
+
+## Order
+
+1. **Find what the change reaches.** One call:
+   `lunit_find_affected(project, changed=[...])`. Give every changed `.vi`
+   and `.lvclass`. For a renamed or deleted VI give its **old** path. The
+   answer lists:
+   - mocks to regenerate, first;
+   - other classes that inherit the changed class (check their overrides);
+   - each affected test method, with the call path to the change.
+     `(missing)` means LabVIEW cannot find that subVI any more.
+2. **Mocks first.** A mock that lags its interface breaks every test that
+   uses it. Regenerate it before you touch a test. (`lmock_update_mock` is
+   not built yet: ask the user.)
+3. **Run the affected classes** with `lunit_run_tests`. Repair only what
+   fails or is broken. A method that the change reaches and that still
+   passes stays as it is.
+4. **Repair a method.** Remove it (`lunit_remove_test_method`) and write it
+   again from a spec with the new terminals (`lunit_write_test_methods`).
+   Keep the method's name, its Description and its expected values: the
+   change in the code does not change the specification, unless the user
+   says that the behaviour changed on purpose.
+5. **Parameterized classes.** A new input of the code under test that the
+   cases must vary becomes a field (`lunit_add_parameter`). Its value in
+   the existing cases comes from the specification, never from running the
+   code. A renamed input is `lunit_rename_parameter`; the cases keep their
+   values.
+6. **Run again** until the classes are green.
+
+## Do not
+
+- Do not rewrite a test the change did not reach.
+- Do not change an expected value to make a test pass. A failing assertion
+  after a change is a question for the user: did the behaviour change on
+  purpose?
+- Do not remove a test class to start again unless the user agrees; then
+  `lunit_remove_test_class`.

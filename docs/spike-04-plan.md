@@ -18,7 +18,9 @@ and WP 7 measures the whole with a fresh agent.
   and the Python side are done; `LUnit MCP Server.vi` needs a LabVIEW
   restart before it can be regenerated with the `remove_item` command.
 - **WP 2: blocked on a decision** (below).
-- WP 3, 4, 6, 7: open.
+- **WP 6: done** (subskill `maintain-tests.md`; the BROKEN node names wait
+  for the same restart as WP 5).
+- WP 3, 4, 7: open.
 
 ### WP 0. Open points from spike 03
 

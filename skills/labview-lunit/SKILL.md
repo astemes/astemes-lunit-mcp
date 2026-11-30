@@ -28,6 +28,7 @@ Read one when its situation comes up, not before:
 | Cases differ only in data | [subskills/parameterized-tests.md](subskills/parameterized-tests.md) |
 | Writing the specs for `lunit_write_test_methods` | [references/method-spec.md](references/method-spec.md) |
 | A method the spec cannot express (a loop, a case structure) | [subskills/hand-written-aixml.md](subskills/hand-written-aixml.md) |
+| The code under test changed and tests broke | [subskills/maintain-tests.md](subskills/maintain-tests.md) |
 | A tool fails or something looks wrong | [references/gotchas.md](references/gotchas.md) |
 
 ## Rules

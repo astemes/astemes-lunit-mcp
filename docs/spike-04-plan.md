@@ -16,7 +16,7 @@ and WP 7 measures the whole with a fresh agent.
 - **WP 1: done.** `lunit_find_affected`.
 - **WP 5: done** 2026-11-30 (docs/remove-test-class.md).
 - **WP 2:** Anton chose a non-interactive entry in LMock (route b).
-- **WP 3:** Anton chose rebuilding the spec from the exported AIXML.
+- **WP 3: done** 2026-11-30, `lunit_spec_from_aixml` (docs/respec.md); Anton chose rebuilding the spec from the exported AIXML.
 - **WP 6: done** (subskill `maintain-tests.md`; the BROKEN node names wait
   for the same restart as WP 5).
 - WP 3, 4, 7: open.

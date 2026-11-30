@@ -27,6 +27,7 @@ except ImportError:  # mcp 1.x
 from . import cases as C
 from . import effects as E
 from . import impact as I
+from . import respec as R
 from . import launcher
 from . import params as F
 from . import methods as M
@@ -728,6 +729,25 @@ def lunit_remove_test_method(test_class: str, method: str) -> str:
     if out != [name]:
         raise RuntimeError(f"removed {out or 'nothing'}; expected {name}")
     return f"removed {name} from {cls.name} and deleted the file"
+
+
+@_tool()
+def lunit_spec_from_aixml(aixml: str) -> str:
+    """Repair a broken test method: turn its exported AIXML (export the VI
+    with your code-generation tool first) back into a method spec for
+    lunit_write_test_methods. Change what the code change needs (a new
+    input, a renamed output), keep the name, Description and expected
+    values, then lunit_remove_test_method and write it again. Methods the
+    spec cannot express (a loop, a case structure) are reported; edit their
+    AIXML instead."""
+    if not _project:
+        raise RuntimeError("no project: call lunit_start_server(project) first")
+    src = Path(_path(aixml))
+    if not src.is_file():
+        raise ValueError(f"no such file: {src}")
+    r = R.for_project(src.read_text(encoding="utf-8"), Path(_project), _terminals)
+    out = json.dumps(r.spec, indent=1, ensure_ascii=False) if r.spec else "(no spec)"
+    return out + ("\nnotes:\n" + "\n".join(f"- {n}" for n in r.notes) if r.notes else "")
 
 
 @_tool()

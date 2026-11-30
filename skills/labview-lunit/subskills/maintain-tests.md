@@ -19,8 +19,11 @@ a method added to an interface) and tests broke or may have broken.
 3. **Run the affected classes** with `lunit_run_tests`. Repair only what
    fails or is broken. A method that the change reaches and that still
    passes stays as it is.
-4. **Repair a method.** Remove it (`lunit_remove_test_method`) and write it
-   again from a spec with the new terminals (`lunit_write_test_methods`).
+4. **Repair a method.** Export it with the provider's export, get its spec
+   with `lunit_spec_from_aixml`, change only what the code change needs,
+   then remove it (`lunit_remove_test_method`) and write it again
+   (`lunit_write_test_methods`). If the answer is "not expressible", edit
+   the exported AIXML instead (hand-written-aixml.md).
    Keep the method's name, its Description and its expected values: the
    change in the code does not change the specification, unless the user
    says that the behaviour changed on purpose.

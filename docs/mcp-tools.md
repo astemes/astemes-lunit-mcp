@@ -102,6 +102,7 @@ project plus a filter: a class path is the filter. Cases are passed flat.
 | `lunit_add_parameter` | test class, label, type, default value | Built: the new field list, saved and broken VIs |
 | `lunit_remove_parameter` | test class, label | Built: the new field list, saved and broken VIs |
 | `lunit_rename_parameter` | test class, old label, new label | Built: the new field list, saved and broken VIs |
+| `lunit_spec_from_aixml` | exported AIXML of a method | Built: the method spec back, to repair a method ([respec.md](respec.md)) |
 | `lunit_remove_test_class` | project, test class | Built: removes a test class from the project and deletes its files ([remove-test-class.md](remove-test-class.md)) |
 | `lunit_find_affected` | project, changed `.vi`/`.lvclass` paths, transitive | Built: mocks to regenerate, child classes, and the test methods the change reaches with the call path ([impact.md](impact.md)) |
 

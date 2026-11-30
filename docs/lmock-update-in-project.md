@@ -77,9 +77,9 @@ saved back to LabVIEW 2020 before a release.
 
 ## Status (2026-11-30)
 
-- Members of the class, executable: `Get lvclass Ref in Project.vi`,
-  `Disconnect from Library In Project.vi`, `Add New to Project In Project.vi`.
-- Generated, not a member yet: `Substitute Class In Project.vi`.
-- Not generated yet: `Update Mock Class In Project.vi` (it calls the
-  substitute VI, and a Call to a VI that is not a member answers error 53).
+- Members of the class (private): `Get lvclass Ref in Project.vi`,
+  `Disconnect from Library In Project.vi`, `Add New to Project In Project.vi`,
+  `Substitute Class In Project.vi`.
+- Generated, not a member yet: `Update Mock Class In Project.vi` (public).
+  Its export matches the AIXML: every Call resolved, pane 11/10/8/0.
 - Before a release: save the class and the new VIs back to LabVIEW 2020.

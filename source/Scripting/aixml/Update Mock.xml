@@ -1,12 +1,57 @@
-<VI _name="Update Mock.vi" description="Regenerates the LMock mock class at Mock Class Path from its parent interface, in the project at Project Path, with LMock's Update Mock Class In Project.vi (the right-click Update Mock menu, without the active project and without a dialog), then saves the project. Report: the name of the mock class.">
+<VI _name="Update Mock.vi" description="Regenerates the LMock mock class at Mock Class Path from its parent interface, in the project at Project Path, with LMock's Update Mock Class In Project.vi (the right-click Update Mock menu, without the active project and without a dialog). Then saves the mock class (LMock moves its VIs out of a temporary folder and leaves the class unsaved), moves the mock back into the virtual folder Project Folder (LMock puts it under My Computer; empty leaves it there) and saves the project. Report: the name of the mock class.">
   <Control _name="Project Path" conIdx="11" connection="required" outputs="value:100.value" type="path" uid="100" uid_parent="root" value=""/>
   <Control _name="Mock Class Path" conIdx="10" connection="required" outputs="value:101.value" type="path" uid="101" uid_parent="root" value=""/>
+  <Control _name="Project Folder" conIdx="9" connection="recommended" outputs="value:102.value" type="string" uid="102" uid_parent="root" value=""/>
   <Control _name="error in (no error)" conIdx="8" connection="recommended" outputs="value:103.value" type="cluster{bool.status,int32.code,string.source}" uid="103" uid_parent="root" value="[false,0,]"/>
+  <Constant _name="My Computer" outputs="value:104.value" type="string" uid="104" uid_parent="root" value=""/>
+  <Constant _name="Class Type" outputs="value:105.value" type="string" uid="105" uid_parent="root" value="LVClass"/>
   <Node _name="Invoke Node" target="Project:Open" type="{LV.Application}" inputs="Path:100.value,error in (no error):103.value" outputs="reference out:,error out:110.err,Project:110.proj" uid="110" uid_parent="root"/>
   <Call target="LMock Mock Class Updater.lvclass\3ALMock Update Mock Class In Project.vi" inputs="Project:110.proj,Mock Class Path:101.value,error in (no error):110.err" outputs="error out:120.err" uid="120" uid_parent="root"/>
-  <Node _name="Invoke Node" target="Save" type="{LV.Project}" inputs="reference:110.proj,error in (no error):120.err" outputs="reference out:,error out:130.err" uid="130" uid_parent="root"/>
-  <Node _name="Close Reference" inputs="reference:110.proj,error in (no error):130.err" outputs="error out:140.err" uid="140" uid_parent="root"/>
+  <Node _name="Invoke Node" target="LVClass.Open" type="{LV.Application}" inputs="Path:101.value,error in (no error):120.err" outputs="reference out:,error out:121.err,LVClass.Open:121.cls" uid="121" uid_parent="root"/>
+  <Node _name="Invoke Node" target="Save" type="{LV.LVClassLibrary}" inputs="reference:121.cls,error in (no error):121.err" outputs="reference out:,error out:122.err" uid="122" uid_parent="root"/>
+  <Node _name="Close Reference" inputs="reference:121.cls,error in (no error):122.err" outputs="error out:123.err" uid="123" uid_parent="root"/>
   <Node _name="Strip Path" inputs="path:101.value" outputs="stripped path:,name:150.name" uid="150" uid_parent="root"/>
+  <Node _name="Empty String/Path?" inputs="string/path:102.value" outputs="empty?:124.empty" uid="124" uid_parent="root"/>
+  <Structure _name="Case Structure" selectin="124.empty" uid="200" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:100.value" uid="201" uid_parent="200"/>
+    <Tunnel _id="In2" inputs="value:101.value" uid="202" uid_parent="200"/>
+    <Tunnel _id="In3" inputs="value:102.value" uid="203" uid_parent="200"/>
+    <Tunnel _id="In4" inputs="value:123.err" uid="204" uid_parent="200"/>
+    <Tunnel _id="In5" inputs="value:110.proj" uid="205" uid_parent="200"/>
+    <Tunnel _id="In6" inputs="value:104.value" uid="206" uid_parent="200"/>
+    <Tunnel _id="In7" inputs="value:105.value" uid="207" uid_parent="200"/>
+    <Tunnel _id="In8" inputs="value:150.name" uid="208" uid_parent="200"/>
+    <CaseFrame selector="False" selectout="" uid="210" uid_parent="200">
+      <Tunnel _id="In1" outputs="value:211.pp" uid="211" uid_parent="210"/>
+      <Tunnel _id="In2" outputs="value:212.mp" uid="212" uid_parent="210"/>
+      <Tunnel _id="In3" outputs="value:213.pf" uid="213" uid_parent="210"/>
+      <Tunnel _id="In4" outputs="value:214.e" uid="214" uid_parent="210"/>
+      <Tunnel _id="In5" outputs="value:215.proj" uid="215" uid_parent="210"/>
+      <Tunnel _id="In6" outputs="value:216.mc" uid="216" uid_parent="210"/>
+      <Tunnel _id="In7" outputs="value:217.t" uid="217" uid_parent="210"/>
+      <Tunnel _id="In8" outputs="value:218.n" uid="218" uid_parent="210"/>
+      <Call target="Remove Item From Project.vi" inputs="Project Path:211.pp,Folder:216.mc,Item Path:212.mp,error in (no error):214.e" outputs="Report:,error out:220.err" uid="220" uid_parent="210"/>
+      <Call target="Find Project Folder.vi" inputs="Project:215.proj,Folder:213.pf,error in (no error):220.err" outputs="Folder Item:221.dest,error out:221.err" uid="221" uid_parent="210"/>
+      <Node _name="Invoke Node" target="AddItem" type="{LV.ProjectItem}" inputs="reference:221.dest,error in (no error):221.err,Name:218.n,Path:212.mp,Type:217.t" outputs="reference out:,error out:222.err,AddItem:222.item" uid="222" uid_parent="210"/>
+      <Node _name="Close Reference" inputs="reference:222.item,error in (no error):222.err" outputs="error out:223.err" uid="223" uid_parent="210"/>
+      <Node _name="Close Reference" inputs="reference:221.dest,error in (no error):223.err" outputs="error out:224.err" uid="224" uid_parent="210"/>
+      <Tunnel _id="Out1" inputs="value:224.err" uid="225" uid_parent="210"/>
+    </CaseFrame>
+    <CaseFrame selector="True" selectout="" uid="230" uid_parent="200">
+      <Tunnel _id="In1" outputs="value:" uid="231" uid_parent="230"/>
+      <Tunnel _id="In2" outputs="value:" uid="232" uid_parent="230"/>
+      <Tunnel _id="In3" outputs="value:" uid="233" uid_parent="230"/>
+      <Tunnel _id="In4" outputs="value:234.e" uid="234" uid_parent="230"/>
+      <Tunnel _id="In5" outputs="value:" uid="235" uid_parent="230"/>
+      <Tunnel _id="In6" outputs="value:" uid="236" uid_parent="230"/>
+      <Tunnel _id="In7" outputs="value:" uid="237" uid_parent="230"/>
+      <Tunnel _id="In8" outputs="value:" uid="238" uid_parent="230"/>
+      <Tunnel _id="Out1" inputs="value:234.e" uid="239" uid_parent="230"/>
+    </CaseFrame>
+    <Tunnel _id="Out1" outputs="value:240.err" uid="240" uid_parent="200"/>
+  </Structure>
+  <Node _name="Invoke Node" target="Save" type="{LV.Project}" inputs="reference:110.proj,error in (no error):240.err" outputs="reference out:,error out:130.err" uid="130" uid_parent="root"/>
+  <Node _name="Close Reference" inputs="reference:110.proj,error in (no error):130.err" outputs="error out:140.err" uid="140" uid_parent="root"/>
   <Indicator _name="Report" conIdx="3" connection="recommended" inputs="value:150.name" type="string" uid="600" uid_parent="root" value=""/>
   <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:140.err" type="cluster{bool.status,int32.code,string.source}" uid="601" uid_parent="root" value="[false,0,]"/>
 </VI>

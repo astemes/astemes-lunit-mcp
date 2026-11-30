@@ -443,10 +443,13 @@ def lmock_update_mock(project: str, mock: str) -> str:
     proj = _use_project(project)
     if not any(c.is_file() and c.samefile(cls) for c in P.classes(Path(proj))):
         raise ValueError(f"{cls.name} is not in {Path(proj).name}")
+    # LMock re-adds the mock under My Computer; Update Mock.vi moves it back.
+    folder = next((d for d, c in P.class_folders(Path(proj))
+                   if c.is_file() and c.samefile(cls)), "")
     before = P.folder_files(cls.parent)
-    _call("update_mock", proj, str(cls))
+    _call("update_mock", proj, str(cls), folder)
     after = P.folder_files(cls.parent)
-    lines = [f"updated {cls.name}",
+    lines = [f"updated {cls.name}", f"project folder: {folder or '(root)'}",
              "members: " + ", ".join(sorted(p.name for p in P.member_vis(cls)))]
     added, removed = sorted(after - before), sorted(before - after)
     if added:

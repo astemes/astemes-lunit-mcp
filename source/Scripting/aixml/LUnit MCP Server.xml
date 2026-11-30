@@ -305,10 +305,12 @@
             <CaseFrame selector="&quot;update_mock&quot;" selectout="" uid="7810" uid_parent="500">
               <Tunnel _id="In1" outputs="value:7811.a1" uid="7811" uid_parent="7810"/>
               <Tunnel _id="In2" outputs="value:7812.a2" uid="7812" uid_parent="7810"/>
-              <Tunnel _id="In3" outputs="value:" uid="7813" uid_parent="7810"/>
+              <Tunnel _id="In3" outputs="value:7813.f" uid="7813" uid_parent="7810"/>
+              <Constant _name="three" outputs="value:7816.value" type="int32" uid="7816" uid_parent="7810" value="3"/>
+              <Node _name="Index Array" inputs="array:7813.f,index:7816.value" outputs="element:7817.pf" uid="7817" uid_parent="7810"/>
               <Node _name="String To Path" inputs="string:7811.a1" outputs="path:7814.p" uid="7814" uid_parent="7810"/>
               <Node _name="String To Path" inputs="string:7812.a2" outputs="path:7815.m" uid="7815" uid_parent="7810"/>
-              <Call target="Update Mock.vi" inputs="Project Path:7814.p,Mock Class Path:7815.m,error in (no error):" outputs="Report:7818.r,error out:7818.err" uid="7818" uid_parent="7810"/>
+              <Call target="Update Mock.vi" inputs="Project Path:7814.p,Mock Class Path:7815.m,Project Folder:7817.pf,error in (no error):" outputs="Report:7818.r,error out:7818.err" uid="7818" uid_parent="7810"/>
               <Constant _name="No Quit" outputs="value:7819.value" type="bool" uid="7819" uid_parent="7810" value="false"/>
               <Tunnel _id="Out1" inputs="value:7818.r" uid="7820" uid_parent="7810"/>
               <Tunnel _id="Out2" inputs="value:7818.err" uid="7821" uid_parent="7810"/>

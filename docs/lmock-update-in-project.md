@@ -82,9 +82,12 @@ saved back to LabVIEW 2020 before a release.
 
 ## Status (2026-11-30)
 
-- Members of the class (private): `Get lvclass Ref in Project.vi`,
-  `Disconnect from Library In Project.vi`, `Add New to Project In Project.vi`,
-  `Substitute Class In Project.vi`.
-- Generated, not a member yet: `Update Mock Class In Project.vi` (public).
-  Its export matches the AIXML: every Call resolved, pane 11/10/8/0.
-- Before a release: save the class and the new VIs back to LabVIEW 2020.
+- All five VIs are members of `Mock Class Updater.lvclass`, saved in
+  LabVIEW 2020, on the LMock branch `non-interactive-update`.
+- Released locally as LMock 1.4.16.17 (built with the CI's LabVIEWCLI
+  steps, installed with the VIPM CLI in LabVIEW 2020 and 2026).
+- Called by the LUnit MCP server's `lmock_update_mock` (docs/mocks.md),
+  measured on the Serial Driver example.
+- Behaviour to know about, kept as in the right-click update: the mock
+  class is left unsaved and is re-added under My Computer; the caller
+  saves it and moves it back (`Update Mock.vi` does both).

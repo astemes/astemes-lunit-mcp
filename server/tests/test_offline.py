@@ -417,9 +417,9 @@ def _mock_project(tmp_path, parents):
         encoding="utf-8")
     (d / "Read.vi").write_bytes(b"")
     proj = tmp_path / "p.lvproj"
-    proj.write_text('<Project><Item Name="My Computer" Type="My Computer">'
+    proj.write_text('<Project><Item Name="My Computer" Type="My Computer"><Item Name="Doubles" Type="Folder">'
                     '<Item Name="Mock Serial.lvclass" Type="LVClass" URL="../Mock Serial/Mock Serial.lvclass"/>'
-                    '</Item></Project>', encoding="utf-8")
+                    '</Item></Item></Project>', encoding="utf-8")
     return proj, d / "Mock Serial.lvclass"
 
 
@@ -446,5 +446,5 @@ def test_update_mock_reports_added_and_removed_files(tmp_path, monkeypatch):
 
     monkeypatch.setattr(S, "_call", fake)
     out = S.lmock_update_mock(str(proj), str(cls))
-    assert sent == [("update_mock", str(proj.resolve()), str(cls.resolve()))]
+    assert sent == [("update_mock", str(proj.resolve()), str(cls.resolve()), "Doubles")]
     assert "added: Flush.vi" in out and "removed: Read.vi" in out

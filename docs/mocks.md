@@ -40,6 +40,24 @@ active project and without a dialog (Spike 04 WP 2,
 - Returns the mock's member VIs and the files added to and removed from
   the mock's folder. Tests that use a removed method stay broken; the agent
   fixes them after.
+- After LMock's update, `Update Mock.vi` saves the mock class (LMock
+  moves the new VIs out of its temporary folder with `Save.Instrument`
+  and leaves the `.lvclass` unsaved, so its members point into the
+  temporary folder), and moves the mock back into its virtual folder
+  (LMock removes it and adds it again under My Computer).
+
+Measured 2026-11-30, LMock 1.4.16.17, scratch copies of the Serial Driver
+example, LabVIEW 2026:
+
+| Change | Result |
+| --- | --- |
+| none (mock regenerated as it is) | 12.7 s; 5 members as before, still in `Tests/Test Doubles`; 7 of 7 tests pass, also after a LabVIEW restart |
+| `Flush.vi` added to `Serial.lvclass` | mock gains `Flush.vi` and `When Flush.vi`, both executable; folder kept. The tests stay broken, because `Simulated Serial` and `Serial Logging Decorator` must override the new method too (that is the code's change, not the mock's) |
+
+Open: the tool trusts that the running server is in `project`. A server
+started in another project answers too, and LabVIEW then refuses the
+update (error 1051, a class of that name is already loaded).
+
 
 ## `Create Mock.vi`
 

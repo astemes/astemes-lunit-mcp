@@ -20,6 +20,7 @@ and WP 7 measures the whole with a fresh agent.
   (branch `non-interactive-update`, released locally as 1.4.16.17; spec
   [lmock-update-in-project.md](lmock-update-in-project.md)). Open: the
   tool does not check which project the running server is in.
+- **WP 8: open.** Gaps and findings from WP 2 (below).
 - **WP 3: done** 2026-11-30, `lunit_spec_from_aixml` (docs/respec.md); Anton chose rebuilding the spec from the exported AIXML.
 - **WP 6: done** (subskill `maintain-tests.md`; the BROKEN node names wait
   for the same restart as WP 5).
@@ -110,24 +111,59 @@ only. Done when the suite is green again after each change, no test that
 the change did not reach was rewritten, and the cost is recorded in
 docs/eval.md.
 
+### WP 8. Gaps and findings from WP 2
+
+Found while measuring `lmock_update_mock` (2026-11-30, field log
+`2026-11-30 2140 Serial Driver lmock update.md`). In order of value:
+
+1. **The server's project is not checked.** A server still running in
+   another project answers every tool, and LabVIEW then fails late (error
+   1051, a class of that name is already loaded) or, worse, edits in the
+   wrong application instance. `ping` returns the project path, and every
+   tool refuses when it differs from `project`. Done when a call against a
+   server in another project is refused before anything is written.
+2. **One client at a time.** The server VI serves one connection until it
+   closes, and the MCP keeps its socket open, so a second client (a
+   script, CI, a second agent) waits forever. Either the client closes
+   the socket after each call or the server accepts the next connection;
+   docs/server.md says which. Done when two clients can call in turn.
+3. **LMock: the update leaves the mock unsaved and moves it.** `Move
+   VIs.vi` saves the new VIs out of the temporary folder but not the
+   `.lvclass`, and Disconnect/Add New put the mock under My Computer. This
+   is LMock's own behaviour, so it should also hit the right-click update
+   in the IDE: check that first. Fix it in LMock (save the class, re-add
+   the mock in the folder it came from), then drop the workaround in
+   `Update Mock.vi`.
+4. **An interface change breaks the implementers.** Adding `Flush.vi` to
+   `Serial.lvclass` broke `Simulated Serial` and `Serial Logging
+   Decorator` (they must override it), and with them every test. The
+   updated mock was fine. `lunit_find_affected` names the classes that
+   inherit a changed interface and the methods they now lack, and
+   maintain-tests.md says that this is the code's change, to be done (or
+   asked about) before the mocks and tests are repaired. Part of WP 7's
+   "add a method to the interface" case.
+5. **Release the LMock branch.** Commit the branch `non-interactive-update`
+   (the five VIs, the moved dialogs, the version), let CI build it, and
+   state the LMock version the MCP needs (1.4.16 or later) in the README
+   and in `lmock_update_mock`, which should say so when the installed LMock
+   is older.
+6. **Small ones.**
+   - Never load the LMock source project in the LabVIEW instance the
+     server runs in: its `Mock.lvclass` has the same name as vi.lib's, and
+     the tests then broke without a broken wire. Say so in docs/server.md.
+   - The server's `String To Path` takes only backslash paths (error 7 on
+     `C:/...`). The MCP tools pass resolved paths; normalize in the server
+     too, or document it for direct callers.
+   - The VIPM install into LabVIEW 2020 restarts that IDE without asking.
+     A release checklist says to save open work first.
+   - `lunit_run_tests` reports BROKEN with LUnit's error 1003 call chain
+     only. Name the broken VI's first broken dependency, as `broken` does
+     for wires, so an agent sees "Simulated Serial lacks Flush.vi" instead.
+
 ## Questions for Anton
 
-- WP 2: LMock's `LMock Update Mock Class.vi` cannot be called from the
-  server as it is. It finds the mock through `Project:Active Project`
-  (the IDE's frontmost project, not the server's), replaces the class with
-  `Replace Item With`, and ends in `Simple Error Handler.vi`, whose dialog
-  would block the server. Options: (a) our own `Update Mock.vi` that does
-  the same steps with the project the server opened and no dialog (about
-  three new VIs, the largest piece of this spike); (b) LMock gets a
-  non-interactive entry that takes a project reference (a change in the
-  LMock repository, which is ours too); (c) regenerate: remove the old
-  mock and create it again with `lmock_create_mock`, then repair the tests
-  that lost their links. My suggestion: (b), as the add-on split proposed
-  for `lunit_create_test`.
+Answered 2026-11-30: WP 2 route (b), an LMock entry; WP 3 rebuilds the
+spec from the exported AIXML; spike 04 before spike 08.
 
-- WP 3: which repair route? My suggestion is 1 (rebuild the spec from the
-  exported AIXML): it needs nothing stored and works on tests written by
-  hand, too.
-- Order: spike 04 before spike 08 (shipping)? The plugin is about to be
-  released, and the roadmap says spike 08 moves up when trials outside this
-  PC come first.
+- WP 8: in which order? My suggestion: 1 and 2 first (they make every tool
+  safer and are small), then 4 together with WP 7, then 3 and 5 in LMock.

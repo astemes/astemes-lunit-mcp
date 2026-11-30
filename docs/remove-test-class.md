@@ -52,12 +52,14 @@ answers with an error; nothing is saved then.
 - `Remove Item From Project.vi` is generated (pane per NI's style guide).
   The first name, `Remove Project Item.vi`, was burned in LabVIEW's memory
   by a failed convert (1051) and is not used.
-- The `remove_item` case is in `LUnit MCP Server.xml` (version 0.6), but
-  `LUnit MCP Server.vi` is **not regenerated yet**: every convert with a
-  Call to a scripting VI answered error 53 in this LabVIEW session, even
-  with the callees opened loose (a one-Call probe too). Until it is, the
-  tool's checks run and the call answers with an unknown-command error, and
-  nothing is deleted. Next: restart LabVIEW, open the callees, convert.
+- `LUnit MCP Server.vi` 0.6 with `remove_item`, regenerated after a LabVIEW
+  restart: before it, every convert with a Call to a scripting VI answered
+  error 53, even with the callees opened loose.
+- Measured on a copy of the Serial Driver example: `lunit_create_test`
+  (plain `Scratch Test`) then `lunit_remove_test_class`: the class left the
+  project's `Tests` folder, the folder was deleted, the 7 tests still
+  passed. The `.lvproj` differs only by LabVIEW's own resave (Dependencies
+  emptied, `SaveVersion` added), as after any project save.
 - Python checks measured offline (tests/test_impact.py) and on a copy of
   the Serial Driver example (`Driver.lvclass` refused).
 

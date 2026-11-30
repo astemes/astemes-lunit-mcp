@@ -18,10 +18,9 @@ and WP 7 measures the whole with a fresh agent.
 - **WP 2: in progress** (Anton chose route b, a non-interactive entry in
   LMock). Measured: in the server's application instance
   `Project:Active Project` answers error 1055, so LMock's updater cannot
-  run there as it is. Branch `non-interactive-update` in astemes-lmock:
-  spec `source/Scripting/Mock Class Updater/Update In Project.md`, AIXML
-  for five VIs, three generated. Waiting for a hand task (class
-  membership in the IDE), then the last two VIs, then `lmock_update_mock`.
+  run there as it is. Spec [lmock-update-in-project.md](lmock-update-in-project.md),
+  AIXML in `source/LMock/aixml/`, VIs in astemes-lmock branch
+  `non-interactive-update`: four of five generated.
 - **WP 3: done** 2026-11-30, `lunit_spec_from_aixml` (docs/respec.md); Anton chose rebuilding the spec from the exported AIXML.
 - **WP 6: done** (subskill `maintain-tests.md`; the BROKEN node names wait
   for the same restart as WP 5).

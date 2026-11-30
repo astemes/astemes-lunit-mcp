@@ -1,0 +1,38 @@
+<VI _name="Mock Class Updater.lvclass:Add New to Project In Project.vi" description="">
+  <Control _name="Project" conIdx="9" connection="required" outputs="value:9001.value" type="ref{LV.Project}" uid="9001" uid_parent="root" value=""/>
+  <Control _name="error in (no error)" conIdx="8" connection="recommended" description="The &lt;B>error in&lt;/B> cluster can accept error information wired from VIs previously called.  Use this information to decide if any functionality should be bypassed in the event of errors from other VIs.\0A\0AThe pop-up option &lt;B>Explain Error&lt;/B> (or Explain Warning) gives more information about the error displayed." outputs="value:10.value" type="cluster{bool.status,int32.code,string.source}" uid="10" uid_parent="root" value="[false,0,]"/>
+  <Constant outputs="value:1782.value" type="ref{LV.LVClassLibrary}" uid="1782" uid_parent="root" value=""/>
+  <Control _name="Path" conIdx="11" connection="required" outputs="value:340.value" type="path" uid="340" uid_parent="root" value=""/>
+  <Control _name="Owning Library" conIdx="10" connection="required" outputs="value:271.value" type="ref{LV.Library}" uid="271" uid_parent="root" value=""/>
+  <Node _name="Not A Number/Path/Refnum?" inputs="number/path/refnum:271.value" outputs="NaN/Path/Refnum?:789.NaN/Path/Refnum?" uid="789" uid_parent="root"/>
+  <Structure _name="Case Structure" selectin="789.NaN/Path/Refnum?" uid="840" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:10.value" uid="907" uid_parent="840"/>
+    <Tunnel _id="In2" inputs="value:271.value" uid="988" uid_parent="840"/>
+    <Tunnel _id="In3" inputs="value:9001.value" uid="9002" uid_parent="840"/>
+    <CaseFrame selector="False" selectout="" uid="849" uid_parent="840">
+      <Tunnel _id="In1" outputs="value:905.value" uid="905" uid_parent="849"/>
+      <Tunnel _id="In2" outputs="value:981.value" uid="981" uid_parent="849"/>
+      <Tunnel _id="In3" outputs="value:" uid="9003" uid_parent="849"/>
+      <Tunnel _id="Out1" inputs="value:981.value" uid="878" uid_parent="849"/>
+      <Tunnel _id="Out2" inputs="value:905.value" uid="893" uid_parent="849"/>
+    </CaseFrame>
+    <CaseFrame selector="True" selectout="" uid="855" uid_parent="840">
+      <Tunnel _id="In1" outputs="value:906.value" uid="906" uid_parent="855"/>
+      <Tunnel _id="In2" outputs="value:" uid="984" uid_parent="855"/>
+      <Tunnel _id="In3" outputs="value:9004.value" uid="9004" uid_parent="855"/>
+      <Node _name="Property Node" fields="read+My Computer" inputs="reference:9004.value,error in (no error):906.value" outputs="My Computer:946.My Computer,reference out:946.reference out,error out:946.error out" type="{LV.Project}" uid="946" uid_parent="855"/>
+      <Node _name="Close Reference" inputs="reference:946.reference out,error in (no error):946.error out" outputs="error out:210.error out" uid="210" uid_parent="855"/>
+      <Tunnel _id="Out1" inputs="value:946.My Computer" uid="879" uid_parent="855"/>
+      <Tunnel _id="Out2" inputs="value:210.error out" uid="894" uid_parent="855"/>
+    </CaseFrame>
+    <Tunnel _id="Out1" outputs="value:880.value" uid="880" uid_parent="840"/>
+    <Tunnel _id="Out2" outputs="value:895.value" uid="895" uid_parent="840"/>
+  </Structure>
+  <Node _name="Invoke Node" inputs="reference:880.value,error in (no error):895.value,Path:340.value" outputs="reference out:1083.reference out,error out:1083.error out,AddFile:1083.AddFile" target="AddFile" type="{LV.ProjectItem}" uid="1083" uid_parent="root"/>
+  <Node _name="Close Reference" inputs="reference:1083.reference out,error in (no error):1083.error out" outputs="error out:507.error out" uid="507" uid_parent="root"/>
+  <Node _name="To More Specific Class" inputs="reference:1083.AddFile,error in:507.error out,target class:1782.value" outputs="specific class reference:1754.specific class reference,error out:1754.error out" uid="1754" uid_parent="root"/>
+  <Node _name="Invoke Node" inputs="reference:1754.specific class reference,error in (no error):1754.error out" outputs="reference out:293.reference out,error out:293.error out" target="HiliteInProjectWindow" type="{LV.LVClassLibrary}" uid="293" uid_parent="root"/>
+  <Node _name="Invoke Node" inputs="reference:293.reference out,error in (no error):293.error out,Path:" outputs="reference out:384.reference out,error out:384.error out" target="Save" type="{LV.LVClassLibrary}" uid="384" uid_parent="root"/>
+  <Node _name="Close Reference" inputs="reference:384.reference out,error in (no error):384.error out" outputs="error out:681.error out" uid="681" uid_parent="root"/>
+  <Indicator _name="error out" conIdx="0" connection="recommended" description="The &lt;B>error out&lt;/B> cluster passes error or warning information out of a VI to be used by other VIs.\0A\0AThe pop-up option &lt;B>Explain Error&lt;/B> (or Explain Warning) gives more information about the error displayed." inputs="value:681.error out" type="cluster{bool.status,int32.code,string.source}" uid="54" uid_parent="root" value="[false,0,]"/>
+</VI>

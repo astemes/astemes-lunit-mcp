@@ -1,0 +1,38 @@
+<VI _name="Mock Class Updater.lvclass:Substitute Class In Project.vi" description="">
+  <Control _name="Project" conIdx="9" connection="required" outputs="value:9001.value" type="ref{LV.Project}" uid="9001" uid_parent="root" value=""/>
+  <Control _name="Class to Replace" conIdx="11" connection="required" outputs="value:259.value" type="path" uid="259" uid_parent="root" value="C:\\temp\\Test1.lvclass"/>
+  <Control _name="New Class" conIdx="10" connection="required" outputs="value:278.value" type="path" uid="278" uid_parent="root" value="C:\\temp\\Test2\\Test2.lvclass"/>
+  <Control _name="error in (no error)" conIdx="8" connection="recommended" description="&lt;B>error in&lt;/B> can accept error information wired from VIs previously called. Use this information to decide if any functionality should be bypassed in the event of errors from other VIs.\0A\0ARight-click the &lt;B>error in&lt;/B> control on the front panel and select &lt;B>Explain Error&lt;/B> or &lt;B>Explain Warning&lt;/B> from the shortcut menu for more information about the error." outputs="value:374.value" type="cluster{bool.status,int32.code,string.source}" uid="374" uid_parent="root" value="[false,0,]"/>
+  <Constant _name="format string" outputs="value:605.value" type="string" uid="605" uid_parent="root" value="Old %s"/>
+  <Node _name="Strip Path" inputs="path:259.value" outputs="stripped path:3202.stripped path,name:3202.name" uid="3202" uid_parent="root"/>
+  <Call inputs="Project:9001.value,File:259.value,error in (no error):374.value" outputs="LVClassLibrary out:405.LVClassLibrary out,error out:405.error out" target="Mock Class Updater.lvclass\3AGet lvclass Ref in Project.vi" uid="405" uid_parent="root"/>
+  <Node _name="Format Into String" inputs="initial string:,error in:,input 1:3202.name,format string:605.value" outputs="resulting string:528.resulting string,error out:" uid="528" uid_parent="root"/>
+  <Node _name="Invoke Node" inputs="reference:405.LVClassLibrary out,error in (no error):405.error out,Replacement Path:278.value,Allow If Missing?:,Save Option:" outputs="reference out:154.reference out,error out:154.error out,Modified VIs:,Modified Libraries:" target="Replace Item With" type="{LV.LVClassLibrary}" uid="154" uid_parent="root"/>
+  <Node _name="Build Path" inputs="base path:3202.stripped path,name or relative path:528.resulting string" outputs="appended path:3153.appended path" uid="3153" uid_parent="root"/>
+  <Node _name="Close Reference" inputs="reference:154.reference out,error in (no error):154.error out" outputs="error out:143.error out" uid="143" uid_parent="root"/>
+  <Call inputs="Project:9001.value,File:259.value,error in (no error):143.error out" outputs="LVClassLibrary out:472.LVClassLibrary out,error out:472.error out" target="Mock Class Updater.lvclass\3AGet lvclass Ref in Project.vi" uid="472" uid_parent="root"/>
+  <Node _name="Property Node" fields="read+Parent Interfaces" inputs="reference:472.LVClassLibrary out,error in (no error):472.error out" outputs="Parent Interfaces:815.Parent Interfaces,reference out:815.reference out,error out:815.error out" type="{LV.LVClassLibrary}" uid="815" uid_parent="root"/>
+  <Structure _name="For Loop" count="" maxin="" maxout="" uid="1484" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:815.Parent Interfaces" mode="index" outputs="value:1575.value" uid="1575" uid_parent="1484"/>
+    <Constant _name="Prompt To Save?" outputs="value:531.value" type="bool" uid="531" uid_parent="1484" value="false"/>
+    <Node _name="Property Node" fields="read+Qualified Name" inputs="reference:1575.value,error in (no error):1372.error in (no error)" outputs="Qualified Name:1372.QualifiedName,reference out:1372.reference out,error out:1372.error out" type="{LV.LVClassLibrary}" uid="1372" uid_parent="1484"/>
+    <Node _name="Close Reference" inputs="reference:1372.reference out,error in (no error):1372.error out" outputs="error out:2014.error out" uid="2014" uid_parent="1484"/>
+    <Node _name="Invoke Node" inputs="reference:1090.reference,error in (no error):2014.error out,parent:1372.QualifiedName,Prompt To Save?:531.value" outputs="reference out:,error out:" target="Remove Parent Interface" type="{LV.LVClassLibrary}" uid="1090" uid_parent="1484"/>
+    <ShiftReg uid="1535" uid_parent="1484">
+      <Left inputs="value:815.error out" outputs="value:1372.error in (no error)" uid="1562" uid_parent="1535"/>
+      <Right inputs="value:2014.error out" outputs="value:1587.value" uid="1587" uid_parent="1535"/>
+    </ShiftReg>
+    <ShiftReg uid="1518" uid_parent="1484">
+      <Left inputs="value:815.reference out" outputs="value:1090.reference" uid="1521" uid_parent="1518"/>
+      <Right inputs="value:1090.reference" outputs="value:1523.value" uid="1523" uid_parent="1518"/>
+    </ShiftReg>
+  </Structure>
+  <Node _name="Invoke Node" inputs="reference:1523.value,error in (no error):1587.value,Path:3153.appended path" outputs="reference out:2943.reference out,error out:2943.error out" target="Save" type="{LV.LVClassLibrary}" uid="2943" uid_parent="root"/>
+  <Node _name="Invoke Node" inputs="reference:2943.reference out,error in (no error):2943.error out" outputs="reference out:960.reference out,error out:960.error out" target="Delete" type="{LV.LVClassLibrary}" uid="960" uid_parent="root"/>
+  <Node _name="Close Reference" inputs="reference:960.reference out,error in (no error):960.error out" outputs="error out:571.error out" uid="571" uid_parent="root"/>
+  <Node _name="Delete" inputs="path (use dialog):3153.appended path,entire hierarchy (F):,confirm (F):,error in:571.error out,prompt (Delete):" outputs="deleted path:,cancelled:,error out:1826.error out" uid="1826" uid_parent="root"/>
+  <Node _name="Invoke Node" inputs="reference:,error in (no error):1826.error out,Path:278.value" outputs="reference out:,error out:109.error out,LVClass.Open:109.LVClass.Open" target="LVClass.Open" type="{LV.Application}" uid="109" uid_parent="root"/>
+  <Node _name="Invoke Node" inputs="reference:109.LVClass.Open,error in (no error):109.error out,Path:259.value" outputs="reference out:75.reference out,error out:75.error out" target="Save" type="{LV.LVClassLibrary}" uid="75" uid_parent="root"/>
+  <Node _name="Close Reference" inputs="reference:75.reference out,error in (no error):75.error out" outputs="error out:64.error out" uid="64" uid_parent="root"/>
+  <Indicator _name="error out" conIdx="0" connection="recommended" description="&lt;B>error in&lt;/B> can accept error information wired from VIs previously called. Use this information to decide if any functionality should be bypassed in the event of errors from other VIs.\0A\0ARight-click the &lt;B>error in&lt;/B> control on the front panel and select &lt;B>Explain Error&lt;/B> or &lt;B>Explain Warning&lt;/B> from the shortcut menu for more information about the error." inputs="value:64.error out" type="cluster{bool.status,int32.code,string.source}" uid="300" uid_parent="root" value="[false,0,]"/>
+</VI>

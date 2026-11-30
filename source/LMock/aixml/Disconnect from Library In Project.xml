@@ -1,0 +1,33 @@
+<VI _name="Mock Class Updater.lvclass:Disconnect from Library In Project.vi" description="">
+  <Control _name="Project" conIdx="10" connection="required" outputs="value:9001.value" type="ref{LV.Project}" uid="9001" uid_parent="root" value=""/>
+  <Control _name="error in (no error)" conIdx="8" connection="recommended" description="The &lt;B>error in&lt;/B> cluster can accept error information wired from VIs previously called.  Use this information to decide if any functionality should be bypassed in the event of errors from other VIs.\0A\0AThe pop-up option &lt;B>Explain Error&lt;/B> (or Explain Warning) gives more information about the error displayed." outputs="value:10.value" type="cluster{bool.status,int32.code,string.source}" uid="10" uid_parent="root" value="[false,0,]"/>
+  <Control _name="Mock Class Path" conIdx="11" connection="required" outputs="value:189.value" type="path" uid="189" uid_parent="root" value="C:\\Users\\AntonSundqvist\\Desktop\\New folder\\test.lvclass"/>
+  <Constant outputs="value:779.value" type="ref{LV.Library}" uid="779" uid_parent="root" value=""/>
+  <Node _name="Invoke Node" inputs="reference:,error in (no error):10.value,Path:189.value" outputs="reference out:,error out:426.error out,LVClass.Open:426.LVClass.Open" target="LVClass.Open" type="{LV.Application}" uid="426" uid_parent="root"/>
+  <Node _name="Property Node" fields="read+Owner" inputs="reference:426.LVClass.Open,error in (no error):426.error out" outputs="Owner:657.Parent,reference out:,error out:657.error out" type="{LV.LVClassLibrary}" uid="657" uid_parent="root"/>
+  <Node _name="To More Specific Class" inputs="reference:657.Parent,error in:657.error out,target class:779.value" outputs="specific class reference:743.specific class reference,error out:743.error out" uid="743" uid_parent="root"/>
+  <Node _name="Property Node" fields="read+Owned Items[]" inputs="reference:743.specific class reference,error in (no error):743.error out" outputs="Owned Items[]:902.Children[],reference out:902.reference out,error out:902.error out" type="{LV.Library}" uid="902" uid_parent="root"/>
+  <Structure _name="For Loop" count="" maxin="" maxout="" uid="1406" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:902.Children[]" mode="index" outputs="value:1450.value" uid="1450" uid_parent="1406"/>
+    <Tunnel _id="In2" inputs="value:189.value" mode="index" outputs="value:1591.value" uid="1591" uid_parent="1406"/>
+    <Node _name="Property Node" fields="read+Path" inputs="reference:1450.value,error in (no error):1235.error in (no error)" outputs="Path:1235.Path,reference out:1235.reference out,error out:1235.error out" type="{LV.ProjectItem}" uid="1235" uid_parent="1406"/>
+    <Node _name="Equal?" inputs="x:1235.Path,y:1591.value" outputs="x = y?:1488.x = y?" uid="1488" uid_parent="1406"/>
+    <Tunnel _id="Out1" cond="1488.x = y?" inputs="value:1235.reference out" outputs="value:1535.value" uid="1535" uid_parent="1406"/>
+    <Condition inputs="value:1488.x = y?" uid="1618" uid_parent="1406" value="stop"/>
+    <ShiftReg uid="1764" uid_parent="1406">
+      <Left inputs="value:902.error out" outputs="value:1235.error in (no error)" uid="1771" uid_parent="1764"/>
+      <Right inputs="value:1235.error out" outputs="value:1774.value" uid="1774" uid_parent="1764"/>
+    </ShiftReg>
+  </Structure>
+  <Node _name="Invoke Node" inputs="reference:1535.value,error in (no error):1774.value" outputs="reference out:,error out:1657.error out" target="Delete" type="{LV.ProjectItem}" uid="1657" uid_parent="root"/>
+  <Node _name="Close Reference" inputs="reference:902.Children[],error in (no error):1657.error out" outputs="error out:" uid="2844" uid_parent="root"/>
+  <Node _name="Property Node" fields="read+My Computer" inputs="reference:9001.value,error in (no error):1657.error out" outputs="My Computer:2448.My Computer,reference out:2448.reference out,error out:2448.error out" type="{LV.Project}" uid="2448" uid_parent="root"/>
+  <Node _name="Close Reference" inputs="reference:2448.reference out,error in (no error):2448.error out" outputs="error out:242.error out" uid="242" uid_parent="root"/>
+  <Node _name="Invoke Node" inputs="reference:2448.My Computer,error in (no error):242.error out,Path:189.value" outputs="reference out:2567.reference out,error out:2567.error out,AddFile:" target="AddFile" type="{LV.TargetItem}" uid="2567" uid_parent="root"/>
+  <Node _name="Close Reference" inputs="reference:2567.reference out,error in (no error):2567.error out" outputs="error out:437.error out" uid="437" uid_parent="root"/>
+  <Call inputs="specific error code to clear (0\3A all):,error in (no error):437.error out" outputs="specific error cleared?:,error out:484.error out" target="Clear Errors.vi" uid="484" uid_parent="root"/>
+  <Node _name="Merge Errors" inputs="error in:426.error out,error in:484.error out" outputs="error out:642.error out" uid="642" uid_parent="root"/>
+  <Indicator _name="error out" conIdx="0" connection="recommended" description="The &lt;B>error out&lt;/B> cluster passes error or warning information out of a VI to be used by other VIs.\0A\0AThe pop-up option &lt;B>Explain Error&lt;/B> (or Explain Warning) gives more information about the error displayed." inputs="value:642.error out" type="cluster{bool.status,int32.code,string.source}" uid="54" uid_parent="root" value="[false,0,]"/>
+  <Indicator _name="Mock Class Path Out" conIdx="3" connection="recommended" inputs="value:189.value" type="path" uid="370" uid_parent="root" value="C:\\Users\\AntonSundqvist\\Desktop\\New folder\\test.lvclass"/>
+  <Indicator _name="Owning Library" conIdx="2" connection="recommended" inputs="value:902.reference out" type="ref{LV.Library}" uid="540" uid_parent="root" value=""/>
+</VI>

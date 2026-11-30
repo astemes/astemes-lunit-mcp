@@ -1,0 +1,85 @@
+# Update Mock Class In Project.vi (non-interactive update)
+
+Spike 04 WP 2. The VIs live in astemes-lmock (branch
+`non-interactive-update`, `source/Scripting/Mock Class Updater/`), because
+they must be members of `Mock Class Updater.lvclass`; their spec and AIXML
+live here (`source/LMock/aixml/`), so LMock's own scripting stays as it is.
+
+Regenerate a mock class after its interface changed, without the IDE's
+active project and without a dialog, so that a tool (the LUnit MCP server,
+a CI script) can call it in the application instance of the project it
+opened.
+
+## Why
+
+`Update Mock Class.vi` (the right-click menu) finds the mock through
+`Application:Project:Active Project` in three places and ends in
+`Simple Error Handler.vi`. Measured 2026-11-30 in LabVIEW 2026: in the
+application instance of a project that a tool opened with `Project:Open`
+(no project window in front), `Project:Active Project` answers error 1055,
+so the updater cannot find the mock, and its error dialog would block the
+caller.
+
+## Interface
+
+`Mock Class Updater.lvclass:Update Mock Class In Project.vi`, public,
+pane 4815:
+
+| Pane | Terminal | Type |
+| --- | --- | --- |
+| 11 | Project | `ref{LV.Project}`, the project that holds the mock |
+| 10 | Mock Class Path | path of the mock's `.lvclass` |
+| 8 | error in (no error) | error |
+| 0 | error out | error |
+
+It does what `Update Mock Class.vi` does, in the same order, with the
+given project wherever the old one read the active project:
+
+1. `Disconnect from Library In Project.vi` (Project, Mock Class Path).
+2. `Find Parent Interface.vi`, `Generate Temporary Class Path.vi`,
+   `Generate Mock Class.vi` (Add to lvproj? false), `Categorize lvclass and
+   other files.vi`, as today.
+3. `Substitute Class In Project.vi` (Project, Class to Replace, New Class).
+4. `Add New to Project In Project.vi` (Project, Path, Owning Library).
+5. `Move VIs.vi`, as today.
+6. No `Simple Error Handler.vi`: the error goes to `error out`.
+
+Errors are returned, nothing is shown. The project is not closed and not
+saved by the VI (the caller decides).
+
+## New private members
+
+Copies of today's private VIs with a `Project` input (`ref{LV.Project}`)
+in place of the `Project:Active Project` property:
+
+| New VI | Copy of | Project pane |
+| --- | --- | --- |
+| `Get lvclass Ref in Project.vi` | `Get lvclass Ref in Active Project.vi` | 10 |
+| `Substitute Class In Project.vi` | `Substitute Class.vi` (calls the VI above) | 9 |
+| `Disconnect from Library In Project.vi` | `Disconnect from Library.vi` | 10 |
+| `Add New to Project In Project.vi` | `Add New to Project.vi` | 9 |
+
+The existing VIs and `Update Mock Class.vi` are not changed, so the
+right-click menu behaves as before.
+
+## Dialogs
+
+Anton moved `Simple Error Handler.vi` out of `Generate Mock Class.vi` and
+`Update Mock Class.vi` into the project provider (right-click menu),
+2026-11-30; checked from the exports: neither VI calls it any more, and the
+generator's terminals are unchanged.
+
+## Source
+
+The AIXML of the new VIs is in `source/LMock/aixml/` of this repository; the
+VIs are generated from it into the LMock repository with the LabVIEW MCP plugin (LabVIEW 2026) and must be
+saved back to LabVIEW 2020 before a release.
+
+## Status (2026-11-30)
+
+- Members of the class, executable: `Get lvclass Ref in Project.vi`,
+  `Disconnect from Library In Project.vi`, `Add New to Project In Project.vi`.
+- Generated, not a member yet: `Substitute Class In Project.vi`.
+- Not generated yet: `Update Mock Class In Project.vi` (it calls the
+  substitute VI, and a Call to a VI that is not a member answers error 53).
+- Before a release: save the class and the new VIs back to LabVIEW 2020.

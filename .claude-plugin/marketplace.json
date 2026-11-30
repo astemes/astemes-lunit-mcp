@@ -1,0 +1,17 @@
+{
+  "name": "astemes",
+  "description": "Astemes plugins for LabVIEW test automation.",
+  "owner": {
+    "name": "Astemes",
+    "url": "https://github.com/astemes"
+  },
+  "plugins": [
+    {
+      "name": "labview-lunit",
+      "source": "./",
+      "description": "LUnit tests for LabVIEW: the lunit MCP server (test classes, LMock mocks, test methods, cases, runs, side-effect check) and the labview-lunit skill.",
+      "category": "development",
+      "tags": ["labview", "lunit", "lmock", "unit-testing", "mcp"]
+    }
+  ]
+}

@@ -34,10 +34,24 @@ from . import spec as S
 from .labview import DEFAULT_PORT, LabVIEW, LabVIEWError, NotRunning
 from .report import parse
 
-FIELD_LOG = Path(os.environ.get("LUNIT_MCP_FIELD_LOG")
-                 or Path(__file__).resolve().parents[3] / "field-log")
+REPO = Path(__file__).resolve().parents[3]
 
-SKILL = Path(__file__).resolve().parents[3] / "skills" / "labview-lunit" / "SKILL.md"
+
+def _field_log_folder() -> Path:
+    """LUNIT_MCP_FIELD_LOG, else field-log/ in a git checkout of this repository,
+    else a per-user folder: an installed plugin's folder is replaced on update."""
+    if os.environ.get("LUNIT_MCP_FIELD_LOG"):
+        return Path(os.environ["LUNIT_MCP_FIELD_LOG"])
+    if (REPO / ".git").exists():
+        return REPO / "field-log"
+    base = os.environ.get("LOCALAPPDATA") or str(Path.home() / ".local" / "share")
+    return Path(base) / "astemes-lunit-mcp" / "field-log"
+
+
+FIELD_LOG = _field_log_folder()
+FIELD_LOG_FORMAT = REPO / "docs" / "field-log.md"
+
+SKILL = REPO / "skills" / "labview-lunit" / "SKILL.md"
 
 INSTRUCTIONS = f"""\
 LUnit tests for LabVIEW, plain or parameterized, with LMock mocks. Start
@@ -54,7 +68,7 @@ calls, write ONE new Markdown file per session in {FIELD_LOG} named
 "YYYY-MM-DD HHMM <project> <topic>.md", before you report back. Write one
 heading per finding with Kind, Tool, What happened, Repro, Workaround and
 Idea. Facts only. Do not paste client code or data. The format is in
-docs/field-log.md next to that folder."""
+{FIELD_LOG_FORMAT}."""
 
 mcp = _Server("lunit", instructions=INSTRUCTIONS)
 

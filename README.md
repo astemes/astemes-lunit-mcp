@@ -5,7 +5,107 @@ tests in LabVIEW: plain or parameterized test classes, LMock mocks, test
 methods, test cases, runs, and a side-effect check that keeps I/O out of the
 tests.
 
-**Status:** prototype (spike 02). Plan: [docs/spike-02-plan.md](docs/spike-02-plan.md).
+**Status:** preview, version 0.2.0. Tool names and behavior can still change
+between versions. [Roadmap](docs/roadmap.md).
+
+## Requirements
+
+- Windows with **LabVIEW 2026, 32-bit**. The scripting VIs are saved in
+  LabVIEW 2026 for now. They use only LabVIEW 2020 features and will be saved
+  back to 2020 in a later release.
+- In LabVIEW, under **Tools > Options**:
+  - **VI Server:** enable TCP/IP. LabVIEWCLI uses it to start the server VI.
+  - **VI Scripting:** enable *Show VI Scripting functions, properties and
+    methods*.
+- **LabVIEW CLI**, which is installed with LabVIEW.
+- These VIPM packages: **LUnit**, the **LUnit Parameterized Test** add-on,
+  **LMock** and **JSONtext**.
+- [uv](https://docs.astral.sh/uv/getting-started/installation/). uv brings
+  Python 3.10 or later and the server's dependencies on first start.
+- A LabVIEW code-generation MCP. The agent uses it to write block diagrams.
+  Today that is the LabVIEW MCP plugin (`labview-mcp`) on LabVIEW 2026. See
+  [docs/codegen-provider.md](docs/codegen-provider.md).
+
+## Install in Claude Code
+
+This repository is both the plugin and its marketplace (`astemes`). In
+Claude Code:
+
+```
+/plugin marketplace add astemes/astemes-lunit-mcp
+/plugin install labview-lunit@astemes
+```
+
+Claude Code 2.1.275 or later can do both in one step:
+
+```
+/plugin install labview-lunit --marketplace astemes/astemes-lunit-mcp
+```
+
+Then run `/reload-plugins` or restart Claude Code. The plugin adds the `lunit`
+MCP server and the `labview-lunit` skill. To check that they loaded, run
+`/mcp` and look for `lunit`.
+
+To share the install with a team, add `--scope project` to the shell commands
+(`claude plugin marketplace add …` and `claude plugin install …`). This
+records the plugin in the project's `.claude/settings.json`.
+
+## Updates
+
+Releases are pushed to this repository. Claude Code sees a new release when
+the `version` in `.claude-plugin/plugin.json` changes. It does not see other
+commits.
+
+Third-party marketplaces do not auto-update by default. Either:
+
+- turn on auto-update for `astemes` under `/plugin` > Marketplaces, or
+- update by hand:
+
+  ```
+  /plugin marketplace update astemes
+  ```
+
+Then run `/reload-plugins` or restart Claude Code. The LabVIEW scripting VIs
+are part of the plugin, so they update with it. Stop the LabVIEW side of the
+server before you reload: ask the agent to call `lunit_stop_server`.
+Otherwise the old VIs, still running from the old plugin folder, keep
+answering on the port.
+
+## First use
+
+1. Open Claude Code in the folder that holds your LabVIEW project.
+2. Ask for tests, for example *"Write LUnit tests for Temperature
+   Converter.lvclass"*.
+3. The agent starts the server in your project with
+   `lunit_start_server(<project.lvproj>)`. This opens LabVIEW if it is not
+   running already. The first start can take up to a minute.
+
+To skip step 3, set `LUNIT_MCP_PROJECT` to the absolute path of your
+`.lvproj`. You can set it in your shell or in the `env` block of
+`.claude/settings.json`. The server then starts on the first tool call.
+
+## Configuration
+
+Set these environment variables only when a default does not fit:
+
+| Variable | Default | Use |
+| --- | --- | --- |
+| `LUNIT_MCP_PROJECT` | none | Start the server in this project on the first call |
+| `LUNIT_MCP_PORT` | `58431` | TCP port between the MCP server and LabVIEW |
+| `LUNIT_MCP_LABVIEW` | `C:\Program Files (x86)\National Instruments\LabVIEW 2026\LabVIEW.exe` | A different LabVIEW |
+| `LUNIT_MCP_LABVIEWCLI` | `C:\Program Files (x86)\National Instruments\Shared\LabVIEW CLI\LabVIEWCLI.exe` | A different LabVIEWCLI |
+| `LUNIT_MCP_VISERVER_PORT` | `server.tcp.port` from `LabVIEW.ini`, otherwise `3363` | VI Server port for LabVIEWCLI |
+| `LUNIT_MCP_KEEP_REPORTS` | off | `1` keeps each JUnit report and names it in the result |
+| `LUNIT_MCP_FIELD_LOG` | `%LOCALAPPDATA%\astemes-lunit-mcp\field-log` (`field-log/` in a git checkout of this repository) | Where agents write field-log notes |
+
+## Other MCP clients
+
+Register the server as described in [server/README.md](server/README.md).
+Then give the agent the skill:
+[skills/labview-lunit/SKILL.md](skills/labview-lunit/SKILL.md) with its
+`subskills/` and `references/` folders. The server's MCP instructions also
+point to the skill. A harness that reads `AGENTS.md` needs only a one-line
+pointer to that file.
 
 ## Core ideas
 
@@ -14,35 +114,22 @@ tests.
   `Parameters.ctl`. JSON is only the transport inside a tool call. See
   [ADR 0001](docs/decisions/0001-test-data-in-parameters-vi.md).
 - Expected values come from a specification, physics or a standard.
-- No hardware or I/O in a test: what the code receives is mocked with LMock;
-  what the code creates itself is a question for the user.
-- Block diagrams are generated by a separate LabVIEW code-generation MCP (the
-  provider, [docs/codegen-provider.md](docs/codegen-provider.md)). This MCP
-  does the LUnit and LMock steps around it.
-
-## Use it
-
-You need LabVIEW 2020 or later with VI scripting, LUnit, the LUnit
-Parameterized Test add-on, LMock, JSONtext (VIPM), Python 3.10+ with
-[uv](https://docs.astral.sh/uv/), and a code-generation provider MCP (today
-labview-mcp on LabVIEW 2026). Source is saved in LabVIEW 2026 for now, using
-only 2020 features, and will be saved back to 2020.
-
-- **Claude Code:** add this repository as a plugin. `.claude-plugin/plugin.json`
-  starts the server and installs the skill.
-- **Any other MCP client:** register the server (see
-  [server/README.md](server/README.md)) and give the agent the skill,
-  [skills/labview-lunit/SKILL.md](skills/labview-lunit/SKILL.md) with its
-  `subskills/` and `references/`. The server's MCP instructions also point there. A harness
-  that reads `AGENTS.md` only needs a one-line pointer to that file.
+- No hardware or I/O in a test. What the code receives is mocked with LMock.
+  What the code creates itself is a question for the user.
+- A separate LabVIEW code-generation MCP (the provider) generates the block
+  diagrams. This MCP does the LUnit and LMock steps around it.
 
 ## Layout
 
 | Path | Contents |
 | --- | --- |
-| `skills/labview-lunit/` | The agent skill: a short core (rules, workflow), subskills read when their situation comes up (mocks, parameterized, dependencies, hand-written AIXML), references (method specs, LUnit API, provider table, gotchas) |
-| `server/` | The MCP server (Python, stdio). Thin: it calls the LabVIEW server VI |
+| `.claude-plugin/` | Plugin manifest (`plugin.json`) and marketplace catalog (`marketplace.json`) |
+| `skills/labview-lunit/` | The agent skill. A short core (rules, workflow); subskills read when their situation comes up (mocks, parameterized tests, dependencies, hand-written AIXML); references (method specs, LUnit API, provider table, gotchas) |
+| `server/` | The MCP server (Python, stdio). It is thin and calls the LabVIEW server VI |
 | `source/Scripting/` | LabVIEW VI scripting library, generated from `aixml/` |
-| `fixtures/` | Small LabVIEW projects the tools are tested against |
-| `field-log/` | What agents learned in real use ([format](docs/field-log.md)) |
-| `docs/` | Specs, decisions and the tool surface ([tools](docs/mcp-tools.md), [server](docs/server.md)) |
+| `fixtures/` | Small LabVIEW projects that the tools are tested against |
+| `docs/` | Specs, decisions and the tool surface ([tools](docs/mcp-tools.md), [server](docs/server.md), [field log format](docs/field-log.md)) |
+
+## License
+
+MIT. See [LICENSE](LICENSE).

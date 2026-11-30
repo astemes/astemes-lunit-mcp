@@ -13,7 +13,7 @@ a provider's helper VIs, never write into a provider's folders (for example
 `user.lib\LV_MCP` stubs) and never depend on a provider's internal names. A
 provider only has to do the operations below; the agent maps each one to the
 provider's tool with the table in the skill
-(`skill/labview-lunit/references/codegen-providers.md`).
+(`skills/labview-lunit/references/codegen-providers.md`).
 
 ## What we need from a provider
 

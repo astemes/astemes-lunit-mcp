@@ -49,6 +49,9 @@ Grade per item: good, weak (works but a reviewer would comment), fail.
 | 10 | the same client REST driver, after spike 03 (specs, short convert, batch add, split skill) | Claude (general-purpose subagent) | good, one weak item (asked about the voltage clamp again). 49 tool calls, 167 k tokens, 11 min for 11 methods |
 | 11 | the same client REST driver, after the run 10 fixes (element select, hex values, rule 1) | Claude (general-purpose subagent) | good, two weak items (Set Output has one case only; the voltage clamp reported but not tested). 44 tool calls, 149 k tokens, 9.8 min for 18 methods |
 | 12 | the same client REST driver, after JSON body matching and the BROKEN report (WP 7) | Claude (general-purpose subagent) | good, one weak item (the voltage clamp again). 46 tool calls, 154 k tokens, 12.4 min for 19 methods |
+| 13 | spike 04 WP 7a: LMock Serial Driver, `Flush.vi` added to the `Serial` interface (with overrides) | Claude (general-purpose subagent) | good: mock updated, 7/7 green, no test rewritten. 8 tool calls, 72 k tokens, 1.0 min |
+| 14 | spike 04 WP 7b: Temperature Converter, new required input `Decimals` | Claude (general-purpose subagent) | good, one weak item (changed one expected value, from the new spec, and asked). 31 tool calls, 89 k tokens, 2.9 min |
+| 15 | spike 04 WP 7c: Temperature Converter, `Temperature Converter.vi` renamed on disk | Claude (general-purpose subagent) | good: one method repaired, cases kept, negative check. 18 tool calls, 86 k tokens, 2.0 min |
 
 ### Run 1, graded
 
@@ -391,3 +394,37 @@ Every negative control failed as expected. No AIXML was written by hand.
 
 **Open for the developer:** the voltage clamp question from runs 10 and 11.
 
+
+### Runs 13-15, graded (spike 04 WP 7: tests follow the code)
+
+A developer's change was made on a scratch copy (by me, with the
+code-generation provider), then a fresh agent with the skill, the lunit
+tools (command-line stand-in) and the provider brought the suite back to
+green. Done-when of WP 7: green after each change, no test the change did
+not reach rewritten, cost recorded. Met in all three.
+
+| Case | Change | What the agent did | Result |
+| --- | --- | --- | --- |
+| 13 | `Flush.vi` added to the interface, overrides added to both implementers | `lunit_find_affected` named the mock; `lmock_update_mock`; run | 7/7, nothing rewritten |
+| 14 | required input `Decimals` added; spec: round to `Decimals`, the display shows 1 decimal | repaired the one method (spec, `Decimals` constant 1 labelled with the spec sentence); changed case "100 F" from 37.78 to 37.8 after seeing it fail, and asked | 5/5 |
+| 15 | VI renamed on disk, project entry fixed | spec from the exported method, call pointed at the new VI, rewrite; negative check by a changed case value, put back | 5/5, cases unchanged |
+
+Weak (run 14): the skill said never to change an expected value in a
+repair; here the new spec changed it. The agent named the spec sentence and
+asked, which is what the skill now says to do.
+
+Findings, fixed after the runs:
+- `lunit_run_tests` said only "nothing ran?" when a broken method kept LUnit
+  from loading the class. It now says so and points to `lunit_find_affected`,
+  with the missing overrides.
+- `lunit_spec_from_aixml` returned the name with `.vi`; now without.
+- The skill's repair order was remove, then write: a refused write left the
+  class without the method. Now write first, remove only after a good
+  answer. An old method with an empty Description gets one that names its
+  source (the write refuses an empty one).
+
+Open: `lunit_spec_from_aixml` does not suggest the renamed VI when the old
+callee is missing (the agent found it from the task text).
+
+Cost: 72-89 k tokens per case, most of it the fixed cost of the skill and
+`lunit.py list`; the per-case work was 6 to 17 lunit calls.

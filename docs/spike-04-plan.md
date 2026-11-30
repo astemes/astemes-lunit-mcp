@@ -1,6 +1,6 @@
 # Spike 04 plan: keep tests alive as the code changes
 
-Status: in progress, started 2026-11-30. From [roadmap.md](roadmap.md).
+Status: done except WP 8 item 3 (a hand check by Anton), 2026-11-30. From [roadmap.md](roadmap.md).
 
 Real projects spend more time on tests that broke than on new ones. After
 a change to the code under test (a renamed VI, a new input, a method added
@@ -34,7 +34,9 @@ and WP 7 measures the whole with a fresh agent.
   `Raw String` to `Sensor Reading`: 4 cases kept value for value, 4 passed).
   Renaming the input of `String Parser.vi` itself was not measured: the
   provider's convert answered 53 on its exported AIXML in a fresh LabVIEW.
-- WP 7: open.
+- **WP 7: done** 2026-11-30 (docs/eval.md runs 13-15): interface method,
+  new required input and renamed VI, each green again by a fresh agent at
+  72-89 k tokens; findings fixed.
 
 ### WP 0. Open points from spike 03
 

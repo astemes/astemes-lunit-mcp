@@ -44,7 +44,6 @@ def test_verify_spec_round_trips():
     r = roundtrip(VERIFY)
     got = norm(r.spec)
     want = norm(copy.deepcopy(VERIFY))
-    want["name"] += ".vi"
     want["mock"]["expect"].update({"times": "One", "match": "Identical Inputs"})
     assert got["mock"] == want["mock"]
     assert got["steps"] == want["steps"]

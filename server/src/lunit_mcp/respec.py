@@ -146,6 +146,8 @@ def from_aixml(xml_text: str, read: Callable[[str], VI], resolve: Callable[[str]
     root = ET.fromstring(xml_text)
     notes: list[str] = []
     name = _qual(root.get("_name", "")).split(":")[-1]
+    if name.lower().endswith(".vi"):
+        name = name[:-3]    # specs name a method without the extension
     desc = unescape(root.get("description", ""))
 
     prod: dict[str, tuple[ET.Element, str]] = {}      # net -> (element, output label)

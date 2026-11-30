@@ -29,12 +29,23 @@ a method added to an interface) and tests broke or may have broken.
    passes stays as it is.
 4. **Repair a method.** Export it with the provider's export, get its spec
    with `lunit_spec_from_aixml`, change only what the code change needs,
-   then remove it (`lunit_remove_test_method`) and write it again
-   (`lunit_write_test_methods`). If the answer is "not expressible", edit
-   the exported AIXML instead (hand-written-aixml.md).
+   and write it with `lunit_write_test_methods`. Only when that answer is
+   good, remove the old method (`lunit_remove_test_method`) and convert and
+   add the new one: a refused write then leaves the class as it was. If the
+   answer is "not expressible", edit the exported AIXML instead
+   (hand-written-aixml.md).
    Keep the method's name, its Description and its expected values: the
    change in the code does not change the specification, unless the user
-   says that the behaviour changed on purpose.
+   says that the behaviour changed on purpose. An old method with no
+   assertion Description gets one that names the source of its expected
+   value (the write refuses an empty one); say so in your report.
+   **A renamed or moved VI:** `lunit_spec_from_aixml` reports the old path
+   as not found. Point the call at the new VI; `lunit_find_affected` with
+   the old path names every method to repair.
+   **A changed expected value** is never part of a repair. If the new
+   specification itself gives a different value (for example a new
+   rounding), change it, name the sentence of the spec it comes from, and
+   list it under questions in your report.
 5. **Parameterized classes.**
    - **Renamed input:** the test still runs (LabVIEW wires by connector
      pane). Rename the field to match with `lunit_rename_parameter`: the

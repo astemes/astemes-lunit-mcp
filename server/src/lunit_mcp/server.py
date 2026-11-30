@@ -917,7 +917,11 @@ def lunit_run_tests(target: str) -> str:
     try:
         res = parse(report.read_text(encoding="utf-8", errors="replace"))
     except FileNotFoundError:
-        return f"LUnit wrote no report (expected {report}); nothing ran?"
+        return "\n".join([
+            "LUnit wrote no report: nothing ran. Usually a test method, or a class it "
+            "loads, is broken (LUnit cannot load the class). Find which with "
+            "lunit_find_affected(project, changed=[...]) and repair it."]
+            + _override_hints(tpath))
     finally:
         if not _KEEP_REPORTS:
             try:

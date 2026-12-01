@@ -1,6 +1,6 @@
 # Spike 04 plan: keep tests alive as the code changes
 
-Status: done except WP 8 item 3 (a hand check by Anton), 2026-11-30. From [roadmap.md](roadmap.md).
+Status: paused 2026-12-01; done except WP 8 item 3 (LMock fix back-saved, to build and measure). From [roadmap.md](roadmap.md).
 
 Real projects spend more time on tests that broke than on new ones. After
 a change to the code under test (a renamed VI, a new input, a method added
@@ -152,10 +152,11 @@ Found while measuring `lmock_update_mock` (2026-11-30, field log
    `Item_OnCommand.vi` still executable. Not yet measured end to end: the
    source updater cannot run from outside the project's instance (1696,
    as before), and the package does not build in LabVIEW 2026 (the
-   provider needs an icon editor file only 2020 has). Waiting on Anton:
-   save the class and the four VIs back to 2020, then build and install
-   (or let me build with the 2020 CLI), measure, and drop the folder move
-   in `Update Mock.vi` (keep its class save). The `old_`
+   provider needs an icon editor file only 2020 has). Anton saved them back to
+   2020 (2026-12-01, not yet committed; `Templates/Create.vi` also shows
+   as changed). Next: commit, build 1.4.17 with the LabVIEW 2020 CLI,
+   install with the VIPM CLI, measure on a fresh copy of the example, then
+   drop the folder move in `Update Mock.vi` (keep its class save). The `old_`
    items are not addressed. Original notes:
    Running LMock's `Update Mock Class.vi` from outside the project's
    application instance is no substitute for the menu (error 1696 in

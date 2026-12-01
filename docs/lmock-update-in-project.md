@@ -152,3 +152,5 @@ public `Update Mock Class` VIs were removed with `Remove Class Members.vi`,
 generated with `LMock.lvproj` open, and added back the same way.
 
 Released in LMock 1.4.18.15 and measured 2026-12-01 through `lmock_update_mock` on a fresh copy of the installed Serial Driver example: 7 of 7 pass, no file names a temporary class, no `lvtemporary_` folder left; moved two folders deeper and run in a fresh LabVIEW, 7 of 7 pass.
+
+**Connector pane fault (found by Anton after 1.4.18, 2026-12-01).** The AIXML of `Update Mock Class.vi` had `Mock Class Path` on conIdx 10, while the original VI has it on 11 (top left, pattern 4815). Regenerating moved the terminal, and the right-click project provider (`Item_OnCommand.vi`), wired to slot 11, broke. `lvai_exec_state` on the caller had said executable, so it does not catch this. Anton fixed the VI in LMock; the AIXML here now has conIdx 11. Rule: before regenerating an existing public VI, measure its pane (`lvai_connector_pane` on the committed copy) and keep every terminal on its slot; afterwards measure again and open each caller.

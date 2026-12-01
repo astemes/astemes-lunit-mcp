@@ -134,11 +134,29 @@ Found while measuring `lmock_update_mock` (2026-11-30, field log
    script, CI, a second agent) waits forever. Either the client closes
    the socket after each call or the server accepts the next connection;
    docs/server.md says which. Done when two clients can call in turn.
-3. **LMock: the update leaves the mock unsaved and moves it.** Open.
+3. **LMock: the update leaves the mock unsaved and moves it.** Checked by
+   Anton in the IDE, 2026-12-01: after Update Mock and Save All the member
+   URLs are right and no test VI has `lvtemporary_` (Save All saves the
+   class, so "unsaved" only hits a scripted caller), but the mock is moved
+   to the project's top level, and the tree shows `old_` VIs that are not
+   on disk (gone after reloading the project). Reproduced with the server
+   (`update_mock` with no folder): the item leaves `Tests/Test Doubles` and
+   is listed under My Computer. Cause: `Add New to Project(In Project).vi`
+   adds a class that has no owning library to My Computer. Fix on the
+   LMock branch `update-keeps-folder` (AIXML in `source/LMock/aixml/`):
+   `Update Mock Class(In Project).vi` reads the mock's project item's
+   `Owner` before the update and `Add New to Project(In Project).vi` adds
+   it there (new input `Folder`). Waiting: regenerating the four VIs needs
+   a LabVIEW restart, then save to 2020, build, install, measure, and drop
+   the folder move in `Update Mock.vi` (keep its class save). The `old_`
+   items are not addressed. Original notes:
    Running LMock's `Update Mock Class.vi` from outside the project's
    application instance is no substitute for the menu (error 1696 in
    `Replace Item With`, 2026-11-30), so this needs Anton: on a copy of the
-   Serial Driver example, right-click Mock Serial > Update Mock, Save All,
+   Serial Driver example (from the 32-bit tree, `Program Files (x86)`, which
+   has LMock 1.4.15; the 64-bit tree's copy has the June LMock, and opening
+   it in the 32-bit IDE loads a mix of both vi.libs with "expected at ...
+   was loaded from ..." warnings), right-click Mock Serial > Update Mock, Save All,
    then check (a) the `.lvclass` member URLs point into `Mock Serial/`,
    (b) the mock is still in `Tests/Test Doubles`, (c) whether the test VIs
    contain `lvtemporary_` (they do after the server's update, and still

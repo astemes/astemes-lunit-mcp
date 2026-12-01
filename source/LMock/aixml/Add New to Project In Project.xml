@@ -1,14 +1,15 @@
-<VI _name="Mock Class Updater.lvclass:Add New to Project In Project.vi" description="">
+<VI _name="Mock Class Updater.lvclass:Add New to Project In Project.vi" description="Adds the class at Path to Owning Library when that is a valid reference, else to the project item Folder (the folder the class was in), and saves it.">
   <Control _name="Project" conIdx="9" connection="required" outputs="value:9001.value" type="ref{LV.Project}" uid="9001" uid_parent="root" value=""/>
   <Control _name="error in (no error)" conIdx="8" connection="recommended" description="The &lt;B>error in&lt;/B> cluster can accept error information wired from VIs previously called.  Use this information to decide if any functionality should be bypassed in the event of errors from other VIs.\0A\0AThe pop-up option &lt;B>Explain Error&lt;/B> (or Explain Warning) gives more information about the error displayed." outputs="value:10.value" type="cluster{bool.status,int32.code,string.source}" uid="10" uid_parent="root" value="[false,0,]"/>
   <Constant outputs="value:1782.value" type="ref{LV.LVClassLibrary}" uid="1782" uid_parent="root" value=""/>
   <Control _name="Path" conIdx="11" connection="required" outputs="value:340.value" type="path" uid="340" uid_parent="root" value=""/>
+  <Control _name="Folder" conIdx="6" connection="required" outputs="value:9010.value" type="ref{LV.ProjectItem}" uid="9010" uid_parent="root" value=""/>
   <Control _name="Owning Library" conIdx="10" connection="required" outputs="value:271.value" type="ref{LV.Library}" uid="271" uid_parent="root" value=""/>
   <Node _name="Not A Number/Path/Refnum?" inputs="number/path/refnum:271.value" outputs="NaN/Path/Refnum?:789.NaN/Path/Refnum?" uid="789" uid_parent="root"/>
   <Structure _name="Case Structure" selectin="789.NaN/Path/Refnum?" uid="840" uid_parent="root">
     <Tunnel _id="In1" inputs="value:10.value" uid="907" uid_parent="840"/>
     <Tunnel _id="In2" inputs="value:271.value" uid="988" uid_parent="840"/>
-    <Tunnel _id="In3" inputs="value:9001.value" uid="9002" uid_parent="840"/>
+    <Tunnel _id="In3" inputs="value:9010.value" uid="9002" uid_parent="840"/>
     <CaseFrame selector="False" selectout="" uid="849" uid_parent="840">
       <Tunnel _id="In1" outputs="value:905.value" uid="905" uid_parent="849"/>
       <Tunnel _id="In2" outputs="value:981.value" uid="981" uid_parent="849"/>
@@ -20,9 +21,8 @@
       <Tunnel _id="In1" outputs="value:906.value" uid="906" uid_parent="855"/>
       <Tunnel _id="In2" outputs="value:" uid="984" uid_parent="855"/>
       <Tunnel _id="In3" outputs="value:9004.value" uid="9004" uid_parent="855"/>
-      <Node _name="Property Node" fields="read+My Computer" inputs="reference:9004.value,error in (no error):906.value" outputs="My Computer:946.My Computer,reference out:946.reference out,error out:946.error out" type="{LV.Project}" uid="946" uid_parent="855"/>
-      <Tunnel _id="Out1" inputs="value:946.My Computer" uid="879" uid_parent="855"/>
-      <Tunnel _id="Out2" inputs="value:946.error out" uid="894" uid_parent="855"/>
+      <Tunnel _id="Out1" inputs="value:9004.value" uid="879" uid_parent="855"/>
+      <Tunnel _id="Out2" inputs="value:906.value" uid="894" uid_parent="855"/>
     </CaseFrame>
     <Tunnel _id="Out1" outputs="value:880.value" uid="880" uid_parent="840"/>
     <Tunnel _id="Out2" outputs="value:895.value" uid="895" uid_parent="840"/>

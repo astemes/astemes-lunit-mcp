@@ -143,12 +143,19 @@ Found while measuring `lmock_update_mock` (2026-11-30, field log
    (`update_mock` with no folder): the item leaves `Tests/Test Doubles` and
    is listed under My Computer. Cause: `Add New to Project(In Project).vi`
    adds a class that has no owning library to My Computer. Fix on the
-   LMock branch `update-keeps-folder` (AIXML in `source/LMock/aixml/`):
-   `Update Mock Class(In Project).vi` reads the mock's project item's
-   `Owner` before the update and `Add New to Project(In Project).vi` adds
-   it there (new input `Folder`). Waiting: regenerating the four VIs needs
-   a LabVIEW restart, then save to 2020, build, install, measure, and drop
-   the folder move in `Update Mock.vi` (keep its class save). The `old_`
+   LMock branch `update-keeps-folder` (commit 29599f2, AIXML in
+   `source/LMock/aixml/`): `Update Mock Class(In Project).vi` reads the
+   mock's project item's `Owner` before the update, and new private
+   members `Add Back to Project(In Project).vi` add it there (input
+   `Folder`); the old `Add New to Project` VIs are no longer called.
+   Generated in LabVIEW 2026, all four executable, the right-click
+   `Item_OnCommand.vi` still executable. Not yet measured end to end: the
+   source updater cannot run from outside the project's instance (1696,
+   as before), and the package does not build in LabVIEW 2026 (the
+   provider needs an icon editor file only 2020 has). Waiting on Anton:
+   save the class and the four VIs back to 2020, then build and install
+   (or let me build with the 2020 CLI), measure, and drop the folder move
+   in `Update Mock.vi` (keep its class save). The `old_`
    items are not addressed. Original notes:
    Running LMock's `Update Mock Class.vi` from outside the project's
    application instance is no substitute for the menu (error 1696 in

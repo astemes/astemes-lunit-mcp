@@ -91,3 +91,21 @@ saved back to LabVIEW 2020 before a release.
 - Behaviour to know about, kept as in the right-click update: the mock
   class is left unsaved and is re-added under My Computer; the caller
   saves it and moves it back (`Update Mock.vi` does both).
+
+## Keeping the project folder (2026-12-01)
+
+The update used to re-add a mock that is not in a library under My
+Computer. `Update Mock Class.vi` and `Update Mock Class In Project.vi` now
+read the `Owner` of the mock's project item (found with `Find In Project
+Recursively.vi`) before the update, and pass it as `Folder` to `Add Back to
+Project.vi` / `Add Back to Project In Project.vi`, which add the class
+there; with an owning library the library is used, as before. LMock branch
+`update-keeps-folder`.
+
+Regenerating a class member that already exists: LabVIEW answers 1357 while
+the class lists the member, and a VI converted with the class not in memory
+is written without its class. New names (`Add Back to Project...`) were
+generated loose and added to the `Private` folder with the plugin's
+`lvai_add_one_to_library.vi` helper (AddItem on the folder); the two
+public `Update Mock Class` VIs were removed with `Remove Class Members.vi`,
+generated with `LMock.lvproj` open, and added back the same way.

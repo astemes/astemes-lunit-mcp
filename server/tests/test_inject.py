@@ -97,7 +97,26 @@ def test_format_names_the_injection_point_and_asks(tmp_path):
                    [tmp_path / "Main.vi"], visited=5)
     text = J.format_proposal(p, lambda c: ["in Config Data: refnum", "out value: DBL"])
     assert "Interface 'Config Store'" in text
-    assert "into the constructor Cfg.lvclass:Open Config.vi" in text
+    assert "no option is always right" in text
+    assert "1. Constructor input on Cfg.lvclass:Open Config.vi" in text
+    assert "2. Setter Set Config Store.vi on Cfg.lvclass" in text
+    assert "3. Input of Cfg.lvclass:Read Double.vi itself" in text
     assert "private data: refnum" in text
     assert "Main.vi" in text
+    assert "Only the class itself calls it" not in text
     assert text.endswith("ask before changing any code.")
+
+
+def test_a_constructor_called_only_by_its_own_class_is_flagged(tmp_path):
+    cls = _class(tmp_path / "Cfg", "Cfg", ["Open Config.vi", "Read Double.vi", "Commit.vi"])
+    itf = J.Interface("Config Store", "config.llb", [J.Method("Read Key (Double)", "", "file I/O")])
+    p = J.Proposal(cls.parent / "Read Double.vi", [itf], cls, cls.parent / "Open Config.vi",
+                   [cls.parent / "Commit.vi"], visited=5)
+    assert "Only the class itself calls it" in J.format_proposal(p)
+
+
+def test_a_vi_outside_a_class_gets_only_the_input_option():
+    itf = J.Interface("Clock", "timing", [J.Method("Wait (ms)", "", "timing")])
+    text = J.format_proposal(J.Proposal(Path("Loop.vi"), [itf], None, None, [], visited=1))
+    assert "1. Input of Loop.vi itself" in text
+    assert "Setter" not in text and "Constructor" not in text

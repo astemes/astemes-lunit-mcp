@@ -25,17 +25,25 @@ Writes nothing. Built on the side-effect walk (docs/side-effects.md).
    calls share (a Config Data refnum, a VISA session) moves into the
    implementing class's private data; the proposal names the refnum types
    it sees among the terminals.
-4. **Where to inject**: the constructor when the VI under test is a member
-   of a class that has one (a member named `Create`, `Init`, `Initialize`,
-   `New`, `Construct` or starting with `Open`, in the class or an
-   ancestor); else an input of the VI under test.
+4. **Where to inject: options, not a verdict.** Which one fits depends on
+   the code (Anton, 2026-12-01: "a design decision which depends on the
+   situation ... the agent should check"). The tool lists each option that
+   applies, with the facts that decide it, and the agent reads the code
+   and lets the user choose:
+   - a constructor input, when the class (or an ancestor) has a
+     constructor (a member named `Create`, `Init`, `Initialize`, `New`,
+     `Construct` or starting with `Open`), with its callers; flagged when
+     only the class itself calls it (objects are then made another way,
+     and a test may have no place to pass the object in);
+   - a setter `Set <interface>.vi` on the class, which the test calls
+     before the VI under test; existing callers do not change;
+   - an input of the VI under test, with its callers.
 5. **The default implementation**: a class `<interface> (default)` whose
    methods call today's VIs, so behaviour does not change; the new input
    defaults to it, so callers need no change.
-6. **Callers**: the project VIs that call the injection point (the
-   constructor, or the VI under test). Found by a byte search of the
-   project's VI files for the callee's name and its class name, confirmed
-   with `nodes` (the callee path must match). Listed for the user; with
+6. **Callers** of the constructor and of the VI under test. Found by a
+   byte search of the project's VI files for the callee's name and its
+   class name, confirmed with `nodes` (the callee path must match). With
    the default value they need no change.
 
 Result text: sections in that order, then the line "Show this to the user
@@ -46,10 +54,6 @@ A primitive (no .llb) joins a library group when it has the same kind and
 sits only in VIs that also make that group's calls (the `Close File`
 inside `Open Config.vi` belongs to Config Store; a `Wait` there does not).
 
-When the constructor is called only inside its own class, objects are
-made some other way (a class constant, a parent's constructor); the
-proposal then adds a note that a setter (`Set <interface>.vi`) may fit
-better, for the user to decide.
 
 ## Measured (2026-12-01)
 

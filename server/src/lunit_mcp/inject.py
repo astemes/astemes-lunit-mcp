@@ -56,9 +56,10 @@ class Proposal:
     interfaces: list[Interface]
     owner: Path | None              # class of the VI under test
     constructor: Path | None        # injection point when it is the constructor
-    callers: list[Path]
+    callers: list[Path]             # callers of the constructor (empty without one)
     visited: int = 0
     truncated: bool = False
+    vi_callers: list[Path] = field(default_factory=list)   # callers of the VI under test
 
 
 def resource(e: E.Effect) -> str:
@@ -130,6 +131,17 @@ def _parent_files(cls: Path) -> list[Path]:
     return impact.parent_files(cls)
 
 
+def _ancestor_files(cls: Path) -> list[Path]:
+    out: list[Path] = []
+    todo = _parent_files(cls)
+    while todo:
+        c = todo.pop(0)
+        if c.is_file() and c not in out:
+            out.append(c)
+            todo += _parent_files(c)
+    return out
+
+
 def callers(lvproj: Path, target: Path, nodes_of: Callable[[Path], str],
             limit: int = 200) -> list[Path]:
     """Project VIs that call target. Candidates by a byte search of the VI
@@ -167,9 +179,19 @@ def propose(lvproj: Path, vi: Path, nodes_of: Callable[[Path], str],
     itfs = group(rep)
     owner = E._owner_file(vi)
     ctor = constructor(owner) if itfs else None
-    target = ctor or vi
-    who = callers(lvproj, target, nodes_of) if itfs else []
-    return Proposal(vi, itfs, owner, ctor, who, rep.visited, rep.truncated)
+    who = callers(lvproj, ctor, nodes_of) if ctor is not None else []
+    vi_who = callers(lvproj, vi, nodes_of) if itfs else []
+    if itfs and owner is not None:
+        # an override is called through its ancestors' method of the same name
+        for anc in _ancestor_files(owner):
+            same = [v for v in P.member_vis(anc) if v.name.lower() == vi.name.lower()]
+            for v in same:
+                vi_who += [c for c in callers(lvproj, v, nodes_of) if c not in vi_who]
+    return Proposal(vi, itfs, owner, ctor, who, rep.visited, rep.truncated, vi_who)
+
+
+def _list(lines: list[str], vis: list[Path], indent: str = "      ") -> None:
+    lines += [f"{indent}{_qual(c)}" for c in vis]
 
 
 def format_proposal(p: Proposal, terms_of: Callable[[str], list[str]] | None = None) -> str:
@@ -193,28 +215,32 @@ def format_proposal(p: Proposal, terms_of: Callable[[str], list[str]] | None = N
     if refs:
         lines.append("Shared resource to keep in the implementing class's private data: "
                      + ", ".join(refs))
+    lines.append("Where to inject: no option is always right. Read the code (how objects "
+                 "of the class are made, who opens the resource), then let the user choose:")
+    n = 1
     if p.constructor is not None:
-        lines.append(f"Inject: into the constructor {_qual(p.constructor)}: a new input of "
-                     "the interface type, stored in the class's private data, read where "
-                     "the effect calls are today.")
-    else:
-        lines.append(f"Inject: as a new input of {_qual(p.vi)}"
-                     + (" (its class has no constructor)" if p.owner else "") + ".")
+        own = E._owner_file(p.constructor)
+        inside = [c for c in p.callers if E._owner_file(c) == own]
+        lines.append(f"  {n}. Constructor input on {_qual(p.constructor)}, stored in the "
+                     f"private data. Callers: {len(p.callers)}"
+                     + (f", {len(inside)} inside its own class" if inside else "") + ":")
+        _list(lines, p.callers)
+        if p.callers and len(inside) == len(p.callers):
+            lines.append("     Only the class itself calls it: objects are made some other way "
+                         "(a class constant, a parent's constructor), so a test may have no "
+                         "place to pass the object in.")
+        n += 1
+    if p.owner is not None:
+        name = p.interfaces[0].name if len(p.interfaces) == 1 else "<interface>"
+        lines.append(f"  {n}. Setter Set {name}.vi on {p.owner.name}, stored in the private "
+                     "data; the test calls it before the VI under test. Existing callers do "
+                     "not change.")
+        n += 1
+    lines.append(f"  {n}. Input of {_qual(p.vi)} itself. Callers: {len(p.vi_callers)}:")
+    _list(lines, p.vi_callers)
     lines.append("Default implementation: a class per interface whose methods call "
-                 "today's VIs, so behaviour does not change; the new input defaults to it.")
-    target = p.constructor or p.vi
-    if p.callers:
-        lines.append(f"Callers of {_qual(target)} ({len(p.callers)}; with the default "
-                     "value they need no change):")
-        lines += [f"  {_qual(c)}" for c in p.callers]
-    else:
-        lines.append(f"No project VI calls {_qual(target)}.")
-    if p.constructor is not None and p.owner is not None and all(
-            E._owner_file(c) == E._owner_file(p.constructor) for c in p.callers):
-        lines.append(f"Note: {p.constructor.name} is called only inside its own class, so "
-                     "objects are made some other way (a class constant, a parent's "
-                     "constructor). Then a setter (Set <interface>.vi) on the class, called "
-                     "by the test before the VI under test, may fit better: ask the user.")
+                 "today's VIs; the new input or private data field defaults to it, so "
+                 "behaviour does not change and callers need no change.")
     lines.append("Show this to the user and ask before changing any code.")
     return "\n".join(lines)
 

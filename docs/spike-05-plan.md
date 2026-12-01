@@ -32,10 +32,31 @@ wait), injected as a VI input.
 ### WP 0. Carried over from spike 04
 
 - `lvtemporary_` text in a mock's VIs and its tests after `lmock_update_mock`
-  (11 VIs on the Serial Driver example). They load and pass. Find out
-  whether it is only a stale name in the saved link info (harmless) or a
-  link that breaks when the project is moved or opened in LabVIEW 2020.
-  Done when docs/mocks.md says which, measured by opening a moved copy.
+  (11 VIs on the Serial Driver example). **Measured 2026-12-01: it is a
+  real link, and it breaks.** The six test VIs that use Mock Serial and the
+  mock's five VIs are saved linking to `lvtemporary_<n>.lvclass` (link
+  records VIPI, IUVI, DyOM, TCPI with a relative path to
+  `lvtemporary_<n>/lvtemporary_<n>.lvclass`), and the temporary class stays
+  in `%TEMP%`. The suite passed in place only because the scratch copies
+  sit under `%TEMP%`, so the relative path still reached the leftover
+  class. A copy moved one folder deeper, in a fresh LabVIEW: 1 of 7 pass,
+  the six mock tests BROKEN (1003). The test VIs are saved by LMock during
+  the update (2 s before the mock's VIs) and are not dirty afterwards, so
+  saving "changed" VIs does not help. Anton's IDE check (right-click
+  Update Mock, then Save All) found no `lvtemporary_`, so the IDE route
+  relinks something ours does not. `Move VIs.vi` (vi.lib export) saves
+  the temporary class's new VIs into the mock's folder with
+  `Save.Instrument` and renames the old ones to `old <name>`; it does not
+  rename the class.
+  Also seen: LMock leaves every `%TEMP%\lvtemporary_<n>` folder behind (86
+  on this PC since 2025), and a new update failed with error 10 in
+  `Generate Temporary Class Path.vi` because its random name
+  (`lvtemporary_295745`) already existed; it has now happened twice with
+  that same number. Done when the updated suite passes from a moved copy
+  in a fresh LabVIEW, and no VI names a temporary class. Needs Anton: is
+  the fix in LMock (rename or save the temporary class as the mock, then
+  save the callers; pick a free temporary name and delete the folder
+  after), or in `Update Mock.vi`?
 - `lunit_spec_from_aixml` has no hint when the called VI was renamed. Done
   when it names the old and new call target from `lunit_find_affected`'s
   rename data, or says why it cannot.

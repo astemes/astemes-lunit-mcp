@@ -67,12 +67,14 @@ keeps Mock Serial in `Tests/Test Doubles`, its member URLs point into
 `Mock Serial/`, and 7 of 7 tests pass. The mock's five VIs and six test
 VIs still hold `lvtemporary_` as text (below).
 
-Seen, not a fault so far: after an update the test VIs and the mock's VIs
-still carry the temporary class name (`lvtemporary_<n>.lvclass`) as text,
-and `lunit_find_affected` shows it in call paths
-(`lvtemporary_295745.lvclass:Create.vi`). They load and pass after a
-LabVIEW restart. Spike 04 WP 8 item 3 compares this with the right-click
-update in the IDE.
+**Known fault (2026-12-01, spike 05 WP 0):** after an update the test VIs
+and the mock's VIs are saved linking to the temporary class
+(`lvtemporary_<n>.lvclass`, left in `%TEMP%`), and `lunit_find_affected`
+shows it in call paths. They pass only while that leftover class can be
+reached by the relative link path; a moved copy in a fresh LabVIEW has the
+mock tests BROKEN. Until it is fixed, do not commit a suite after
+`lmock_update_mock` without checking it from a moved copy. Details in
+docs/spike-05-plan.md WP 0.
 
 
 ## `Create Mock.vi`

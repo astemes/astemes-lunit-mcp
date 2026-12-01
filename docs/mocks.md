@@ -34,7 +34,8 @@ active project and without a dialog (Spike 04 WP 2,
   and inherits LMock's `Mock.lvclass`.
 - Server command `update_mock` calls `Update Mock.vi`, which opens the
   project, calls `LMock Mock Class Updater.lvclass:LMock Update Mock Class
-  In Project.vi` from vi.lib (LMock 1.4.15 or later) and saves the project.
+  In Project.vi` from vi.lib (LMock 1.4.17 or later, which keeps the mock
+  in its project folder) and saves the project.
 - It calls the installed LMock, never the LMock source: the source
   generator would make the mock inherit the source copy of `Mock.lvclass`.
 - Returns the mock's member VIs and the files added to and removed from
@@ -43,8 +44,9 @@ active project and without a dialog (Spike 04 WP 2,
 - After LMock's update, `Update Mock.vi` saves the mock class (LMock
   moves the new VIs out of its temporary folder with `Save.Instrument`
   and leaves the `.lvclass` unsaved, so its members point into the
-  temporary folder), and moves the mock back into its virtual folder
-  (LMock removes it and adds it again under My Computer).
+  temporary folder). Until LMock 1.4.17 it also moved the mock back into
+  its virtual folder (older LMock re-added it under My Computer); that
+  workaround is gone (spike 04 WP 8 item 3).
 
 Measured 2026-11-30, LMock 1.4.16.17, scratch copies of the Serial Driver
 example, LabVIEW 2026:
@@ -56,8 +58,14 @@ example, LabVIEW 2026:
 
 A server running in another project is refused before anything is
 written (server 0.8, docs/server.md). The tool also refuses when the
-installed LMock has no `LMock Update Mock Class In Project.vi` (LMock
-before 1.4.15).
+installed LMock has no `LMock Add Back to Project In Project.vi` (LMock
+before 1.4.17).
+
+Measured 2026-12-01, LMock 1.4.17.15 from CI, server 0.9 (no folder
+move), fresh copies of the Serial Driver example: `lmock_update_mock`
+keeps Mock Serial in `Tests/Test Doubles`, its member URLs point into
+`Mock Serial/`, and 7 of 7 tests pass. The mock's five VIs and six test
+VIs still hold `lvtemporary_` as text (below).
 
 Seen, not a fault so far: after an update the test VIs and the mock's VIs
 still carry the temporary class name (`lvtemporary_<n>.lvclass`) as text,
@@ -114,5 +122,5 @@ From LMock's Serial Driver example (`Driver Test.lvclass`):
 
 ## Open
 
-- `lmock_update_mock` (LMock's Mock Class Updater, after the interface
-  changed) is not wrapped yet.
+- The IDE tree shows `old_` VIs after a right-click Update Mock until the
+  project is reloaded (LMock, not addressed).

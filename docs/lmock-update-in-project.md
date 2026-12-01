@@ -100,7 +100,13 @@ read the `Owner` of the mock's project item (found with `Find In Project
 Recursively.vi`) before the update, and pass it as `Folder` to `Add Back to
 Project.vi` / `Add Back to Project In Project.vi`, which add the class
 there; with an owning library the library is used, as before. LMock branch
-`update-keeps-folder`.
+`update-keeps-folder`, merged and released by CI as LMock 1.4.17.15
+(2026-12-01). Measured with that package on a fresh copy of the Serial
+Driver example: `update_mock` keeps Mock Serial in `Tests/Test Doubles`,
+member URLs point into `Mock Serial/`, 7 of 7 tests pass (11 VIs still
+hold `lvtemporary_` as text, as before; docs/mocks.md). The
+LUnit MCP's `Update Mock.vi` no longer moves the mock; it still saves the
+class.
 
 Regenerating a class member that already exists: LabVIEW answers 1357 while
 the class lists the member, and a VI converted with the class not in memory

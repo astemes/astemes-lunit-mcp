@@ -454,7 +454,8 @@ def test_update_mock_reports_added_and_removed_files(tmp_path, monkeypatch):
 
     monkeypatch.setattr(S, "_call", fake)
     out = S.lmock_update_mock(str(proj), str(cls))
-    assert sent == [("update_mock", str(proj.resolve()), str(cls.resolve()), "Doubles")]
+    assert sent == [("update_mock", str(proj.resolve()), str(cls.resolve()))]
+    assert "project folder: Doubles" in out
     assert "added: Flush.vi" in out and "removed: Read.vi" in out
 
 

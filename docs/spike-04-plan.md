@@ -1,6 +1,6 @@
 # Spike 04 plan: keep tests alive as the code changes
 
-Status: paused 2026-12-01; done except WP 8 item 3 (LMock fix back-saved, to build and measure). From [roadmap.md](roadmap.md).
+Status: done 2026-12-01 (WP 8 item 3 closed with LMock 1.4.17 and server 0.9). From [roadmap.md](roadmap.md).
 
 Real projects spend more time on tests that broke than on new ones. After
 a change to the code under test (a renamed VI, a new input, a method added
@@ -18,14 +18,14 @@ and WP 7 measures the whole with a fresh agent.
 - **WP 2: done** 2026-11-30, `lmock_update_mock` ([mocks.md](mocks.md)),
   route b: a non-interactive `Update Mock Class In Project.vi` in LMock
   (branch `non-interactive-update`, released locally as 1.4.16.17; spec
-  [lmock-update-in-project.md](lmock-update-in-project.md)). Open: the
-  tool does not check which project the running server is in.
-- **WP 8: done except item 3** 2026-11-30. Server 0.8 reports its project
+  [lmock-update-in-project.md](lmock-update-in-project.md)). The project
+  check it lacked came with WP 8 item 1 (server 0.8).
+- **WP 8: done** 2026-12-01 (item 3 on 2026-12-01). Server 0.8 reports its project
   and the tools refuse another one; one connection per call; overrides
   missing after an interface change are named by `lunit_find_affected` and
   by `lunit_run_tests` on BROKEN tests; LMock 1.4.15 released by Anton
-  (item 5); notes in docs/server.md and the README. Item 3 needs the
-  right-click update in the IDE (a hand check, below).
+  (item 5); notes in docs/server.md and the README. Item 3: LMock 1.4.17
+  keeps the mock in its folder, the MCP's workaround is gone (below).
 - **WP 3: done** 2026-11-30, `lunit_spec_from_aixml` (docs/respec.md); Anton chose rebuilding the spec from the exported AIXML.
 - **WP 6: done** (subskill `maintain-tests.md`; the BROKEN node names wait
   for the same restart as WP 5).
@@ -149,15 +149,32 @@ Found while measuring `lmock_update_mock` (2026-11-30, field log
    members `Add Back to Project(In Project).vi` add it there (input
    `Folder`); the old `Add New to Project` VIs are no longer called.
    Generated in LabVIEW 2026, all four executable, the right-click
-   `Item_OnCommand.vi` still executable. Not yet measured end to end: the
+   `Item_OnCommand.vi` still executable. Could not be measured from source: the
    source updater cannot run from outside the project's instance (1696,
    as before), and the package does not build in LabVIEW 2026 (the
    provider needs an icon editor file only 2020 has). Anton saved them back to
-   2020 (2026-12-01, not yet committed; `Templates/Create.vi` also shows
-   as changed). Next: commit, build 1.4.17 with the LabVIEW 2020 CLI,
-   install with the VIPM CLI, measure on a fresh copy of the example, then
-   drop the folder move in `Update Mock.vi` (keep its class save). The `old_`
-   items are not addressed. Original notes:
+   2020 (f3fb654), merged the branch to LMock `main` (a12251e) together with
+   a new vi.lib path method that works under VIPM (17904e1) and a cleanup
+   (b6bdc33), and pushed, 2026-12-01. LMock's CI builds the release as
+   1.4.17, the new minimum for the MCP. No local build.
+   1. Done 2026-12-01: 1.4.17.15 installed with the VIPM CLI into LabVIEW
+      2026 and 2020 (32-bit).
+   2. Done 2026-12-01: on a fresh copy of the Serial Driver example (x86
+      tree), `update_mock` with no folder keeps Mock Serial under
+      `Tests/Test Doubles`; member URLs into `Mock Serial/`.
+   3. Done 2026-12-01: folder move and `Project Folder` input dropped from
+      `Update Mock.vi` (class save kept); `LUnit MCP Server.vi` 0.9 calls
+      it with two arguments; Python sends two and checks for LMock 1.4.17
+      (`LMock Add Back to Project In Project.vi`); README, docs/mocks.md,
+      server.md, lmock-update-in-project.md updated; offline tests pass.
+      The server VI regenerated after a LabVIEW restart with its 18
+      callees opened loose (a failed convert first burned the name: 1051).
+   4. Done 2026-12-01: `lmock_update_mock` end to end on a fresh copy of
+      the example: folder `Tests/Test Doubles` kept, 7 of 7 tests pass.
+      Still seen: 11 VIs hold `lvtemporary_` as text (mocks.md, not a
+      fault so far).
+
+   The `old_` items are not addressed. Original notes:
    Running LMock's `Update Mock Class.vi` from outside the project's
    application instance is no substitute for the menu (error 1696 in
    `Replace Item With`, 2026-11-30), so this needs Anton: on a copy of the
@@ -204,6 +221,5 @@ Found while measuring `lmock_update_mock` (2026-11-30, field log
 ## Questions for Anton
 
 Answered 2026-11-30: WP 2 route (b), an LMock entry; WP 3 rebuilds the
-spec from the exported AIXML; spike 04 before spike 08.
-
-- WP 8 item 3: the IDE check above (a few minutes by hand).
+spec from the exported AIXML; spike 04 before spike 08. WP 8 item 3 IDE
+check done by Anton 2026-12-01; the CI release is LMock 1.4.17.

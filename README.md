@@ -19,7 +19,7 @@ between versions. [Roadmap](docs/roadmap.md).
     methods*.
 - **LabVIEW CLI**, which is installed with LabVIEW.
 - These VIPM packages: **LUnit**, the **LUnit Parameterized Test** add-on,
-  **LMock** (1.4.15 or later, for `lmock_update_mock`) and **JSONtext**.
+  **LMock** (1.4.17 or later, for `lmock_update_mock`) and **JSONtext**.
   Installing or updating a package with VIPM (also its CLI) closes and
   restarts that LabVIEW without asking: save open work first.
 - [uv](https://docs.astral.sh/uv/getting-started/installation/). uv brings

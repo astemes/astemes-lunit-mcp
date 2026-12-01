@@ -99,8 +99,11 @@ Key (Double), Close Config Data (+ the `Close File` primitive in `Open
 Config.vi`), the config refnum as shared resource, injection into `Open
 Config.vi`, and its three callers. They are all private members of the
 same class (`Read Double.vi` opens the file itself when the refnum is
-invalid), so the tool adds a note that a setter may fit better. That is a
-real design choice for WP 2: constructor input or `Set Config Store.vi`.
+invalid). Anton: where to inject depends on the situation and the agent
+must check, so the tool lists the options (constructor input, setter,
+input of the VI) with their callers and flags, and the user chooses. WP 5
+(subskill) must carry the same rule. For the benchmark: the setter
+`Set Config Store.vi`.
 
 ### WP 2. The route to make it, measured
 

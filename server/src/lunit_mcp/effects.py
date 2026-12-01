@@ -75,6 +75,7 @@ class Effect:
     what: str
     chain: list[str]          # VI names from the VI under test to the one with the node
     seam: str | None = None   # class reached by dynamic dispatch on the way, if any
+    callee: str = ""          # path of the library VI with the effect (empty for a primitive)
 
 
 @dataclass
@@ -187,7 +188,7 @@ def walk(root: Path, nodes_of: Callable[[Path], str], limit: int = 400) -> Repor
             kind = classify(cls, label, callee)
             if kind:
                 what = Path(callee).name if callee else (label or cls)
-                rep.effects.append(Effect(kind, what, chain, seam))
+                rep.effects.append(Effect(kind, what, chain, seam, callee))
                 continue
             if not callee:
                 continue

@@ -93,6 +93,15 @@ Nothing is written. Done when the proposal for the benchmark case matches
 run 2's hand proposal (methods Open, Read Double, Write Double, Close;
 constructor injection) and lists the callers, in one call.
 
+**Done 2026-12-01** (docs/inject-dependency.md). On the benchmark, one call
+(2.5 s) gives Config Store with Open Config Data, Read Key (Double), Write
+Key (Double), Close Config Data (+ the `Close File` primitive in `Open
+Config.vi`), the config refnum as shared resource, injection into `Open
+Config.vi`, and its three callers. They are all private members of the
+same class (`Read Double.vi` opens the file itself when the refnum is
+invalid), so the tool adds a note that a setter may fit better. That is a
+real design choice for WP 2: constructor input or `Set Config Store.vi`.
+
 ### WP 2. The route to make it, measured
 
 With the code-generation provider's tools only (decision D-B: no provider

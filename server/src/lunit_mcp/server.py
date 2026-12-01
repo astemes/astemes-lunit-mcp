@@ -27,6 +27,7 @@ except ImportError:  # mcp 1.x
 from . import cases as C
 from . import effects as E
 from . import impact as I
+from . import inject as J
 from . import respec as R
 from . import launcher
 from . import params as F
@@ -515,6 +516,35 @@ def lunit_check_side_effects(vi: str, limit: int = 400) -> str:
         raise ValueError(f"not a VI file: {root}")
     rep = E.walk(root, lambda p: _call("nodes", str(p)), limit=limit)
     return E.format_report(root, rep)
+
+
+@_tool()
+def lunit_propose_injection(project: str, vi: str, limit: int = 400) -> str:
+    """When lunit_check_side_effects finds effects in the code itself: a
+    proposal to show the user, nothing is changed. Groups the effects into
+    interfaces (one per shared resource, one method per effect call, with
+    its terminals), says where to inject them (the class's constructor, or
+    an input of the VI), proposes a default implementation that keeps
+    today's behaviour, and lists the callers of the injection point. Ask
+    the user before changing any code (docs/inject-dependency.md)."""
+    root = Path(_path(vi))
+    if root.suffix.lower() not in (".vi", ".vim") or not root.is_file():
+        raise ValueError(f"not a VI file: {root}")
+    proj = Path(_use_project(project))
+    prop = J.propose(proj, root, lambda p: _call("nodes", str(p)), limit=limit)
+    cache: dict[str, list[str]] = {}
+
+    def terms_of(callee: str) -> list[str]:
+        if callee not in cache:
+            try:
+                v = _terminals(callee)
+                cache[callee] = [f"{'out' if t.out else 'in '} {t.label}: {t.type}"
+                                 for t in sorted(v.terms, key=lambda t: (t.out, t.idx))]
+            except Exception:  # a library VI LabVIEW cannot describe: no terminals
+                cache[callee] = []
+        return cache[callee]
+
+    return J.format_proposal(prop, terms_of)
 
 
 @_tool()

@@ -1,0 +1,40 @@
+<VI _name="Mock Class Updater.lvclass:Save Updated Mock.vi" description="Last step of a mock update. Saves the mock class (its members still point into the temporary folder on disk), then each of its new member VIs and every VI in memory that calls one (they were saved while the new class still had its temporary name, so their links name it), then deletes the temporary class folder. A failed delete is not an error: the update itself succeeded.">
+  <Control _name="Mock Class Path" conIdx="11" connection="required" outputs="value:1.value" type="path" uid="1" uid_parent="root" value=""/>
+  <Control _name="Temporary Class Path" conIdx="10" connection="required" outputs="value:2.value" type="path" uid="2" uid_parent="root" value=""/>
+  <Control _name="Moved VIs" conIdx="9" connection="required" outputs="value:3.value" type="array{path}" uid="3" uid_parent="root" value="[]"/>
+  <Control _name="error in (no error)" conIdx="8" connection="recommended" outputs="value:4.value" type="cluster{bool.status,int32.code,string.source}" uid="4" uid_parent="root" value="[false,0,]"/>
+  <Constant _name="Entire Hierarchy" outputs="value:5.value" type="bool" uid="5" uid_parent="root" value="true"/>
+  <Node _name="Invoke Node" target="LVClass.Open" type="{LV.Application}" inputs="Path:1.value,error in (no error):4.value" outputs="reference out:,error out:10.err,LVClass.Open:10.cls" uid="10" uid_parent="root"/>
+  <Node _name="Invoke Node" target="Save" type="{LV.LVClassLibrary}" inputs="reference:10.cls,error in (no error):10.err" outputs="reference out:,error out:11.err" uid="11" uid_parent="root"/>
+  <Node _name="Close Reference" inputs="reference:10.cls,error in (no error):11.err" outputs="error out:12.err" uid="12" uid_parent="root"/>
+  <Node _name="Strip Path" inputs="path:1.value" outputs="stripped path:13.dir,name:" uid="13" uid_parent="root"/>
+  <Structure _name="For Loop" count="" maxin="" maxout="" uid="100" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:3.value" mode="index" outputs="value:101.value" uid="101" uid_parent="100"/>
+    <Tunnel _id="In2" inputs="value:13.dir" outputs="value:102.value" uid="102" uid_parent="100"/>
+    <Node _name="Strip Path" inputs="path:101.value" outputs="stripped path:,name:110.name" uid="110" uid_parent="100"/>
+    <Node _name="Build Path" inputs="base path:102.value,name or relative path:110.name" outputs="appended path:111.p" uid="111" uid_parent="100"/>
+    <Node _name="Open VI Reference" inputs="application reference (local):,vi path:111.p,options:,error in (no error):104.err,type specifier VI Refnum (for type only):,password (&quot;&quot;):" outputs="vi reference:112.vi,error out:112.err" uid="112" uid_parent="100"/>
+    <Node _name="Invoke Node" target="Save.Instrument" type="{LV.VI}" inputs="reference:112.vi,error in (no error):112.err,Path to saved file:,Save a Copy:,Without Diagram:" outputs="reference out:,error out:113.err" uid="113" uid_parent="100"/>
+    <Node _name="Property Node" fields="read+Callers' Names" type="{LV.VI}" inputs="reference:112.vi,error in (no error):113.err" outputs="Callers' Names:114.callers,reference out:,error out:114.err" uid="114" uid_parent="100"/>
+    <Node _name="Close Reference" inputs="reference:112.vi,error in (no error):114.err" outputs="error out:115.err" uid="115" uid_parent="100"/>
+    <Structure _name="For Loop" count="" maxin="" maxout="" uid="200" uid_parent="100">
+      <Tunnel _id="In1" inputs="value:114.callers" mode="index" outputs="value:201.value" uid="201" uid_parent="200"/>
+      <Node _name="Open VI Reference" inputs="application reference (local):,vi path:201.value,options:,error in (no error):204.err,type specifier VI Refnum (for type only):,password (&quot;&quot;):" outputs="vi reference:210.vi,error out:210.err" uid="210" uid_parent="200"/>
+      <Node _name="Invoke Node" target="Save.Instrument" type="{LV.VI}" inputs="reference:210.vi,error in (no error):210.err,Path to saved file:,Save a Copy:,Without Diagram:" outputs="reference out:,error out:211.err" uid="211" uid_parent="200"/>
+      <Node _name="Close Reference" inputs="reference:210.vi,error in (no error):211.err" outputs="error out:212.err" uid="212" uid_parent="200"/>
+      <ShiftReg uid="203" uid_parent="200">
+        <Left inputs="value:115.err" outputs="value:204.err" uid="204" uid_parent="203"/>
+        <Right inputs="value:212.err" outputs="value:205.err" uid="205" uid_parent="203"/>
+      </ShiftReg>
+    </Structure>
+    <ShiftReg uid="103" uid_parent="100">
+      <Left inputs="value:12.err" outputs="value:104.err" uid="104" uid_parent="103"/>
+      <Right inputs="value:205.err" outputs="value:105.err" uid="105" uid_parent="103"/>
+    </ShiftReg>
+  </Structure>
+  <Node _name="Strip Path" inputs="path:2.value" outputs="stripped path:20.dir,name:" uid="20" uid_parent="root"/>
+  <Node _name="Delete" inputs="path (use dialog):20.dir,entire hierarchy (F):5.value,confirm (F):,error in:,prompt (Delete):" outputs="deleted path:,cancelled:,error out:21.err" uid="21" uid_parent="root"/>
+  <Call target="Clear Errors.vi" inputs="specific error code to clear (0\3A all):,error in (no error):21.err" outputs="specific error cleared?:,error out:22.err" uid="22" uid_parent="root"/>
+  <Node _name="Merge Errors" inputs="error in:105.err,error in:22.err" outputs="error out:23.err" uid="23" uid_parent="root"/>
+  <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:23.err" type="cluster{bool.status,int32.code,string.source}" uid="50" uid_parent="root" value="[false,0,]"/>
+</VI>

@@ -1,0 +1,28 @@
+<VI _name="Mock Class Updater.lvclass:Generate Unique Temporary Class Path.vi" description="Creates a new folder lvtemporary_&lt;n&gt; in the temporary directory and returns the path of lvtemporary_&lt;n&gt;.lvclass in it. Generate Temporary Class Path.vi only checks that the file is unique, so a folder left behind by an earlier update (or by another tool) with the same name stopped the update with error 10; here a name whose folder exists is skipped, at most 20 times.">
+  <Control _name="error in (no error)" conIdx="8" connection="recommended" outputs="value:10.value" type="cluster{bool.status,int32.code,string.source}" uid="10" uid_parent="root" value="[false,0,]"/>
+  <Constant _name="Temporary File Extension (tmp)" outputs="value:11.value" type="string" uid="11" uid_parent="root" value="lvclass"/>
+  <Constant _name="Duplicate Path Error" outputs="value:12.value" type="int32" uid="12" uid_parent="root" value="10"/>
+  <Constant _name="Last Try" outputs="value:13.value" type="int32" uid="13" uid_parent="root" value="19"/>
+  <Structure _name="While Loop" count="300.value" uid="300" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:10.value" outputs="value:301.err" uid="301" uid_parent="300"/>
+    <Tunnel _id="In2" inputs="value:11.value" outputs="value:302.ext" uid="302" uid_parent="300"/>
+    <Tunnel _id="In3" inputs="value:12.value" outputs="value:303.dup" uid="303" uid_parent="300"/>
+    <Tunnel _id="In4" inputs="value:13.value" outputs="value:304.last" uid="304" uid_parent="300"/>
+    <Call inputs="Temporary File Extension (tmp):302.ext,error in (no error):301.err" outputs="Unique Temporary File Path:310.p,error out:310.err" target="Generate Temporary File Path.vi" uid="310" uid_parent="300"/>
+    <Call inputs="file:310.p,error in (no error):310.err" outputs="unmodified file extension:,dup file:311.file,lowercase file extension:,filename without extension:311.base,error out:311.err" target="Get File Extension.vi" uid="311" uid_parent="300"/>
+    <Node _name="Strip Path" inputs="path:311.file" outputs="stripped path:312.dir,name:312.name" uid="312" uid_parent="300"/>
+    <Node _name="Build Path" inputs="base path:312.dir,name or relative path:311.base" outputs="appended path:313.folder" uid="313" uid_parent="300"/>
+    <Node _name="Create Folder" inputs="path (use dialog):313.folder,error in:311.err,prompt (Create Folder):" outputs="created path:314.created,cancelled:,error out:314.err" uid="314" uid_parent="300"/>
+    <Node _name="Build Path" inputs="base path:313.folder,name or relative path:312.name" outputs="appended path:315.cls" uid="315" uid_parent="300"/>
+    <Node _name="Unbundle By Name" fields="code" inputs="input cluster:314.err" outputs="code:316.code" uid="316" uid_parent="300"/>
+    <Node _name="Equal?" inputs="x:316.code,y:303.dup" outputs="x = y?:317.taken" uid="317" uid_parent="300"/>
+    <Node _name="Greater Or Equal?" inputs="x:300.value,y:304.last" outputs="x &gt;= y?:318.giveup" uid="318" uid_parent="300"/>
+    <Node _name="Not" inputs="x:317.taken" outputs=".not. x?:319.free" uid="319" uid_parent="300"/>
+    <Node _name="Or" inputs="x:319.free,y:318.giveup" outputs="x .or. y?:320.stop" uid="320" uid_parent="300"/>
+    <Condition inputs="value:320.stop" uid="321" uid_parent="300" value="stop"/>
+    <Tunnel _id="Out1" inputs="value:315.cls" outputs="value:330.cls" uid="330" uid_parent="300"/>
+    <Tunnel _id="Out2" inputs="value:314.err" outputs="value:331.err" uid="331" uid_parent="300"/>
+  </Structure>
+  <Indicator _name="appended path" conIdx="3" connection="recommended" inputs="value:330.cls" type="path" uid="40" uid_parent="root" value=""/>
+  <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:331.err" type="cluster{bool.status,int32.code,string.source}" uid="41" uid_parent="root" value="[false,0,]"/>
+</VI>

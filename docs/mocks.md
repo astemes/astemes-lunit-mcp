@@ -73,8 +73,9 @@ and the mock's VIs are saved linking to the temporary class
 shows it in call paths. They pass only while that leftover class can be
 reached by the relative link path; a moved copy in a fresh LabVIEW has the
 mock tests BROKEN. Until it is fixed, do not commit a suite after
-`lmock_update_mock` without checking it from a moved copy. Details in
-docs/spike-05-plan.md WP 0.
+`lmock_update_mock` without checking it from a moved copy. Fixed in LMock
+(`Save Updated Mock.vi`, not yet released); details in
+docs/spike-05-plan.md WP 0 and docs/lmock-update-in-project.md.
 
 
 ## `Create Mock.vi`

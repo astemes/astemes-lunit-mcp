@@ -53,10 +53,20 @@ wait), injected as a VI input.
   `Generate Temporary Class Path.vi` because its random name
   (`lvtemporary_295745`) already existed; it has now happened twice with
   that same number. Done when the updated suite passes from a moved copy
-  in a fresh LabVIEW, and no VI names a temporary class. Needs Anton: is
-  the fix in LMock (rename or save the temporary class as the mock, then
-  save the callers; pick a free temporary name and delete the folder
-  after), or in `Update Mock.vi`?
+  in a fresh LabVIEW, and no VI names a temporary class.
+  **Fix in LMock (Anton, 2026-12-01: fix LMock issues users would see;
+  LMock changes stay uncommitted for his review).** A probe in the
+  project instance showed memory is right after the update and only the
+  files are stale. Two new private members, `Generate Unique Temporary
+  Class Path.vi` and `Save Updated Mock.vi`, called from both public
+  updaters (docs/lmock-update-in-project.md). Generated in the LMock
+  working tree 2026-12-01, all executable, right-click `Item_OnCommand.vi`
+  still executable. Measured with a loose copy after the 1.4.17 update:
+  no test VI names the temporary class, a moved copy passes 7 of 7.
+  Waiting for Anton: review, back-save to 2020, release (1.4.18?); then
+  raise the MCP's minimum LMock version, measure `lmock_update_mock` from
+  a moved copy, and drop the class save in `Update Mock.vi` if the new
+  LMock makes it redundant.
 - `lunit_spec_from_aixml` has no hint when the called VI was renamed. Done
   when it names the old and new call target from `lunit_find_affected`'s
   rename data, or says why it cannot.

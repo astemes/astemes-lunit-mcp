@@ -108,6 +108,41 @@ hold `lvtemporary_` as text, as before; docs/mocks.md). The
 LUnit MCP's `Update Mock.vi` no longer moves the mock; it still saves the
 class.
 
+## Saving the result and cleaning up (2026-12-01, spike 05 WP 0)
+
+Measured with a probe in the project's application instance (LMock
+1.4.17, Serial Driver example): after the update everything **in memory**
+is right (the test VIs call `Mock Serial.lvclass:Create.vi`, the old class
+is `Old Mock Serial.lvclass`, nothing in memory is named `lvtemporary_`),
+but the **files** are not. `Substitute Class` saves the callers while the
+new class still has its temporary name, `Move VIs.vi` saves the new VIs
+before the rename, and the mock's `.lvclass` on disk lists members in
+`%TEMP%\lvtemporary_<n>\`. The temporary folder is never deleted. In the
+IDE a Save All repairs most of it; a scripted caller (and a user who
+closes without saving) is left with tests that break as soon as the
+leftover folder is out of reach (a moved copy: 6 of 7 BROKEN).
+Separately, `Generate Temporary Class Path.vi` only checks that the
+`.lvclass` file name is unique, and stopped an update with error 10 when a
+leftover folder of the same name existed.
+
+Two new private members of `Mock Class Updater.lvclass`, called from both
+`Update Mock Class.vi` and `Update Mock Class In Project.vi`:
+
+| VI | Inputs | Does |
+| --- | --- | --- |
+| `Generate Unique Temporary Class Path.vi` | error in | replaces `Generate Temporary Class Path.vi`: a While Loop around `Generate Temporary File Path.vi` and `Create Folder` that skips a name whose folder exists (error 10), at most 20 tries; output `appended path`, the `.lvclass` path in the new folder |
+| `Save Updated Mock.vi` | Mock Class Path, Temporary Class Path, Moved VIs (the temporary class's VIs, `Other Files`), error in | last step: `LVClass.Open` and `Save` of the mock class; for each moved VI, the VI of that name in the mock's folder: `Save.Instrument`, then `Save.Instrument` of each VI in `Callers' Names`; then `Delete` (entire hierarchy) of the temporary folder, whose error is cleared |
+
+Measured before regenerating LMock, with a loose copy of `Save Updated
+Mock.vi` run after the 1.4.17 update in the project instance: no test VI
+names the temporary class any more (the mock's VIs keep only
+`_ni_LastKnownOwningLVClassCluster`, LabVIEW's history tag, harmless), and
+a moved copy of the project with the temporary folder deleted passes 7 of
+7 in a fresh LabVIEW.
+
+Saving the callers is what the update already did once (`Substitute
+Class`), so it saves no file the update did not already write.
+
 Regenerating a class member that already exists: LabVIEW answers 1357 while
 the class lists the member, and a VI converted with the class not in memory
 is written without its class. New names (`Add Back to Project...`) were

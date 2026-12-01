@@ -34,8 +34,9 @@ active project and without a dialog (Spike 04 WP 2,
   and inherits LMock's `Mock.lvclass`.
 - Server command `update_mock` calls `Update Mock.vi`, which opens the
   project, calls `LMock Mock Class Updater.lvclass:LMock Update Mock Class
-  In Project.vi` from vi.lib (LMock 1.4.17 or later, which keeps the mock
-  in its project folder) and saves the project.
+  In Project.vi` from vi.lib (LMock 1.4.18 or later: 1.4.17 keeps the mock
+  in its project folder, 1.4.18 saves the result without temporary links)
+  and saves the project.
 - It calls the installed LMock, never the LMock source: the source
   generator would make the mock inherit the source copy of `Mock.lvclass`.
 - Returns the mock's member VIs and the files added to and removed from
@@ -58,8 +59,7 @@ example, LabVIEW 2026:
 
 A server running in another project is refused before anything is
 written (server 0.8, docs/server.md). The tool also refuses when the
-installed LMock has no `LMock Add Back to Project In Project.vi` (LMock
-before 1.4.17).
+installed LMock has no `LMock Save Updated Mock.vi` (LMock before 1.4.18).
 
 Measured 2026-12-01, LMock 1.4.17.15 from CI, server 0.9 (no folder
 move), fresh copies of the Serial Driver example: `lmock_update_mock`
@@ -67,14 +67,14 @@ keeps Mock Serial in `Tests/Test Doubles`, its member URLs point into
 `Mock Serial/`, and 7 of 7 tests pass. The mock's five VIs and six test
 VIs still hold `lvtemporary_` as text (below).
 
-**Known fault (2026-12-01, spike 05 WP 0):** after an update the test VIs
-and the mock's VIs are saved linking to the temporary class
-(`lvtemporary_<n>.lvclass`, left in `%TEMP%`), and `lunit_find_affected`
-shows it in call paths. They pass only while that leftover class can be
-reached by the relative link path; a moved copy in a fresh LabVIEW has the
-mock tests BROKEN. Until it is fixed, do not commit a suite after
-`lmock_update_mock` without checking it from a moved copy. Fixed in LMock
-(`Save Updated Mock.vi`, not yet released); details in
+**Fixed fault (spike 05 WP 0):** with LMock 1.4.17 the test VIs and the
+mock's VIs were saved linking to the temporary class
+(`lvtemporary_<n>.lvclass`, left in `%TEMP%`); a moved copy in a fresh
+LabVIEW had the mock tests BROKEN. LMock 1.4.18 saves the mock and its
+callers after the update and deletes its temporary folder
+(`Save Updated Mock.vi`), and the MCP requires it. Measured 2026-12-01,
+LMock 1.4.18.15: update, 7 of 7 pass, no file names a temporary class, no
+folder left; moved copy in a fresh LabVIEW, 7 of 7 pass. Details in
 docs/spike-05-plan.md WP 0 and docs/lmock-update-in-project.md.
 
 

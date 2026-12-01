@@ -150,3 +150,5 @@ generated loose and added to the `Private` folder with the plugin's
 `lvai_add_one_to_library.vi` helper (AddItem on the folder); the two
 public `Update Mock Class` VIs were removed with `Remove Class Members.vi`,
 generated with `LMock.lvproj` open, and added back the same way.
+
+Released in LMock 1.4.18.15 and measured 2026-12-01 through `lmock_update_mock` on a fresh copy of the installed Serial Driver example: 7 of 7 pass, no file names a temporary class, no `lvtemporary_` folder left; moved two folders deeper and run in a fresh LabVIEW, 7 of 7 pass.

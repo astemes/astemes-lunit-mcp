@@ -63,10 +63,15 @@ wait), injected as a VI input.
   working tree 2026-12-01, all executable, right-click `Item_OnCommand.vi`
   still executable. Measured with a loose copy after the 1.4.17 update:
   no test VI names the temporary class, a moved copy passes 7 of 7.
-  Waiting for Anton: review, back-save to 2020, release (1.4.18?); then
-  raise the MCP's minimum LMock version, measure `lmock_update_mock` from
-  a moved copy, and drop the class save in `Update Mock.vi` if the new
-  LMock makes it redundant.
+  **Closed 2026-12-01 with LMock 1.4.18.15** (Anton reviewed, committed
+  7bc3f2d, released, installed in 2020 and 2026). The MCP now requires
+  1.4.18 (`LMock Save Updated Mock.vi` in vi.lib). Measured on a fresh
+  copy of the installed Serial Driver example: `lmock_update_mock` then
+  7 of 7 pass, no file names a temporary class, no `lvtemporary_` folder
+  left in `%TEMP%`; the copy moved two folders deeper and run in a fresh
+  LabVIEW: 7 of 7 pass. The class save in `Update Mock.vi` is now
+  redundant but harmless; kept, so the MCP still works if LMock changes
+  its order.
 - `lunit_spec_from_aixml` has no hint when the called VI was renamed. Done
   when it names the old and new call target from `lunit_find_affected`'s
   rename data, or says why it cannot.

@@ -475,11 +475,11 @@ def lmock_update_mock(project: str, mock: str) -> str:
         raise ValueError(f"not a .lvclass file: {cls}")
     if P.MOCK_PARENT not in P.parents(cls):
         raise ValueError(f"not an LMock mock (it does not inherit {P.MOCK_PARENT}): {cls.name}")
-    # LMock 1.4.17 keeps the mock in its project folder (Add Back to Project).
+    # LMock 1.4.18 saves the updated mock and its callers and deletes its temporary folder.
     updater = (launcher._labview_exe().parent / "vi.lib" / "Astemes" / "LMock"
-               / "LMock Add Back to Project In Project.vi")
+               / "LMock Save Updated Mock.vi")
     if launcher._labview_exe().is_file() and not updater.is_file():
-        raise RuntimeError(f"lmock_update_mock needs LMock 1.4.17 or later; {updater.name} "
+        raise RuntimeError(f"lmock_update_mock needs LMock 1.4.18 or later; {updater.name} "
                            f"is not in {updater.parent}. Update LMock with VIPM.")
     proj = _use_project(project)
     if not any(c.is_file() and c.samefile(cls) for c in P.classes(Path(proj))):

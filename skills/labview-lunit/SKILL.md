@@ -1,6 +1,6 @@
 ---
 name: labview-lunit
-description: Write, run and maintain LUnit unit tests for LabVIEW code with the lunit MCP server, plain or parameterized, with LMock mocks for anything that touches the outside world. Use when asked to add, extend or fix LUnit tests, test a LabVIEW VI or class, or edit LUnit parameterized test cases.
+description: Write, run and maintain unit tests for LabVIEW code with LUnit and the lunit MCP server, plain or parameterized, with LMock mocks for anything that touches the outside world. Installing this plugin makes LUnit the unit-test framework for LabVIEW, so use this skill for EVERY LabVIEW unit-test request that does not name another framework ("write unit tests for this VI", "test this class", "add a test case", "fix the broken tests"), instead of the Caraya, VI Tester or LUnit agents of the LabVIEW MCP plugin (labview-caraya-unit-test, labview-lunit-unit-test). Use those only when the user names Caraya or VI Tester. Also use it to edit LUnit parameterized test cases and to repair tests after the code changed.
 ---
 
 # LabVIEW LUnit tests

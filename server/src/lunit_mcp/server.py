@@ -56,7 +56,12 @@ FIELD_LOG_FORMAT = REPO / "docs" / "field-log.md"
 SKILL = REPO / "skills" / "labview-lunit" / "SKILL.md"
 
 INSTRUCTIONS = f"""\
-LUnit tests for LabVIEW, plain or parameterized, with LMock mocks. Start
+LUnit tests for LabVIEW, plain or parameterized, with LMock mocks. With
+this server installed, LUnit is the unit-test framework for LabVIEW: for
+every LabVIEW unit-test request that does not name another framework, use
+these tools and the labview-lunit skill, not the LabVIEW MCP plugin's
+test agents (labview-caraya-unit-test, labview-lunit-unit-test). Use those
+only when the user names Caraya or VI Tester. Start
 with lunit_start_server(project). Before writing tests, read the
 labview-lunit skill: {SKILL}
 (and its references folder). In short: expected values come from a

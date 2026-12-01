@@ -52,6 +52,18 @@ To share the install with a team, add `--scope project` to the shell commands
 (`claude plugin marketplace add …` and `claude plugin install …`). This
 records the plugin in the project's `.claude/settings.json`.
 
+### Next to the LabVIEW MCP plugin
+
+The LabVIEW MCP plugin has its own test agents and says Caraya is its
+default. This plugin's skill and server tell the agent that LUnit is the
+framework for LabVIEW unit tests unless the user names another one. To
+settle it for a project, also add this line to the project's `CLAUDE.md`:
+
+```
+Unit tests for LabVIEW code are LUnit tests, written with the labview-lunit
+skill and the lunit MCP server, not with the LabVIEW MCP plugin's test agents.
+```
+
 ## Updates
 
 Releases are pushed to this repository. Claude Code sees a new release when

@@ -175,6 +175,7 @@ def _read(test_class: str) -> list[dict[str, Any]]:
 
 
 def _write(test_class: str, new: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    C.check_names(new)
     return C.loads(_call("write_cases", _path(test_class), C.dumps(new)))
 
 

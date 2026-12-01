@@ -55,6 +55,17 @@ def to_native(new: dict[str, Any], like: list[dict[str, Any]],
     return {SCENARIO: new.get(SCENARIO, ""), PARAMS: rest}
 
 
+def check_names(cases: list[dict[str, Any]]) -> None:
+    """Refuse a Scenario with ':'. LUnit splits a test name at ':' and shows
+    the rest as a child node in the result tree, which breaks the UI."""
+    bad = [label(i, c) for i, c in enumerate(cases)
+           if ":" in str(flat(c).get(SCENARIO, ""))]
+    if bad:
+        raise ValueError("Scenario must not contain ':' (LUnit shows the text after it "
+                         "as a child node in the result tree); use ',' or '-'. Cases: "
+                         + ", ".join(bad))
+
+
 def merge(old: dict[str, Any], fields: dict[str, Any]) -> dict[str, Any]:
     """Change only the named fields of a native case. Fields are flat."""
     if is_shape_b(old):

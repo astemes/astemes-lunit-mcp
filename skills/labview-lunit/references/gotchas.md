@@ -12,6 +12,7 @@ in [codegen-providers.md](codegen-providers.md).
 | A tool seems to hang | LabVIEW may show a dialog (an error inside a library VI with automatic error handling). Ask the user to look at the LabVIEW screen and close it, and log it in the field log. |
 | `lmock_create_mock` refuses an existing folder | The mock's folder must not exist (LMock's generator stops with a dialog otherwise). Give another `mock_name` or `folder`. |
 | Parameterized run names the cases `1.000000`, `2.000000` | The class was made without `lunit_create_test` (from the bare template): its `Build Parameters.vi` names each case by formatting the field `Input`. Keep `Input` (removing it breaks the class; the tool refuses) and give each case its row number there. Classes made by `lunit_create_test` have a `Scenario` field for the name. |
+| A case shows up as a node with a child in the LUnit result tree | Its `Scenario` has a `:`. LUnit splits the name there. Use `,` or `-`; the case tools refuse `:`. |
 | Expected value does not match and you are sure of the source | Report a defect. Do not change the expected value. |
 | You need to change production code to inject a dependency | Stop and ask the user (SKILL.md rule 2). |
 | Generating a method again answers 1357 | See codegen-providers.md: remove the method, close and reload the project, generate. For a negative check, use a temporary copy under a new name instead. |

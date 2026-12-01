@@ -22,6 +22,14 @@ def test_flat_case_maps_to_shape_b():
     assert n == {"Scenario": "Boiling", "Parameters": {"In": 212, "Expected Out": 100, "Direction": "F to C"}}
 
 
+def test_scenario_with_colon_refused():
+    import pytest
+    C.check_names([{"Scenario": "ok, spec", "Parameters": {"In": 1}}, {"Scenario": "x", "In": 2}])
+    with pytest.raises(ValueError, match="#1"):
+        C.check_names([{"Scenario": "ok", "In": 1}, {"Scenario": "Reply: negative", "Parameters": {"In": 2}}])
+    C.check_names([{"Input": 1.0}])  # no Scenario field
+
+
 def test_flat_case_shape_a():
     a = [{"In": 1, "Out": 2}]
     assert C.to_native({"In": 3, "Out": 4}, a) == {"In": 3, "Out": 4}

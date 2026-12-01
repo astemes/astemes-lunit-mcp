@@ -19,7 +19,9 @@ plain methods.
   - A field that no method uses should not exist.
 - **`Scenario`.** Every parameterized class has a string field `Scenario`
   first. It is the case's name in the run report. Say what the case is and
-  where its values come from: `"Negative reply, spec example"`.
+  where its values come from: `"Negative reply, spec example"`. Never use
+  `:` in it: LUnit shows the text after a `:` as a child node in the result
+  tree, which breaks the UI. The case tools refuse it; use `,` or `-`.
 - **Using fields.** In specs, read a field with `"@<field>"`: in step inputs,
   mock inputs, or `expected`.
 - **Cases.** Add them with `lunit_set_test_cases(test_class, cases)` or

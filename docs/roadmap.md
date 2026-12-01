@@ -34,6 +34,9 @@ without rewriting tests that did not need it.
 
 ## Spike 05. Help with dependency injection
 
+Plan: [spike-05-plan.md](spike-05-plan.md) (started 2026-12-01; spike 04
+done the same day).
+
 Today the agent stops and asks when an effect is in the code itself
 (decision D-D). The answer it gets is often "yes, add the interface". Then
 it should be able to do that, with the user's approval at each step:

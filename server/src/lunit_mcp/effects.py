@@ -16,7 +16,7 @@ from __future__ import annotations
 import os
 import re
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Callable
 
 # (kind, regex on the label of a primitive or the name of a vi.lib VI)
@@ -144,7 +144,7 @@ def classify(cls: str, label: str, callee: str) -> str | None:
         return _BY_CLASS[cls]
     if callee and not is_library(callee):
         return None
-    name = Path(callee).name if callee else label
+    name = PureWindowsPath(callee).name if callee else label
     if name and _PURE.search(name):
         return None
     for kind, rx in _BY_NAME:
@@ -187,7 +187,7 @@ def walk(root: Path, nodes_of: Callable[[Path], str], limit: int = 400) -> Repor
         for cls, label, callee in parse(nodes_of(vi)):
             kind = classify(cls, label, callee)
             if kind:
-                what = Path(callee).name if callee else (label or cls)
+                what = PureWindowsPath(callee).name if callee else (label or cls)
                 rep.effects.append(Effect(kind, what, chain, seam, callee))
                 continue
             if not callee:

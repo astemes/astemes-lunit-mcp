@@ -23,25 +23,21 @@ VIs) are named relative to the mock class folder.
             "description": "Read Voltage writes MEASURE:VOLTAGE? once (manual 4.2)"}}
 ```
 
-- `times`: `One` (the default), `Exactly`, `At Least`, `One or More`,
-  `Never`.
-  - `Exactly` and `At Least` take their count in `expect.args`, for example
-    `{"Expected Number of Calls": 2}`.
-- `match`: `Identical Inputs` (the default), `Ignore Inputs`,
-  `Matching String Inputs`, `Tolerant Inputs`.
+- `times` and `match`: the tables in
+  [../subskills/mock-tests.md](../subskills/mock-tests.md).
 - `when` sets the replies that the code needs in order to finish.
 
 ## A value test (mock reply, one Pass If Equal)
 
 ```json
-{"name": "Test Reply Is Parsed", "description": "...",
+{"name": "Test Read Voltage Returns Volts From Reply", "description": "...",
  "mock": {"class": ".../Mock Serial.lvclass",
           "when": [{"vi": "Read.vi", "in": {"read buffer": "+0.1234V"}}]},
  "steps": [{"vi": ".../Create.vi", "in": {"Serial": "@mock"}},
            {"vi": ".../Read Voltage.vi"}, {"vi": ".../Destroy.vi"}],
  "assert": {"kind": "equal", "actual": "@Voltage",
             "expected": {"value": 0.1234, "label": "Expected voltage (V)"},
-            "delta": 1e-9, "description": "+0.1234V reads as 0.1234 V (manual 4.2)"}}
+            "delta": 1e-9, "description": "Read Voltage returns 0.1234 V for reply +0.1234V (manual 4.2)"}}
 ```
 
 ## An error test (mock error reply, one Pass If Specific Error)

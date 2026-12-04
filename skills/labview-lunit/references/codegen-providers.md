@@ -38,8 +38,10 @@ stub tools.
   in SKILL.md fix it.
   - Do not open project VIs loose (without the project pair) to get around
     it. That breaks `lunit_add_test_method` (error 56002) and
-    `lunit_run_tests` (error 1003) until LabVIEW restarts.
-- **Error 1051 after a failed attempt:** the VI name is burned until
-  LabVIEW restarts.
+    `lunit_run_tests` (error 1003) until LabVIEW restarts: ask the user to
+    restart it, and say so in the field log.
+- **Error 1051 "already exists in memory" after a failed attempt:** a failed
+  validation or convert keeps that `_name` in memory until LabVIEW
+  restarts. Generate under a new name, or ask for a restart.
 - **Library VIs in an `.llb`** (DAQmx and others) have no readable
   terminals. Export a shipped example that calls them and copy its `Call`.

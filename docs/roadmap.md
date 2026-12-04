@@ -54,6 +54,31 @@ Done when the triarc `Read Double.vi` case (eval runs 2 and 5) ends with
 an approved interface, unchanged behaviour for its callers, and mock-based
 tests.
 
+## From field use (Water P3, 2026-12-04)
+
+Two items from Anton's review of the Production Settings Storage Test
+(field log `2026-12-03 1600 Water P3 parameterized state table.md`). They
+go into the next spike's plan, or a work package of their own before it.
+
+- **No error in on generated test methods.** The generated method has an
+  `error in (no error)` control that feeds the first step; Anton removed it
+  from every method. Generate methods without it (skeleton, method specs
+  and `lunit_add_test_methods`), with the first step's error in left
+  unwired. Done when a method from `lunit_write_test_methods` and one from
+  `lunit_test_method_skeleton` have no error in control and still run.
+- **A tool to generate Setup.vi and Teardown.vi.** Tests that need a
+  precondition (a file deleted or written, a backup restored) must get it
+  from the class fixture, not from the order of the tests or from steps in
+  each method. Today no tool can make the overrides, so the agent puts the
+  fixture in the methods. Wanted: a tool that creates the class's
+  `Setup.vi` and/or `Teardown.vi` override (dynamic dispatch, class
+  terminals, error wire) from a short spec of steps (no assertion), with
+  every step on the error wire, and makes them class members. The skill
+  then says when to use them (real I/O the user approved, shared state).
+  Done when a test class like Production Settings Storage Test is
+  generated with its fixture in Setup/Teardown and the methods hold only
+  the behaviour under test.
+
 ## Spike 06. Coverage gaps
 
 - A tool that lists a class's (or library's) public methods and, for each,

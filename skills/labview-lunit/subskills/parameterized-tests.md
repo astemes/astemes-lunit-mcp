@@ -18,20 +18,21 @@ plain methods.
     (with `items`), a `.ctl` typedef path.
   - A field that no method uses should not exist.
 - **`Scenario`.** Every parameterized class has a string field `Scenario`
-  first. It is the case's name in the run report. Say what the case is and
-  where its values come from: `"Negative reply, spec example"`. Never use
-  `:` in it: LUnit shows the text after a `:` as a child node in the result
-  tree, which breaks the UI. The case tools refuse it; use `,` or `-`.
+  first. It is the case's name in the run report, so a failing case must
+  say on its own what broke. Name what sets the case apart from the others
+  and where its values come from: `"Negative reply, spec example"`,
+  `"Upper limit 10 V, datasheet table 3"`. Not `"Case 1"`.
+  - Never use `:`: LUnit shows the text after it as a child node in the
+    result tree. The case tools refuse it; use `,` or `-`.
 - **Using fields.** In specs, read a field with `"@<field>"`: in step inputs,
   mock inputs, or `expected`.
 - **Cases.** Add them with `lunit_set_test_cases(test_class, cases)` or
   `lunit_add_test_case`.
   - Each case gives every field.
+  - One case tests one condition. Two conditions are two cases.
   - A case's values come from the spec, like any expected value. A value
     built from the spec's format (not an example in it) says so in its
     `Scenario`.
 - **Fields after creation.** Change them with `lunit_add_parameter`,
   `lunit_remove_parameter` and `lunit_rename_parameter`. Read them with
   `lunit_describe_parameters`.
-- **Negative check.** Change one case's expected value, run, see that case
-  fail with your Description, then put the value back.

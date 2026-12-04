@@ -1,8 +1,8 @@
 # LUnit API for test methods
 
 Every assertion takes the class wire in (`LUnit Test Case In`) and gives it
-out (`LUnit Test Case Out`). A test method has one (SKILL.md rule 3). Terminal names are exact; check any
-other VI with the provider's terminal-names operation.
+out (`LUnit Test Case Out`). A test method has one (SKILL.md rule 3).
+Terminal names are exact; check any other VI with `lunit_terminals`.
 
 | Call target | Inputs | Use |
 | --- | --- | --- |
@@ -31,9 +31,5 @@ other VI with the provider's terminal-names operation.
 The skeleton's `assertion="error"` places `Pass If Specific Error.vi`;
 `Error Codes` is an `array{int32}` constant.
 
-With a mock: an error test sets the error reply with `When ...` and has only
-this assertion; it sets no expectation and calls no `Verify.vi`. A test of
-the calls gives the mock a success reply, so no error reaches `Verify.vi`
-(an error there makes LUnit report ERROR instead of an assertion result).
-
+With a mock: [../subskills/mock-tests.md](../subskills/mock-tests.md).
 Parameterized tests: [../subskills/parameterized-tests.md](../subskills/parameterized-tests.md).

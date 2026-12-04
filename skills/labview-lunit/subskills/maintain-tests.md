@@ -25,8 +25,8 @@ a method added to an interface) and tests broke or may have broken.
 3. **Run the affected classes** with `lunit_run_tests`. Repair only what
    fails or is broken. When tests are BROKEN, the answer also lists the
    classes that do not override a method of what they inherit: if one is
-   listed, that is the cause, and the fix is in the code (step 1). A method that the change reaches and that still
-   passes stays as it is.
+   listed, that is the cause, and the fix is in the code (step 1). A method
+   that the change reaches and that still passes stays as it is.
 4. **Repair a method.** Export it with the provider's export, get its spec
    with `lunit_spec_from_aixml`, change only what the code change needs,
    and write it with `lunit_write_test_methods`. Only when that answer is
@@ -58,7 +58,8 @@ a method added to an interface) and tests broke or may have broken.
      it again.
    - **New input with one value for every case:** no field; a constant in
      the method's spec, labelled with its source.
-   - Ask the user only when the specification gives no value for a case.
+   - When the specification gives no value for a case, do not invent one:
+     list it under questions in the report.
 6. **Run again** until the classes are green.
 
 ## Do not

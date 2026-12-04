@@ -13,14 +13,10 @@ in [codegen-providers.md](codegen-providers.md).
 | `lmock_create_mock` refuses an existing folder | The mock's folder must not exist (LMock's generator stops with a dialog otherwise). Give another `mock_name` or `folder`. |
 | Parameterized run names the cases `1.000000`, `2.000000` | The class was made without `lunit_create_test` (from the bare template): its `Build Parameters.vi` names each case by formatting the field `Input`. Keep `Input` (removing it breaks the class; the tool refuses) and give each case its row number there. Classes made by `lunit_create_test` have a `Scenario` field for the name. |
 | A case shows up as a node with a child in the LUnit result tree | Its `Scenario` has a `:`. LUnit splits the name there. Use `,` or `-`; the case tools refuse `:`. |
-| Expected value does not match and you are sure of the source | Report a defect. Do not change the expected value. |
-| You need to change production code to inject a dependency | Stop and ask the user (SKILL.md rule 2). |
-| Generating a method again answers 1357 | See codegen-providers.md: remove the method, close and reload the project, generate. For a negative check, use a temporary copy under a new name instead. |
+| Generating a method again answers 1357 | Follow the generate-again steps in SKILL.md. For a negative check, use a temporary copy under a new name instead. |
 | `Pass If Equal` fails on two clusters that print the same values | The actual cluster comes from a typedef, the expected constant is a plain cluster: the types differ. Compare each field as a scalar (unbundle both). |
 | `lunit_create_test` or the skeleton says "path too long" | Windows and LabVIEW stop at 259 characters, and the class needs room for its method names. Use a shorter class name (`<Short name> <Behaviour> Test`); the tools refuse before they write anything. |
 | A derived AIXML still calls the old VI, or a target lost its `\3A` | A shell heredoc ate a backslash. Write scripts that derive AIXML with your file-writing tool, not inline in the shell, and check the targets before generating. |
 | A boolean constant is false although you wrote `TRUE` | AIXML takes `true` and `false` in lower case only; other spellings become false silently. |
 | Validation answers -2628 "missing required attribute 'outputs'" | Every `Control` and `Constant` needs `outputs`, even when nothing reads it. |
-| Generate answers 1051 "already exists in memory" after a failed attempt | A failed validation or convert keeps that `_name` in memory until LabVIEW restarts. Generate under a new name, or ask for a restart. |
 | Exporting a VI to AIXML answers error 7 | The target folder does not exist. Create it first. |
-| `lunit_add_test_method` 56002 or `lunit_run_tests` 1003 after a workaround | Project VIs were loaded outside their project. Ask the user to restart LabVIEW; say so in the field log. |

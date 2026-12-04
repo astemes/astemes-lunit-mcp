@@ -8,7 +8,8 @@ description: Write, run and maintain unit tests for LabVIEW code with LUnit and 
 Write LUnit tests that a LabVIEW developer would accept in review:
 - no I/O;
 - every check has an expected value with a named source;
-- one behaviour per method;
+- one behaviour and one assertion per method;
+- a name and a Description that say what broke when the test fails;
 - diagrams a human can read at a glance.
 
 You need two MCP servers:
@@ -40,7 +41,8 @@ Read one when its situation comes up, not before:
    - Never run the code under test to find out what to expect. The one
      exception is a characterization test that the user asked for, with
      "Characterization" in its name.
-   - If a behaviour has no source, leave it untested or ask.
+   - If a behaviour has no source, leave it untested and list it under
+     questions in the report.
    - **If the code differs from a document**, write the test with the
      document's value and let it fail. A document here is a test plan item,
      the spec, or an error code table. Report the failing test as a
@@ -52,34 +54,50 @@ Read one when its situation comes up, not before:
 2. **No hardware, I/O, network, files, dialogs or waits in a test.**
    - Effects behind a seam get an LMock mock.
    - Effects inside the code itself mean you stop and ask the user
-     (subskills/dependencies.md). This is the only reason to ask.
-3. **One behaviour and one assertion per method.**
-   - The name is a sentence that starts with `Test`:
-     `Test Read Voltage Sends Measure Command`.
-   - A test of the calls the code makes uses `Verify.vi` only.
-   - A test of what the code does with a reply uses one `Pass If Equal` or
-     `Pass If Specific Error`.
-   - Never mix the two kinds in one method.
+     (subskills/dependencies.md). This is the only reason to stop and ask;
+     other questions go in the report.
+3. **One behaviour and one assertion per method, and per case.** A failing
+   test must point to one cause. With two assertions, the first failure
+   hides the second, and the reader cannot tell which behaviour broke.
+   - Two outputs to check means two methods. Do not bundle separate outputs
+     into a cluster to compare them in one assertion. A cluster that is
+     itself the documented result is one value.
+   - With a mock, a test checks either the calls (`Verify.vi`) or the
+     handling of a reply, never both (subskills/mock-tests.md).
    - **Test behaviour, not data.** Do not write tests that only check a
      constant literal value, unless the user asks for them. Examples: a VI
      that just returns a constant, a typedef's default value, a class's
      default field values, the items of an enum. Such a test copies the
      data into the test and breaks on every intended change, but it finds
      no defect. Test what the code does with the value instead.
-4. **Readable.**
+4. **Word every test for fault localization.** Someone who reads only the
+   run report must know what broke and where to look, without opening the
+   test.
+   - The method name is a sentence that starts with `Test` and names the
+     VI under test, the condition where it matters, and the expected
+     outcome: `Test Read Voltage Sends Measure Command`,
+     `Test Read Voltage Returns Error 56 On Timeout`.
+     Not `Test Read Voltage`, `Test 1` or `Test Works`.
+   - The assertion's `Description` is printed when the test fails. Make it
+     one sentence: what is checked, the expected value, and its source:
+     `Read Voltage returns 0.1234 V for reply +0.1234V (manual 4.2)`.
+   - A parameterized case's `Scenario` names what sets it apart from the
+     other cases, not a number (subskills/parameterized-tests.md).
+5. **Readable.**
    - No free labels or comments on the diagram.
    - Label every constant, with its unit (`Expected voltage (V)`).
-   - The assertion's `Description` is printed in the run report. Make it one
-     sentence: what is checked, the expected value, and its source.
-5. **Parameterized when cases differ only in data**, mock tests included.
+   - Arrange, act, assert, in that order.
+6. **Parameterized when cases differ only in data**, mock tests included.
    Cover every documented value.
-6. **Defaults:** test classes go in the project's test folder, mocks in its
+7. **Defaults:** test classes go in the project's test folder, mocks in its
    Test Doubles folder. The tools choose these.
-7. **English** names and Descriptions, unless the user asks otherwise.
-8. **Shared LabVIEW:** if other agents use the same LabVIEW, do not open or
+8. **English** names and Descriptions, unless the user asks otherwise.
+9. **Shared LabVIEW:** if other agents use the same LabVIEW, do not open or
    close projects.
-9. **Never edit `.vi`, `.ctl`, `.lvclass` or `.lvproj` files as text.** Test
-   cases live only in the class's `Parameters.vi`.
+10. **Never edit `.vi`, `.ctl`, `.lvclass` or `.lvproj` files as text.**
+11. **Parameterized test cases live only in the class's `Parameters.vi`.**
+    Never put them in a JSON, CSV or text file. Plain test classes have no
+    `Parameters.vi`: each of their methods holds its own values.
 
 ## Workflow
 
@@ -102,7 +120,7 @@ Read one when its situation comes up, not before:
    4. `lunit_add_test_methods(test_class, vi_paths)`. It finishes the VIs
       and runs the class. Every VI must answer `executable`.
 6. **Cases** (parameterized): `lunit_set_test_cases` or
-   `lunit_add_test_case`. `Scenario` names each case in the report.
+   `lunit_add_test_case`.
 7. **Run** the whole project with `lunit_run_tests(target)`.
 8. **Negative check, once per class.** A test that cannot fail tests
    nothing.

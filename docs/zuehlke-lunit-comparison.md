@@ -3,14 +3,16 @@
 Compared 2026-11-29: `skills/labview-lunit/` (spike 02, after run 8) against
 `labview-lunit-unit-test` in labview-mcp 1.8.5 (`agents/labview-lunit-unit-test.md`,
 its evidence file `docs/labview-lunit-testing.md` and the templates in
-`scripts/templates/lunit/`).
+`scripts/templates/lunit/`). Updated 2026-12-04 with what spikes 03 to 05
+added on our side (see "Added since"); the Zühlke column was not checked
+again.
 
 ## Form and size
 
 | | Ours | Zühlke |
 | --- | --- | --- |
 | Form | a skill (SKILL.md plus four references), any MCP client | a Claude Code subagent definition (frontmatter with a tool list), Claude only |
-| Size an agent reads | about 25 kB (SKILL.md 10 kB, references read when needed) | the agent 31 kB, plus the evidence file (85 kB) it must read in Phase 0 |
+| Size an agent reads | about 34 kB in all (SKILL.md 9 kB; references and subskills read when needed; 2026-12-04) | the agent 31 kB, plus the evidence file (85 kB) it must read in Phase 0 |
 | Tools | our lunit MCP server (create, cases, methods, mocks, run, side effects) plus the provider for AIXML | labview-mcp's own `lvai_lunit_*` tools plus generic VI tools |
 | Default framework | LUnit | Caraya; LUnit only when the user asks for it by name |
 
@@ -54,10 +56,30 @@ its evidence file `docs/labview-lunit-testing.md` and the templates in
    close projects. Worth one line in the skill.
 7. **English by default** in test names and Descriptions.
 
+Status 2026-12-04: 1 done (spike 03, `lunit_add_test_methods`). 2 solved
+differently in spike 04: the AIXML is not kept, the spec is rebuilt from
+the method's exported AIXML (`lunit_spec_from_aixml`). 3, 6 and 7 are in
+the skill. 4 not needed so far. 5 open, for
+spike 06.
+
+## Added since (spikes 03 to 05)
+
+| | Ours, 2026-12-04 |
+| --- | --- |
+| Tokens per method | about 8 k (eval runs 11 and 12), from about 24 k: `lunit_test_method_skeleton`, `lunit_terminals`, `lunit_spec_from_aixml`, `lunit_write_test_methods` / `lunit_add_test_methods` (many methods in one call) |
+| Code changes | `lunit_find_affected` lists the test methods and mocks a change broke; `lmock_update_mock` regenerates a mock in place; `lunit_spec_from_aixml` rebuilds a broken method's spec from the method's exported AIXML, so a repair does not start from nothing |
+| Parameters | `lunit_add_parameter`, `lunit_rename_parameter`, `lunit_remove_parameter` change `Parameters.ctl` and keep the cases |
+| Removing | `lunit_remove_test_method`, `lunit_remove_test_case`, `lunit_remove_test_class` |
+| Dependency injection | `lunit_propose_injection` (read-only) lists where an effect could be injected (constructor, setter, VI input); the user chooses |
+| Test choice | test behaviour, not data: no tests that only check a constant literal value unless the user asks |
+
 ## What we have that they do not
 
 Expected values with a named source; no I/O with a side-effect check and a
-DI rule; LMock; parameterized tests with cases kept in `Parameters.vi`;
-project edits without text tools; no LabVIEW restart; model agnostic; a
-fifth of the text to read. Their route was measured on accessor round
-trips of new classes; ours on driver classes of existing projects.
+DI rule; LMock, with mock update after an interface change; parameterized
+tests with cases kept in `Parameters.vi` and field changes that keep the
+cases; repair of tests after the code changed; project edits without text
+tools; no LabVIEW restart; any MCP client and any model, not a Claude Code
+subagent; about a third of the text to read. Their route was measured on
+accessor round trips of new classes; ours on driver classes of existing
+projects.

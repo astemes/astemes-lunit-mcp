@@ -121,6 +121,43 @@ What is different for us, and my suggestions:
   later. Done when, on a PC with LabVIEW and VIPM only, setup brings LUnit
   and LMock to the latest versions after one confirmation, and the
   benchmark runs.
+- **WP: explore dropping JSONtext.** JSONtext is the one LabVIEW-side
+  dependency that is not ours. The scripting library uses it only to turn
+  the `Parameters.vi` constant into JSON and back (`Read Parameters.vi`,
+  `Write Parameters.vi`, `Variant to Exact JSON.vi`, `JSON Number
+  Items.vi`, `Show All Cases.vi`; design in
+  [spike-01-parameters-roundtrip.md](spike-01-parameters-roundtrip.md)).
+  What it gives us, and what any replacement must keep: conversion to a
+  type that is known only at run time (each test class's `Parameters.ctl`),
+  enums by item name, NaN and infinities as bare tokens, and a parse error
+  that names the field. Options to measure, not assume:
+  1. **Our own variant-to-JSON VIs**, in the scripting library. Writing:
+     walk the type with `VariantType.lvlib` (as `Describe Parameters.vi`
+     already does) and print each value; DBLs could then be written exact
+     at once, and the number-fixing pass in `Variant to Exact JSON.vi`
+     goes away. Reading: build the flattened data from the JSON in the
+     order the type gives, then `Unflatten From String` with the
+     constant's value as the type. Question: how much of the type set do
+     test cases need (numerics, booleans, strings, enums, clusters, 1D
+     arrays, paths?), and what do we refuse with a clear error?
+  2. **Do the conversion in Python.** LabVIEW sends the flattened data and
+     the type string; the server decodes and encodes LabVIEW's flatten
+     format. Smallest LabVIEW side, but it goes against the design rule
+     that logic lives in the scripting library, so it needs Anton's call.
+  3. **Keep JSONtext, but ship it.** Put the JSONtext VIs we call (and
+     what they call) in the release zip, namespaced so they do not clash
+     with a user's installed JSONtext, if its licence allows. Removes the
+     install step, not the code.
+  Ruled out: LabVIEW's built-in `Flatten To JSON` / `Unflatten From JSON`.
+  They do not handle enums well (an enum is written as its number, not its
+  item name), and they do not accept a variant (spike 01). Decided by
+  Anton, 2026-12-04; do not re-explore.
+  Measure each against the spike 01 checks (`Spike 01 Round Trip.vi`, the
+  enum, NaN and precision cases, the 5302 read-back) and the size of what
+  we would own. Done when there is a recommendation with these
+  measurements, Anton has picked one (or chosen to keep JSONtext as a VIPM
+  package installed by the setup WP above), and the README's prerequisite
+  list matches.
 - **Release build:** a script that back-saves the VIs, runs the offline
   tests and one smoke test in LabVIEW, and builds the zip.
 

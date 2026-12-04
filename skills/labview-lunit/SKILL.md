@@ -60,6 +60,12 @@ Read one when its situation comes up, not before:
    - A test of what the code does with a reply uses one `Pass If Equal` or
      `Pass If Specific Error`.
    - Never mix the two kinds in one method.
+   - **Test behaviour, not data.** Do not write tests that only check a
+     constant literal value, unless the user asks for them. Examples: a VI
+     that just returns a constant, a typedef's default value, a class's
+     default field values, the items of an enum. Such a test copies the
+     data into the test and breaks on every intended change, but it finds
+     no defect. Test what the code does with the value instead.
 4. **Readable.**
    - No free labels or comments on the diagram.
    - Label every constant, with its unit (`Expected voltage (V)`).

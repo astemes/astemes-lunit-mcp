@@ -9,14 +9,24 @@ stub tools.
 | Operation | labview-mcp (Zühlke, on NI's LabVIEW AI service) | Emerson (official) |
 | --- | --- | --- |
 | Load a project and VIs, so a `Call` to project code resolves | `lvai_open_file(projectPath, projectName, viPaths)`: the `.lvproj`, its file name, and one absolute VI path per line (every class member or project VI the test calls, at least one per class) | to be added when released |
-| Convert AIXML that `lunit_write_test_methods` wrote (short answer, no validation) | `lvai_convert_aixml_to_vi(aiXmlFilePath, viPath)` | |
-| Generate a VI from hand-written AIXML (skeleton) | `lvai_generate_vi(aiXmlFilePath, viPath)`: validates first; long answer | |
+| Convert AIXML that `lunit_write_test_methods` wrote (short answer, no validation) | `lvai_convert_aixml_to_vi(aiXmlFilePath, viPath, backend="grpc")` | |
+| Generate a VI from hand-written AIXML (skeleton) | `lvai_generate_vi(aiXmlFilePath, viPath, backend="grpc")`: validates first; long answer | |
 | Export a VI to AIXML | `lvai_convert_vi_to_aixml(viPath)` | |
 | Close the project, to generate a path again | `lvai_close_active_project`, then load again with `lvai_open_file(projectPath, projectName, viPaths)` | |
 | Is a VI executable? | `lvai_exec_state(viPath)` (`lunit_add_test_method` also reports it) | |
 | AIXML syntax and node terminal names | `lvai_aixml_reference(node=...)` | |
 
 ## labview-mcp notes
+
+- **Always `backend="grpc"` for test methods.** NI's converter places an
+  LMock expectation as the polymorphic palette VI (`One.vi`, `Exactly.vi`,
+  ...) with the comparator instance selected. labview-mcp's default
+  pylabview backend places the bare instance VI (`One Matching String
+  Inputs.vi`) instead.
+  - If a tool answers `grpcDisabled`, stop and ask the user to create
+    `%USERPROFILE%\.labviewmcp\settings.json` with
+    `{ "gRPC_enabled": true }`. Only the user may write that file; do not
+    fall back to pylabview for a method with a mock.
 
 - **Server-written AIXML.** `lunit_write_test_methods` writes it, so convert
   it with `lvai_convert_aixml_to_vi`. Its names and types come from the VIs

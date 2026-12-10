@@ -76,6 +76,32 @@ Answer: **yes**, with labview-mcp 1.8.5 on LabVIEW 2026 Q3 (26.3.1f1).
 So the swap tool in WP 3 is not on the normal path any more. It stays useful
 for replacing nodes in existing VIs.
 
+## Measurement D2 (2026-12-07): polymorphic calls need NI's backend
+
+LMock's expectations are polymorphic palette VIs (`LMock.lvlib:One.vi`,
+`Exactly.vi`, ...), one instance per comparator. The test method must call
+the palette VI with the instance selected, as a human drops it. The AIXML
+says so with `target` (the polymorphic VI), `instance` and `adapt="true"`.
+
+| labview-mcp backend | `One.vi`, instance `One Matching String Inputs.vi` |
+| --- | --- |
+| pylabview (the plugin's default) | a plain node of `LMock One.lvlib:One Matching String Inputs.vi`; the polymorphic VI is not linked |
+| grpc (NI's LabVIEW AI service) | a node of `LMock.lvlib:One.vi` with `One Matching String Inputs.vi` selected; still so after `Finish Test Method.vi` |
+
+Measured on a scratch copy of LMock's Serial Driver example: Mock Create,
+One (Matching String Inputs), Mock Write, Driver Create/Read
+Voltage/Destroy, Verify; converted with `backend="grpc"`, finished
+(`retyped 2`, `error out 1`, executable), links read with `pylv_extract`.
+
+Our scripting cannot repair a pylabview-placed node: `{LV.SubVI} Replace`
+with `One.vi` gives the polymorphic node, but the instance falls back to the
+first one (`One Identical Inputs.vi`, every instance has the same connector
+types), and VI Server has no property that selects an instance.
+
+So the skill uses `backend="grpc"` for every test method. labview-mcp
+accepts it only when the user's `%USERPROFILE%\.labviewmcp\settings.json`
+holds `"gRPC_enabled": true`.
+
 ## Gotchas measured on labview-mcp
 
 - `lvai_convert_aixml_to_vi` on AIXML with an **invalid property name**

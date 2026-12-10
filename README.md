@@ -32,18 +32,22 @@ have run with Claude Code; a second client and model are planned
 
 ## Requirements
 
-- Windows with **LabVIEW 2026, 32-bit**.
+- Windows with **LabVIEW 2026**, 32-bit or 64-bit.
 - In LabVIEW, under **Tools > Options**:
   - **VI Server:** enable TCP/IP.
   - **VI Scripting:** enable *Show VI Scripting functions, properties and
     methods*.
 - These VIPM packages: **LUnit**, the **LUnit Parameterized Test** add-on,
-  **LMock** (1.4.18 or later) and **JSONtext**. VIPM restarts LabVIEW when it
+  **LMock** (1.4.18 or later) and **JSONtext**. With VIPM 2026 or later the
+  agent can check and install them for you (`lunit_setup_check`, then
+  `lunit_setup_install` after your yes). VIPM restarts LabVIEW when it
   installs a package: save open work first.
 - [uv](https://docs.astral.sh/uv/getting-started/installation/). It brings
   Python and the server's dependencies on first start.
 - The LabVIEW MCP plugin (`labview-mcp`), which the agent uses to write block
-  diagrams. See [docs/codegen-provider.md](docs/codegen-provider.md).
+  diagrams. See [docs/codegen-provider.md](docs/codegen-provider.md). Turn
+  on its NI gRPC backend, which places LMock's polymorphic palette VIs: create
+  `%USERPROFILE%\.labviewmcp\settings.json` with `{ "gRPC_enabled": true }`.
 
 ## Install in Claude Code
 

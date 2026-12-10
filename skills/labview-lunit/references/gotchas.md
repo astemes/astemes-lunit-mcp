@@ -7,6 +7,7 @@ in [codegen-providers.md](codegen-providers.md).
 | --- | --- |
 | `lunit_add_test_method(s)` says BROKEN | The report lists each broken wire as `source -> sinks` (terminal names). Fix the spec value or reference that feeds that terminal, remove the method and write it again. Only when the report says no wire is broken, open the callees the write step listed and convert again. For hand-written AIXML, compare each `Call` with the callee's terminal names and types. Common: a class wire into a non-class terminal, a missing required input, a polymorphic VI without `instance` and `adapt="true"`. |
 | It retyped fewer than 2 terminals | The class terminals must be named exactly `Test Case In` and `Test Case Out`. Keep the skeleton's names. |
+| It warns that the native error out was not placed | The test method's error indicator must be named exactly `error out` (one of them). `lunit_add_test_method` replaces it with LabVIEW's native error out. Keep the skeleton's name. |
 | The new method does not show up in the run | The name must start with `Test`; it must be a class member (`lunit_add_test_method` does that). |
 | A tool says "the server runs in <project>" | The lunit server serves one project at a time. `lunit_stop_server`, then go on. |
 | A tool seems to hang | LabVIEW may show a dialog (an error inside a library VI with automatic error handling). Ask the user to look at the LabVIEW screen and close it, and log it in the field log. |

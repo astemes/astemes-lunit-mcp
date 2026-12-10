@@ -1,0 +1,35 @@
+<VI _name="Save For Previous.vi" description="LabVIEWCLI RunVI entry point for the release\3A saves VIs and controls for a previous LabVIEW version\2C in place.\0A\0ACommand Line Arguments\3A [target version (for example 20.0)\2C file path\2C file path\2C ...]. For each file\3A Open VI Reference\2C Save.For Previous to the same path\2C Close Reference. One file's error does not stop the others.\0A\0AOutput\3A one line per file\2C name TAB code TAB source (code 0 is success). Return Code\3A the number of files that failed. Spec\3A docs/save-for-previous.md.">
+  <Control _name="Command Line Arguments" conIdx="11" connection="recommended" outputs="value:100.args" type="array{string}" uid="100" uid_parent="root" value="[]"/>
+  <Constant _name="Zero" outputs="value:101.value" type="int32" uid="101" uid_parent="root" value="0"/>
+  <Constant _name="One" outputs="value:102.value" type="int32" uid="102" uid_parent="root" value="1"/>
+  <Node _name="Index Array" inputs="array:100.args,index:101.value" outputs="element:110.ver" uid="110" uid_parent="root"/>
+  <Node _name="Delete From Array" inputs="array:100.args,length:102.value,index:101.value" outputs="array w/ subset deleted:111.files,deleted portion:" uid="111" uid_parent="root"/>
+  <Constant _name="TAB" outputs="value:103.value" type="string" uid="103" uid_parent="root" value="\09"/>
+  <Constant _name="LF" outputs="value:104.value" type="string" uid="104" uid_parent="root" value="\0A"/>
+  <Constant _name="Failed" outputs="value:105.value" type="int32" uid="105" uid_parent="root" value="1"/>
+  <Constant _name="Saved" outputs="value:106.value" type="int32" uid="106" uid_parent="root" value="0"/>
+  <Structure _name="For Loop" count="" maxin="" maxout="" uid="200" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:111.files" mode="index" outputs="value:201.file" uid="201" uid_parent="200"/>
+    <Tunnel _id="In2" inputs="value:110.ver" outputs="value:202.ver" uid="202" uid_parent="200"/>
+    <Tunnel _id="In3" inputs="value:103.value" outputs="value:203.tab" uid="203" uid_parent="200"/>
+    <Tunnel _id="In4" inputs="value:104.value" outputs="value:204.lf" uid="204" uid_parent="200"/>
+    <Tunnel _id="In5" inputs="value:105.value" outputs="value:205.one" uid="205" uid_parent="200"/>
+    <Tunnel _id="In6" inputs="value:106.value" outputs="value:206.zero" uid="206" uid_parent="200"/>
+    <Node _name="String To Path" inputs="string:201.file" outputs="path:210.p" uid="210" uid_parent="200"/>
+    <Node _name="Strip Path" inputs="path:210.p" outputs="stripped path:,name:211.name" uid="211" uid_parent="200"/>
+    <Node _name="Open VI Reference" inputs="vi path:210.p" outputs="vi reference:212.vi,error out:212.err" uid="212" uid_parent="200"/>
+    <Node _name="Invoke Node" target="Save.For Previous" type="{LV.VI}" inputs="reference:212.vi,error in (no error):212.err,Path to saved file:210.p,Oldest compatible target version:202.ver" outputs="reference out:,error out:213.err,Save for previous warnings:" uid="213" uid_parent="200"/>
+    <Node _name="Close Reference" inputs="reference:212.vi,error in (no error):213.err" outputs="error out:214.err" uid="214" uid_parent="200"/>
+    <Node _name="Unbundle By Name" fields="code,source" inputs="input cluster:214.err" outputs="code:215.code,source:215.src" uid="215" uid_parent="200"/>
+    <Node _name="Number To Decimal String" inputs="number:215.code" outputs="decimal integer string:216.cs" uid="216" uid_parent="200"/>
+    <Node _name="Concatenate Strings" inputs="string:211.name,string:203.tab,string:216.cs,string:203.tab,string:215.src,string:204.lf" outputs="concatenated string:217.line" uid="217" uid_parent="200"/>
+    <Node _name="Not Equal To 0?" inputs="x:215.code" outputs="x != 0?:218.bad" uid="218" uid_parent="200"/>
+    <Node _name="Select" inputs="t:205.one,s:218.bad,f:206.zero" outputs="s? t\3Af:219.n" uid="219" uid_parent="200"/>
+    <Tunnel _id="Out1" inputs="value:217.line" mode="index" outputs="value:290.lines" uid="290" uid_parent="200"/>
+    <Tunnel _id="Out2" inputs="value:219.n" mode="index" outputs="value:291.ns" uid="291" uid_parent="200"/>
+  </Structure>
+  <Node _name="Concatenate Strings" inputs="string:290.lines" outputs="concatenated string:300.s" uid="300" uid_parent="root"/>
+  <Node _name="Add Array Elements" inputs="numeric array:291.ns" outputs="sum:301.sum" uid="301" uid_parent="root"/>
+  <Indicator _name="Output" conIdx="2" connection="recommended" inputs="value:300.s" type="string" uid="400" uid_parent="root" value=""/>
+  <Indicator _name="Return Code" conIdx="3" connection="recommended" inputs="value:301.sum" type="int32" uid="401" uid_parent="root" value="0"/>
+</VI>

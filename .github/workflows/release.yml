@@ -1,9 +1,11 @@
 name: Release
 
 # Push a tag like v1.2.3 on a commit of main. The workflow runs the tests,
-# writes 1.2.3 into every file that carries the version, commits that to
-# main, moves the tag to the bump commit and creates a GitHub release.
-# Claude Code sees the release once main has the new plugin.json version.
+# writes 1.2.3 into every file that carries the version, saves the
+# scripting VIs for LabVIEW 2020 in a LabVIEW 2026 container
+# (docs/save-for-previous.md), commits that to main, moves the tag to the
+# release commit and creates a GitHub release. Claude Code sees the release
+# once main has the new plugin.json version.
 
 on:
   push:
@@ -13,6 +15,11 @@ on:
 concurrency:
   group: release
   cancel-in-progress: false
+
+env:
+  # Must be the LabVIEW 2026 release the VIs were saved with, or newer.
+  LABVIEW_IMAGE: nationalinstruments/labview:2026q3-linux
+  SAVE_FOR: "20.0"
 
 jobs:
   tests:
@@ -44,13 +51,22 @@ jobs:
       - name: Set the version
         run: python3 .github/scripts/set_version.py "${{ steps.tag.outputs.version }}"
 
+      - name: Save the scripting VIs for LabVIEW 2020
+        run: |
+          docker pull --quiet "$LABVIEW_IMAGE"
+          docker run --rm -v "$GITHUB_WORKSPACE:/workspace" "$LABVIEW_IMAGE"             bash /workspace/.github/scripts/save-for-previous.sh             /workspace /workspace/source/Scripting "$SAVE_FOR"
+          sudo chown -R "$(id -u):$(id -g)" source/Scripting
+
+      - name: Check the saved versions
+        run: python3 .github/scripts/lv_version.py --expect "$SAVE_FOR" source/Scripting
+
       - name: Commit, push main and move the tag
         env:
           TAG: ${{ github.ref_name }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A .claude-plugin/plugin.json server/pyproject.toml server/uv.lock README.md
+          git add -A .claude-plugin/plugin.json server/pyproject.toml server/uv.lock README.md source/Scripting
           if git diff --cached --quiet; then
             echo "Version already ${TAG#v}; nothing to commit."
           else

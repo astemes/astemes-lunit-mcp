@@ -573,7 +573,7 @@ class Builder:
         self.lines.append(f'  <Constant _name="Description" outputs="value:4120.value" '
                           f'type="string" uid="4120" uid_parent="root" value="{_a(_esc_str(desc))}"/>')
         ins = ["LUnit Test Case In:4100.value", "Description:4120.value",
-               f"error in (no error):{err or '4101.value'}"]
+               f"error in (no error):{err or ''}"]
         if kind == "verify":
             if not ctx.get("mock"):
                 raise ValueError("verify needs a mock")
@@ -617,7 +617,7 @@ class Builder:
         if not steps:
             raise ValueError("steps: at least one call of the code under test")
         ctx: dict = {"outs": {}, "types": {}}
-        err: str | None = "4101.value"
+        err: str | None = None      # a test method has no error in
         mock = spec.get("mock")
         if mock:
             mcls = Path(mock["class"])
@@ -675,7 +675,7 @@ class Builder:
 
     def _head(self, name: str, description: str) -> list[str]:
         sk = M.skeleton(name, description, self.fields_text).split("\n")
-        keep = [l for l in sk if 'uid="4100"' in l or 'uid="4101"' in l or l.startswith("<VI ")]
+        keep = [l for l in sk if 'uid="4100"' in l or l.startswith("<VI ")]
         if self.fields_text is not None and self.case_fields:
             check_case_fields(self.case_fields, self.fields_text)
             fl = ",".join(f"Parameters.{f}" for f in sorted(self.case_fields))

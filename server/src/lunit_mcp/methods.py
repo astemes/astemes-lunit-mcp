@@ -10,8 +10,12 @@ puts stand-ins on the class terminals:
   on the class wire can be authored. Measured 2026-11-29: after
   `Control.Replace` with the class, the Unbundle keeps its fields.
 
+A test method has no `error in`: the error chain starts unwired at the
+first call and ends in `error out`.
+
 `Finish Test Method.vi` (command `finish_method`) then retypes both
-stand-ins to the class, adds the VI to the class, saves, sets the icon and
+stand-ins to the class, replaces the plain `error out` cluster with
+LabVIEW's native error out (AIXML cannot name a custom control), adds the VI to the class, saves, sets the icon and
 arranges the panel. See docs/test-methods.md.
 """
 
@@ -154,10 +158,7 @@ def skeleton(name: str, description: str, fields_text: str | None,
     lines = [f'<VI _name="{_a(name)}" description="{_a(description)}">',
              f'  <Control _name="{IN}" conIdx="11" connection="required" '
              f'outputs="value:4100.value" type="{_a(in_type)}" uid="4100" uid_parent="root" '
-             f'value="{_a(in_val)}"/>',
-             f'  <Control _name="error in (no error)" conIdx="8" connection="recommended" '
-             f'outputs="value:4101.value" type="{ERR}" uid="4101" uid_parent="root" '
-             f'value="[false,0,]"/>']
+             f'value="{_a(in_val)}"/>']
     if fields:
         fl = ",".join(f"{PARAMS}.{f}" for f in fields)
         outs = ",".join(f"{PARAMS}.{f}:4110.{PARAMS}.{f}" for f in fields)
@@ -168,7 +169,7 @@ def skeleton(name: str, description: str, fields_text: str | None,
         '  <Constant _name="Description" outputs="value:4120.value" type="string" uid="4120" '
         f'uid_parent="root" value="{_a("TODO: " + hint)}"/>',
         f'  <Call target="{target}" inputs="LUnit Test Case In:4100.value,'
-        f'{extra},error in (no error):4101.value,Description:4120.value" '
+        f'{extra},error in (no error):,Description:4120.value" '
         'outputs="LUnit Test Case Out:4190.t,error out:4190.e" uid="4190" uid_parent="root"/>',
         f'  <Indicator _name="{OUT}" conIdx="3" connection="recommended" '
         'inputs="value:4190.t" type="path" uid="4191" uid_parent="root" value=""/>',
@@ -185,8 +186,22 @@ def is_parameterized(class_file: Path) -> bool:
                for tag in re.findall(r"<Item\b[^>]*>", text))
 
 
+def error_out_warning(finish: dict[str, str]) -> str:
+    """A warning when Finish Test Method.vi did not place LabVIEW's native
+    error out ('error out N' in its report), else ''."""
+    n = finish.get("error out")
+    if n == "1":
+        return ""
+    if n is None:
+        return ("the native error out was not placed: the installed Finish Test Method.vi "
+                "predates it; update the LUnit MCP scripting VIs")
+    return (f'replaced {n} "error out" indicators with the native error out, expected 1 '
+            '(keep the skeleton\'s "error out")')
+
+
 def parse_finish(report: str) -> dict[str, str]:
-    """Finish Test Method.vi report: 'retyped N', 'icon <message>', 'state S'."""
+    """Finish Test Method.vi report: 'retyped N', 'error out N', 'icon <message>',
+    'state S'."""
     out = {}
     for line in report.replace("\r", "").split("\n"):
         if "\t" in line:

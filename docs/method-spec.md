@@ -71,8 +71,9 @@ Wiring:
   all of them.
 - **Subject chain.** The steps in order. The class output of each step feeds
   the class input of the next one that is not given.
-- **Error chain.** It runs from `error in` of the test through every call's
-  `error in...` input.
+- **Error chain.** The test method has no `error in`. The first call's
+  `error in...` input is left unwired; from there the chain runs through
+  every call's `error in...` input to the method's `error out`.
   - A `When` VI's input `error out` is the error the mocked call returns. It
     is not the chain. Give it in `in` to test an error reply.
 - **Values.** A value can be:

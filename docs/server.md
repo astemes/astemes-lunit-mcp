@@ -72,7 +72,7 @@ agent ──stdio/MCP──▶ Python server ──TCP 127.0.0.1──▶ LUnit 
 | `terminals` | VI path | the VI's qualified name, then per connector pane terminal a 0x1E-led line `T idx in/out rule label` and its Describe Type rows | `Read Terminals.vi` (docs/method-spec.md) |
 | `unsaved` | VI or control paths... | names with unsaved changes, one per line | `Unsaved VIs.vi` |
 | `save_changed` | class path, member VI paths... | one line per VI: name, saved/unchanged, execution state | `Save Changed VIs.vi` |
-| `finish_method` | class path, VI path, icon text | `retyped N`, `icon <msg>`, `state S`, one per line | `Finish Test Method.vi` (docs/test-methods.md) |
+| `finish_method` | class path, VI path, icon text | `retyped N`, `error out N`, `icon <msg>`, `state S`, one per line | `Finish Test Method.vi` (docs/test-methods.md) |
 | `shutdown` | | `bye` | |
 
 An unknown command is error 5310.

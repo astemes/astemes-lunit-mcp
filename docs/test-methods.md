@@ -17,15 +17,18 @@ Returns the target VI path (the class folder) and an AIXML document:
 | Element | uid | Notes |
 | --- | --- | --- |
 | `Test Case In`, conIdx 11, required | 4100 | stand-in for the class |
-| `error in (no error)`, conIdx 8 | 4101 | |
 | `Unbundle By Name` (parameterized only) | 4110 | every top-level field of `Parameters.ctl` as `Parameters.<field>`; nets `4110.Parameters.<field>` |
 | `Description` constant | 4120 | to be replaced: what is checked and the source of the expected value |
 | the one assertion | 4190 | `assertion`: `equal` = `Pass If Equal.vim` (`Expected`, `Actual`, `Delta` left for the agent), `error` = `Pass If Specific Error.vi` (`Assert error`, `Error Codes`), `verify` = LMock `Verify.vi` (`Mock`). One assertion per method (skill rule 3); the Description placeholder says what to write, for the run report. Measured 2026-11-29: an `error` skeleton generated, added (`executable`) and passed. |
 | `Test Case Out`, conIdx 3 | 4191 | stand-in for the class |
-| `error out`, conIdx 0 | 4192 | |
+| `error out`, conIdx 0 | 4192 | a plain error cluster; `lunit_add_test_method` replaces it with LabVIEW's native error out |
 
 - The method name must start with `test` (LUnit's discovery: `^_*test`,
   case-insensitive).
+- **No `error in`.** A test method has no `error in` control. The error
+  chain starts unwired at the first call and ends in `error out`. Nothing
+  outside the test can hand it an error, and a test that started from one
+  would only report that error.
 - **Stand-in types.** Plain test: `path`. Parameterized test: a cluster that
   mirrors the private data, `cluster{<Parameters.ctl>.Parameters}`, built
   from `Describe Parameters.vi` (shape A: all fields; shape B: the fields
@@ -41,6 +44,16 @@ Returns the target VI path (the class folder) and an AIXML document:
 
 1. Open the VI. For each front panel control whose terminal is named
    `Test Case In` or `Test Case Out`: `Control.Replace` with the class path.
+   For the one named `error out`: `Control.Replace` with LabVIEW's native
+   error out, `<vi.lib>\errclust.llb\Error Out 3D.ctl` (`VI Library` +
+   `Build Path`), the control the Modern palette places. The AIXML
+   indicator is a plain cluster of the error type, and AIXML cannot name a
+   custom control in a provider-neutral way
+   ([codegen-provider.md](codegen-provider.md)); `Replace` keeps the label,
+   type, connector pane slot and wire. Measured 2026-12-07 on a scratch
+   copy of the Temperature Converter fixture: report `retyped 2`,
+   `error out 1`, state 1; the saved panel's error out has the object
+   structure of `Error Out 3D.ctl`, which the plain cluster does not.
 2. `LVClass.Open`, `AddItemFromMemory` (error 1004, already a member, is
    cleared).
 3. `Save.Instrument` on the VI, then `Save` on the class. Membership before
@@ -50,11 +63,11 @@ Returns the target VI path (the class folder) and an AIXML document:
    this is after step 3.
 5. `Arrange VIWin - Arrange FP.vi` (Quick Drop Ctrl+F on the panel).
 6. `Save.Instrument`, `FP.Close`.
-7. Report `retyped N`, `icon <message>`, `state S` (`Execution:State`; 0 is
-   broken).
+7. Report `retyped N` (class terminals), `error out N` (native error out
+   placed), `icon <message>`, `state S` (`Execution:State`; 0 is broken).
 
-The Python tool warns when fewer than two terminals were retyped and says
-"BROKEN" when the state is 0.
+The Python tool warns when fewer than two terminals were retyped or the
+error out was not replaced, and says "BROKEN" when the state is 0.
 
 ### Why a method is broken (`Broken Wires.vi`)
 

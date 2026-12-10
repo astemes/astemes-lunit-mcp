@@ -142,8 +142,9 @@ def test_verify_spec_wires_the_chains():
     # the driver object flows Create -> Read Voltage -> Destroy
     drv = re.search(r"Driver out:([\w.]+)", cs[4][2]).group(1)
     assert f"Driver in:{drv}" in cs[5][1]
-    # every call's error in is the previous call's error out
-    prev = "4101.value"
+    # the first call's error in is unwired (a test method has no error in);
+    # every later call's error in is the previous call's error out
+    prev = ""
     for t, ins, outs in cs:
         m = re.search(r"error in \(no error\):([\w.]*)", ins)
         if "When" in t:
@@ -188,10 +189,27 @@ def test_error_assert_goes_after_the_act_step():
     i = next(i for i, t in enumerate(targets) if "Pass If Specific Error" in t)
     assert targets[i - 1].endswith("Read Voltage.vi") and targets[i + 1].endswith("Destroy.vi")
     assert "error in (no error):4190.e" in cs[i + 1][1]
-    assert "error in (no error):4101.value" in cs[i][1]
+    assert re.search(r"error in \(no error\):(,|$)", cs[i][1])
     root = ET.fromstring(xml)
     when = [c for c in root.iter("Constant") if c.get("_name") == "error out"][0]
     assert when.get("value") == "[true,56,timeout]"
+
+
+def _no_error_in(xml):
+    root = ET.fromstring(xml)
+    assert not [c for c in root.iter("Control") if c.get("_name", "").lower().startswith("error in")]
+    assert "4101" not in xml
+
+
+def test_spec_method_has_no_error_in():
+    _, xml = build(VERIFY)
+    _no_error_in(xml)
+
+
+@pytest.mark.parametrize("assertion", ["equal", "error", "verify"])
+def test_skeleton_has_no_error_in(assertion):
+    from lunit_mcp import methods as M
+    _no_error_in(M.skeleton("Test X", "d", None, assertion))
 
 
 def test_parameterized_fields_are_unbundled():

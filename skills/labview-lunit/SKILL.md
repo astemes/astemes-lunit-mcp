@@ -14,7 +14,10 @@ Write LUnit tests that a LabVIEW developer would accept in review:
 
 You need two MCP servers:
 - **lunit**, whose tools start with `lunit_` and `lmock_`. Start it with
-  `lunit_start_server(project)`.
+  `lunit_start_server(project)`. If it fails to start, or a tool reports a
+  missing package, call `lunit_setup_check`. It lists what is missing and
+  a plan. Show the plan to the user; call `lunit_setup_install(confirm=True)`
+  only after the user's explicit yes.
 - **A code-generation provider**, which turns AIXML into VIs. Use only the
   operations in [references/codegen-providers.md](references/codegen-providers.md).
   Do not use the provider's own unit-test tools or agents.
@@ -116,7 +119,9 @@ Read one when its situation comes up, not before:
       AIXML; you do not read terminals.
    2. Load the project with the VIs the tool lists, once, using the
       provider's *load* operation.
-   3. Run the provider's short *convert* on each AIXML it names.
+   3. Run the provider's short *convert* on each AIXML it names, with the
+      backend that places polymorphic VIs
+      ([references/codegen-providers.md](references/codegen-providers.md)).
    4. `lunit_add_test_methods(test_class, vi_paths)`. It finishes the VIs
       and runs the class. Every VI must answer `executable`.
 6. **Cases** (parameterized): `lunit_set_test_cases` or

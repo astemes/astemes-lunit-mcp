@@ -26,8 +26,12 @@ REPO = Path(__file__).resolve().parents[3]
 START_VI = Path(os.environ.get(
     "LUNIT_MCP_START_VI", REPO / "source" / "Scripting" / "Start LUnit MCP Server.vi"))
 _PF86 = Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"))
+_PF = Path(os.environ.get("ProgramW6432", os.environ.get("ProgramFiles", r"C:\Program Files")))
 DEFAULT_CLI = _PF86 / "National Instruments" / "Shared" / "LabVIEW CLI" / "LabVIEWCLI.exe"
-DEFAULT_LABVIEW = _PF86 / "National Instruments" / "LabVIEW 2026" / "LabVIEW.exe"
+# 32-bit first (where the server was developed), then 64-bit.
+LABVIEW_CANDIDATES = [pf / "National Instruments" / "LabVIEW 2026" / "LabVIEW.exe"
+                      for pf in (_PF86, _PF)]
+DEFAULT_LABVIEW = next((p for p in LABVIEW_CANDIDATES if p.is_file()), LABVIEW_CANDIDATES[0])
 
 
 def _labview_exe() -> Path:

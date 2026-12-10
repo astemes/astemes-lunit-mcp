@@ -20,13 +20,15 @@ loop or a case structure. Everything else goes through
 ## Rules for the AIXML
 
 - **Keep the skeleton's elements and uids (4100-4192).**
-  - These are `Test Case In`, `error in`, the case's `Unbundle By Name`,
+  - These are `Test Case In`, the case's `Unbundle By Name`,
     `Description`, the assertion, `Test Case Out` and `error out`.
+  - A test method has no `error in` control. Do not add one.
   - Their `path` and cluster types are stand-ins for the class. Do not change
     them.
   - Use uids 1000-3999 for your own elements.
 - **Wires.**
-  - Thread the error wire through every call, in order.
+  - Leave the first call's `error in` unwired, then thread the error wire
+    through every call, in order, to `error out`.
   - Run the class wire from `Test Case In` through the assertion to
     `Test Case Out`.
 - **Parameterized.** Read the fields from the `Unbundle By Name` outputs
@@ -41,7 +43,7 @@ loop or a case structure. Everything else goes through
 ## LMock calls in AIXML
 
 ```xml
-<Call target="Mock Serial.lvclass\3ACreate.vi" inputs="error in (no error):4101.value" outputs="Mock Class Generator out:1100.m,error out:1100.e" uid="1100" uid_parent="root"/>
+<Call target="Mock Serial.lvclass\3ACreate.vi" inputs="error in (no error):" outputs="Mock Class Generator out:1100.m,error out:1100.e" uid="1100" uid_parent="root"/>
 <Call adapt="true" target="LMock.lvlib\3AOne.vi" instance="LMock One.lvlib\3AOne Identical Inputs.vi" inputs="Mock in:1100.m,error in (no error):1100.e" outputs="Mock out:1110.m,error out:1110.e" uid="1110" uid_parent="root"/>
 <Call target="Mock Serial.lvclass\3AWrite.vi" inputs="Serial in:1110.m,write buffer:1001.value,error in (no error):1110.e" outputs="Serial out:1120.m,return count:,error out:1120.e" uid="1120" uid_parent="root"/>
 ```

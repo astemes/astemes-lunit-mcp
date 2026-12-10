@@ -16,3 +16,6 @@
 *.xctl    binary
 *.lvsc    binary
 *.vipb    binary
+
+# Shell scripts run in Linux containers
+*.sh text eol=lf

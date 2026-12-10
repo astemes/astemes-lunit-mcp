@@ -29,6 +29,7 @@ from . import effects as E
 from . import impact as I
 from . import inject as J
 from . import respec as R
+from . import setup as SU
 from . import launcher
 from . import params as F
 from . import methods as M
@@ -624,7 +625,7 @@ def lunit_test_method_skeleton(test_class: str, method_name: str,
 
 
 _TERMS: dict[str, tuple[float, S.VI]] = {}
-VILIB = launcher.DEFAULT_LABVIEW.parent / "vi.lib"
+VILIB = launcher._labview_exe().parent / "vi.lib"
 
 
 def _terminals(vi_path: str) -> S.VI:
@@ -737,6 +738,8 @@ def _finish(cls: Path, vi_path: str, icon_text: str = "") -> tuple[bool, str]:
     if retyped < 2:
         line += (f"; WARNING retyped {retyped} of 2 class terminals (name the stand-ins "
                  f'"{M.IN}" and "{M.OUT}")')
+    if (w := M.error_out_warning(r)):
+        line += f"; WARNING {w}"
     if r.get("icon") and r["icon"] != "ok":
         line += f"; icon: {r['icon']}"
     if not ok:
@@ -805,6 +808,8 @@ def lunit_add_test_method(test_class: str, vi_path: str, icon_text: str = "") ->
     if retyped < 2:
         lines.append(f"WARNING: retyped {retyped} of 2 class terminals; name the stand-ins "
                      f'"{M.IN}" and "{M.OUT}"')
+    if (w := M.error_out_warning(r)):
+        lines.append(f"WARNING: {w}")
     if r.get("icon"):
         lines.append(f"icon: {r['icon']}")
     lines.append("executable" if state not in ("", "0") else
@@ -1057,6 +1062,39 @@ def lunit_stop_server() -> str:
     with _lock:
         _lv.close()
         return launcher.stop(_lv.port)
+
+
+@_tool()
+def lunit_setup_check() -> str:
+    """Read-only. Check what this server needs on the PC: the LabVIEW 2026 it
+    uses (32- or 64-bit), VI Server and VI Scripting, the VIPM CLI, and LUnit,
+    the LUnit Parameterized Test add-on, LMock and JSONtext (installed against
+    the newest on the VIPM feeds). Ends with the install plan, if any. Call it
+    when a tool fails for a missing package, or before the first use."""
+    return SU.format_check(SU.check())
+
+
+@_tool()
+def lunit_setup_install(confirm: bool = False) -> str:
+    """Install or upgrade the packages in lunit_setup_check's plan with the
+    VIPM CLI. VIPM installs globally into that LabVIEW and restarts it. Show
+    the plan to the user first and pass confirm=True only after the user's
+    explicit yes, also when you run setup on your own. Without it, nothing is
+    installed and the plan is returned."""
+    c = SU.check()
+    if not confirm or not c.plan or c.vipm is None or not c.labview_found:
+        return SU.format_check(c)
+    global _project
+    _project = None  # VIPM restarts LabVIEW; do not auto-start the server meanwhile
+    with _lock:
+        _lv.close()
+        try:
+            launcher.stop(_lv.port)
+        except Exception:
+            pass
+        out = SU.install(c)
+    return out + "\n\nAfter install:\n" + SU.format_check(SU.check()) + \
+        "\n\nStart the server again with lunit_start_server(project)."
 
 
 @_tool()

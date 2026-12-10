@@ -4,10 +4,15 @@ The short version is in the [README](../README.md). This page has the rest.
 
 ## Requirements in detail
 
-- The scripting VIs are saved in LabVIEW 2026 for now. They use only
-  LabVIEW 2020 features and will be saved back to 2020 in a later release.
+- Each release saves the scripting VIs for LabVIEW 2020
+  ([save-for-previous.md](save-for-previous.md)). The LabVIEW MCP plugin,
+  which writes the test methods, still needs LabVIEW 2026.
 - VI Server TCP/IP must be on because LabVIEWCLI uses it to start the server
   VI. **LabVIEW CLI** is installed with LabVIEW.
+- 32-bit and 64-bit LabVIEW both work. The server uses the 32-bit
+  LabVIEW 2026 if it is installed, else the 64-bit one; set
+  `LUNIT_MCP_LABVIEW` to choose (see [Configuration](#configuration)).
+  Install the VIPM packages into the LabVIEW the server uses.
 - `lmock_update_mock` refuses LMock before 1.4.18.
 - Installing or updating a package with VIPM (also its CLI) closes and
   restarts that LabVIEW without asking.
@@ -47,6 +52,20 @@ server before you reload: ask the agent to call `lunit_stop_server`.
 Otherwise the old VIs, still running from the old plugin folder, keep
 answering on the port.
 
+## Setup check
+
+`lunit_setup_check` (read-only) reports the LabVIEW 2026 the server uses,
+whether VI Server TCP/IP and VI Scripting are on, the VIPM CLI, and the
+installed version of LUnit, the LUnit Parameterized Test add-on, LMock and
+JSONtext against the newest on the VIPM feeds. It ends with a plan: what to
+install or upgrade. `lunit_setup_install(confirm=True)` carries out the plan
+with the VIPM CLI (`vipm install --upgrade`); the agent calls it only after
+you said yes. VIPM installs into that LabVIEW for every project on it and
+restarts LabVIEW, so save open work first. A package newer than the feed's
+(a pre-release build) is never downgraded. The tool needs VIPM 2026 or later,
+whose CLI is `vipm.exe`; set `LUNIT_MCP_VIPM` if it is not on `PATH` or in
+`C:\Program Files\JKI\VI Package Manager\support`.
+
 ## Starting the server
 
 The agent starts the server in your project with
@@ -64,8 +83,9 @@ Set these environment variables only when a default does not fit:
 | Variable | Default | Use |
 | --- | --- | --- |
 | `LUNIT_MCP_PROJECT` | none | Start the server in this project on the first call |
-| `LUNIT_MCP_PORT` | `58431` | TCP port between the MCP server and LabVIEW |
-| `LUNIT_MCP_LABVIEW` | `C:\Program Files (x86)\National Instruments\LabVIEW 2026\LabVIEW.exe` | A different LabVIEW |
+| `LUNIT_MCP_PORT` | `58431` | TCP port between the MCP server and LabVIEW. Docker Desktop and Hyper-V can reserve port ranges that include it; the start then fails in `TCP Create Listener` (error 54 or 60). `netsh int ipv4 show excludedportrange protocol=tcp` lists them; pick a port outside. |
+| `LUNIT_MCP_LABVIEW` | LabVIEW 2026 32-bit if installed, else 64-bit | A different LabVIEW |
+| `LUNIT_MCP_VIPM` | `vipm` on `PATH`, else `C:\Program Files\JKI\VI Package Manager\support\vipm.exe` | The VIPM CLI for `lunit_setup_install` |
 | `LUNIT_MCP_LABVIEWCLI` | `C:\Program Files (x86)\National Instruments\Shared\LabVIEW CLI\LabVIEWCLI.exe` | A different LabVIEWCLI |
 | `LUNIT_MCP_VISERVER_PORT` | `server.tcp.port` from `LabVIEW.ini`, otherwise `3363` | VI Server port for LabVIEWCLI |
 | `LUNIT_MCP_KEEP_REPORTS` | off | `1` keeps each JUnit report and names it in the result |

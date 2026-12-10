@@ -39,7 +39,7 @@ uv run --with pytest pytest -q tests
 ```
 
 CI runs the same tests on Linux in Docker (`.github/workflows/tests.yml`)
-on every push to `main` and every pull request. To run them that way
+on every push to any branch and every pull request. To run them that way
 locally, with Docker on its Linux engine:
 
 ```
@@ -61,8 +61,10 @@ git push origin v1.2.3
 The release workflow (`.github/workflows/release.yml`) runs the tests,
 writes the version into `.claude-plugin/plugin.json`,
 `server/pyproject.toml`, `server/uv.lock` and the README status line
-(`.github/scripts/set_version.py`), commits "Release v1.2.3" to `main`,
-moves the tag to that commit and creates a GitHub release with generated
-notes. Pull `main` afterwards. The tag must be on `main` and look like
+(`.github/scripts/set_version.py`), saves the VIs in `source/Scripting/`
+for LabVIEW 2020 in a LabVIEW 2026 container and checks their saved
+version ([docs/save-for-previous.md](docs/save-for-previous.md)), commits
+"Release v1.2.3" to `main`, moves the tag to that commit and creates a
+GitHub release with generated notes. Pull `main` afterwards. The tag must be on `main` and look like
 `v1.2.3`. The version of the LabVIEW server VI (answered by `ping`) is set
 in the VI and is not changed by the workflow.

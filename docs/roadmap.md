@@ -60,12 +60,12 @@ Two items from Anton's review of a client project's test class
 (field log of 2026-12-03). They
 go into the next spike's plan, or a work package of their own before it.
 
-- **No error in on generated test methods.** The generated method has an
-  `error in (no error)` control that feeds the first step; Anton removed it
-  from every method. Generate methods without it (skeleton, method specs
-  and `lunit_add_test_methods`), with the first step's error in left
-  unwired. Done when a method from `lunit_write_test_methods` and one from
-  `lunit_test_method_skeleton` have no error in control and still run.
+- **No error in on generated test methods.** Test methods have no
+  `error in` control; the first call's error in is left unwired. The
+  skeleton and the method spec builder generate them that way (offline
+  tests in `server/tests/test_spec.py`). Open: measure in LabVIEW that a
+  method from `lunit_write_test_methods` and one from
+  `lunit_test_method_skeleton` generate, get added and run.
 - **A tool to generate Setup.vi and Teardown.vi.** Tests that need a
   precondition (a file deleted or written, a backup restored) must get it
   from the class fixture, not from the order of the tests or from steps in
@@ -183,6 +183,9 @@ What is different for us, and my suggestions:
   measurements, Anton has picked one (or chosen to keep JSONtext as a VIPM
   package installed by the setup WP above), and the README's prerequisite
   list matches.
+  **Decided by Anton, 2026-12-05: keep JSONtext as a VIPM package for now;
+  `lunit_setup_check` and `lunit_setup_install` handle it like LUnit and
+  LMock.** The options above stay open for a later release.
 - **Release build:** a script that back-saves the VIs, runs the offline
   tests and one smoke test in LabVIEW, and builds the zip.
 

@@ -321,6 +321,13 @@ def test_parse_finish():
         "retyped": "2", "icon": "", "state": "1"}
 
 
+def test_error_out_warning():
+    r = M.parse_finish("retyped\t2\nerror out\t1\nicon\t\nstate\t1\n")
+    assert r["error out"] == "1" and M.error_out_warning(r) == ""
+    assert "expected 1" in M.error_out_warning({"error out": "0"})
+    assert "predates" in M.error_out_warning({"retyped": "2"})
+
+
 def _write_class(p, parent):
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text('<Library><Item Name="Parent Libraries" Type="Parent Libraries">'

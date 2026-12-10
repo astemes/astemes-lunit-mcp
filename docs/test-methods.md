@@ -23,6 +23,14 @@ Returns the target VI path (the class folder) and an AIXML document:
 | `Test Case Out`, conIdx 3 | 4191 | stand-in for the class |
 | `error out`, conIdx 0 | 4192 | a plain error cluster; `lunit_add_test_method` replaces it with LabVIEW's native error out |
 
+- **Pane 4815.** The document ends with `<?lvmcp pane="4815"?>` after
+  `</VI>`, LUnit's own test method pattern; conIdx 11, 3 and 0 are slots of
+  it. Without the trailer the plugin's composer uses the station's default
+  pattern (4833), where the same numbers put error out top left and Test
+  Case In bottom left. `lunit_write_test_methods` writes the same trailer.
+  Measured 2026-12-10: a probe converted with the short convert came out on
+  4815 with Test Case In top left, Test Case Out top right, error out bottom
+  right. NI's gRPC service ignores the trailer.
 - The method name must start with `test` (LUnit's discovery: `^_*test`,
   case-insensitive).
 - **No `error in`.** A test method has no `error in` control. The error

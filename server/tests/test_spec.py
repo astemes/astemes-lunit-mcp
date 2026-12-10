@@ -206,6 +206,11 @@ def test_spec_method_has_no_error_in():
     _no_error_in(xml)
 
 
+def test_spec_method_pins_pane_4815():
+    _, xml = build(VERIFY)
+    assert xml.rsplit("</VI>", 1)[1].strip() == '<?lvmcp pane="4815"?>'
+
+
 @pytest.mark.parametrize("assertion", ["equal", "error", "verify"])
 def test_skeleton_has_no_error_in(assertion):
     from lunit_mcp import methods as M

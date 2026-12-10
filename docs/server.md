@@ -32,6 +32,14 @@ agent ──stdio/MCP──▶ Python server ──TCP 127.0.0.1──▶ LUnit 
   call, because the scripting would edit in the wrong application
   instance (measured 2026-11-30: error 1051, a class of that name is
   already loaded).
+- When `Project Path` is not empty, the server opens its own reference to
+  that project with `Project:Open` before it listens, and holds it until it
+  stops (then it closes the reference, never the project). This keeps a
+  project that only the start VI opened, with no Project Explorer window,
+  alive after the start VI has returned. Empty (run by hand from the IDE),
+  it opens nothing.
+- Front panel indicator `Ready`: TRUE once the project reference is held
+  and the listener is created. `Start LUnit MCP Server.vi` waits for it.
 - Listens on `127.0.0.1:Port`, one connection at a time, many requests per
   connection. Stops on `Stop` or on the `shutdown` command. A client that
   keeps its connection open locks every other client out, so the Python
@@ -92,10 +100,27 @@ after a run.
 and `Output` out at conIdx 3 and 2, as RunVI's strict type wants). Arguments:
 project path, port (default 58431), idle stop ms (default 0). It opens the
 project with `Project:Open`, opens `LUnit MCP Server.vi` in the project's
-application instance, sets `Port` and `Idle Stop (ms)`, and runs it with
-`Run VI` (wait until done). It waits so that the project reference, and so
-the project, stay open while the server runs; it never calls the project's
-`Close` method, which would close a project the user has open.
+application instance, sets `Port`, `Idle Stop (ms)` and `Project Path`, and
+runs it with `Run VI` (Wait until done FALSE, Auto Dispose Ref TRUE, so the
+server owns that reference and keeps running after the start VI is gone).
+Then it opens a second reference to the server VI, reads its `Ready`
+indicator every 100 ms until it is TRUE or 30 s have passed (error 5320),
+closes that reference and returns. It never calls the project's `Close` method, which would close a
+project the user has open.
+
+**Why it must return.** Every LabVIEWCLI operation runs inside the CLI's
+`ExecuteOperation.vi`, which sets `Application:Unattended Mode` to TRUE and
+turns on automatic answers to "Save changes?" prompts
+(`ExecuteSetSaveChangesAutoSelection.vi`) for the whole LabVIEW, and puts
+both back only when the operation ends. Measured 2026-12-10: while the start
+VI waited for the server to stop, IDE dialogs did not open at all (Rename in
+the Project Explorer showed nothing) for as long as the server ran. Now the
+operation ends seconds after the start, and the server keeps the project
+open with its own reference (`Ready` above) instead of the start VI's.
+
+A start error inside the server VI (port in use, project not opened) stops
+it before `Ready`; the start VI then returns error 5320 after 30 s, and the
+Python launcher reports the exit code with the CLI log.
 
 Python starts it detached and polls `ping` (`server/src/lunit_mcp/launcher.py`):
 
@@ -107,7 +132,13 @@ LabVIEWCLI -OperationName RunVI -VIPath "<repo>/source/Scripting/Start LUnit MCP
 The VI Server port comes from `server.tcp.port` in the LabVIEW.ini next to
 LabVIEW.exe (3366 on this machine), else 3363. LabVIEWCLI launches LabVIEW
 if it is not running. Measured 2026-11-28: 2 s with LabVIEW running, 19 s
-from cold. LabVIEWCLI exits when the server stops.
+from cold. LabVIEWCLI exits as soon as the start VI returns, with code 0;
+the launcher then keeps polling `ping`, and fails on a non-zero exit code.
+Measured 2026-12-10 on a client project: started in 3 s, LabVIEWCLI gone,
+`Application:Unattended Mode` FALSE while the server ran. Both VIs keep
+connector pane pattern 4815 (`<?lvmcp pane="4815"?>` in their AIXML):
+RunVI opens the start VI with a strict type and answers error 1031 on any
+other pattern.
 
 Ways to start it:
 - `lunit-mcp-server start <project.lvproj>` / `stop` / `status` (command line).

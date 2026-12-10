@@ -1,9 +1,11 @@
 """Start and stop LUnit MCP Server.vi through LabVIEWCLI (see docs/server.md).
 
 LabVIEWCLI's RunVI operation runs `Start LUnit MCP Server.vi`, which opens
-the project and runs the server VI in the project's application instance.
-RunVI blocks until the server stops, so LabVIEWCLI is started detached and
-we poll `ping` until the server answers.
+the project and runs the server VI in the project's application instance
+without waiting for it. The start VI returns once the server reports Ready,
+because LabVIEW stays in unattended mode (no IDE dialogs) for as long as a
+LabVIEWCLI operation runs. LabVIEWCLI is started detached and we poll `ping`
+until the server answers; a CLI exit with code 0 is the normal end.
 
 Command line:  lunit-mcp-server start <project.lvproj> [--port N]
                lunit-mcp-server stop | status
@@ -94,7 +96,7 @@ def start(project: str, port: int = DEFAULT_PORT, wait_s: float = 120.0,
         v = status(port)
         if v:
             return f"started in {proj.name} on port {port} ({v}, {time.monotonic() - t0:.0f} s)"
-        if proc.poll() is not None:
+        if proc.poll() not in (None, 0):
             raise RuntimeError(f"LabVIEWCLI exited with code {proc.returncode} before the "
                                f"server answered. Log: {_tail(log)}")
         time.sleep(0.5)

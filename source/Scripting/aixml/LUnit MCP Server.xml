@@ -1,7 +1,12 @@
-<VI _name="LUnit MCP Server.vi" description="Command server for the LUnit MCP Python server. Run it from the project that holds the test classes\2C so scripting runs in that application instance.\0A\0AListens on 127.0.0.1\3APort\2C one connection at a time\2C many requests per connection. Each message is a 4-byte big-endian length followed by a flattened 1D string array. Request\3A [command\2C args...]. Reply\3A [code\2C payload]\2C code 0 on success\2C otherwise the LabVIEW error code with the error source as payload.\0A\0ACommands\3A ping\3B read_cases class\3B describe class\3B names class\3B write_cases class json\3B run_tests target report\3B edit_field class op field arg items...\3B save_changed class vis...\3B create_test project folder name\3B unsaved vis...\3B shutdown. Unknown command\3A error 5310. Stops on shutdown\2C on Stop\2C or after Idle Stop (ms) without a connection when that is above 0 (for tests). See docs/server.md.">
+<VI _name="LUnit MCP Server.vi" description="Command server for the LUnit MCP Python server. Run it from the project that holds the test classes\2C so scripting runs in that application instance.\0A\0AListens on 127.0.0.1\3APort\2C one connection at a time\2C many requests per connection. Each message is a 4-byte big-endian length followed by a flattened 1D string array. Request\3A [command\2C args...]. Reply\3A [code\2C payload]\2C code 0 on success\2C otherwise the LabVIEW error code with the error source as payload.\0A\0ACommands\3A ping\3B read_cases class\3B describe class\3B names class\3B write_cases class json\3B run_tests target report\3B edit_field class op field arg items...\3B save_changed class vis...\3B create_test project folder name\3B unsaved vis...\3B shutdown. Unknown command\3A error 5310. Stops on shutdown\2C on Stop\2C or after Idle Stop (ms) without a connection when that is above 0 (for tests). When Project Path is set it holds its own reference to that project while it runs\2C and Ready turns TRUE once that reference is held and the listener is created (Start LUnit MCP Server.vi waits for it). See docs/server.md.">
   <Control _name="Port" conIdx="11" connection="recommended" outputs="value:101.value" type="uint16" uid="101" uid_parent="root" value="58431"/>
   <Control _name="Project Path" conIdx="9" connection="recommended" outputs="value:98.value" type="string" uid="98" uid_parent="root" value=""/>
   <Control _name="Idle Stop (ms)" conIdx="10" connection="recommended" outputs="value:99.value" type="int32" uid="99" uid_parent="root" value="0"/>
+  <Node _name="String To Path" inputs="string:98.value" outputs="path:90.pp" uid="90" uid_parent="root"/>
+  <Node _name="Invoke Node" target="Project:Open" type="{LV.Application}" inputs="error in (no error):,Path:90.pp" outputs="reference out:,error out:91.err,Project:91.proj" uid="91" uid_parent="root"/>
+  <Node _name="Empty String/Path?" inputs="string/path:98.value" outputs="empty?:92.empty" uid="92" uid_parent="root"/>
+  <Constant _name="No Error" outputs="value:93.value" type="cluster{bool.status,int32.code,string.source}" uid="93" uid_parent="root" value="[false,0,]"/>
+  <Node _name="Select" inputs="t:93.value,s:92.empty,f:91.err" outputs="s? t\3Af:94.err" uid="94" uid_parent="root"/>
   <Constant _name="Address" outputs="value:102.value" type="string" uid="102" uid_parent="root" value="127.0.0.1"/>
   <Constant _name="Wait ms" outputs="value:103.value" type="int32" uid="103" uid_parent="root" value="250"/>
   <Constant _name="Forever" outputs="value:104.value" type="int32" uid="104" uid_parent="root" value="-1"/>
@@ -13,7 +18,10 @@
   <Constant _name="Two" outputs="value:110.value" type="int32" uid="110" uid_parent="root" value="2"/>
   <Constant _name="OK Code" outputs="value:111.value" type="string" uid="111" uid_parent="root" value="0"/>
   <Node _name="String To IP" inputs="name:102.value" outputs="net address:119.ip" uid="119" uid_parent="root"/>
-  <Node _name="TCP Create Listener" inputs="service name:,port:101.value,timeout ms (25000):,error in (no error):,net address:119.ip" outputs="listener ID:120.lis,port:,error out:120.err" uid="120" uid_parent="root"/>
+  <Node _name="TCP Create Listener" inputs="service name:,port:101.value,timeout ms (25000):,error in (no error):94.err,net address:119.ip" outputs="listener ID:120.lis,port:,error out:120.err" uid="120" uid_parent="root"/>
+  <Node _name="Unbundle By Name" fields="status" inputs="input cluster:120.err" outputs="status:95.bad" uid="95" uid_parent="root"/>
+  <Node _name="Not" inputs="x:95.bad" outputs=".not. x?:96.ok" uid="96" uid_parent="root"/>
+  <Indicator _name="Ready" inputs="value:96.ok" type="bool" uid="97" uid_parent="root" value="false"/>
   <Structure _name="While Loop" count="" uid="200" uid_parent="root">
     <Tunnel _id="In1" inputs="value:120.lis" outputs="value:201.lis" uid="201" uid_parent="200"/>
     <Tunnel _id="In2" inputs="value:103.value" outputs="value:202.wait" uid="202" uid_parent="200"/>
@@ -457,5 +465,7 @@
     <Tunnel _id="Out1" inputs="value:201.lis" outputs="value:250.lis" uid="250" uid_parent="200"/>
   </Structure>
   <Node _name="TCP Close Connection" inputs="connection ID:250.lis,abort (F):,error in (no error):120.err" outputs="connection ID out:,error out:700.err" uid="700" uid_parent="root"/>
+  <Node _name="Close Reference" inputs="reference:91.proj,error in (no error):700.err" outputs="error out:" uid="702" uid_parent="root"/>
   <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:700.err" type="cluster{bool.status,int32.code,string.source}" uid="701" uid_parent="root" value="[false,0,]"/>
 </VI>
+<?lvmcp pane="4815"?>

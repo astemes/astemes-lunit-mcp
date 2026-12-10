@@ -29,6 +29,11 @@ from .cases import PARAMS, SCENARIO, _ITEM_SEP
 
 IN, OUT = "Test Case In", "Test Case Out"
 ERR = "cluster{bool.status,int32.code,string.source}"
+# The conIdx numbers below (Test Case In 11, Test Case Out 3, error out 0) are
+# slots of pattern 4815, LUnit's own test method pane. Without this trailer the
+# composer uses the station's default pattern (4833), on which the same numbers
+# put the terminals in the wrong places. It goes after </VI>.
+PANE = '<?lvmcp pane="4815"?>'
 _PASS_IF_EQUAL = "Test Case.lvclass\\3APass If Equal.vim"
 
 # The one assertion a skeleton places: (target, extra inputs, Description hint).
@@ -175,7 +180,7 @@ def skeleton(name: str, description: str, fields_text: str | None,
         'inputs="value:4190.t" type="path" uid="4191" uid_parent="root" value=""/>',
         '  <Indicator _name="error out" conIdx="0" connection="recommended" '
         f'inputs="value:4190.e" type="{ERR}" uid="4192" uid_parent="root" value="[false,0,]"/>',
-        "</VI>"]
+        "</VI>", PANE]
     return "\n".join(lines) + "\n"
 
 

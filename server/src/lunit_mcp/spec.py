@@ -43,7 +43,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from . import methods as M
-from .methods import ERR, IN, OUT, _a
+from .methods import ERR, IN, OUT, PANE, _a
 
 CLASS = "LabVIEW Class Instance"
 SIZE = "#size"     # "@Data#size": the number of elements of an array, or bytes of a string
@@ -670,7 +670,7 @@ class Builder:
                 'inputs="value:4190.t" type="path" uid="4191" uid_parent="root" value=""/>',
                 f'  <Indicator _name="error out" conIdx="0" connection="recommended" '
                 f'inputs="value:{err}" type="{ERR}" uid="4192" uid_parent="root" value="[false,0,]"/>',
-                "</VI>"]
+                "</VI>", PANE]
         return "\n".join(head + self.lines + tail) + "\n"
 
     def _head(self, name: str, description: str) -> list[str]:

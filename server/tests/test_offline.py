@@ -292,6 +292,13 @@ def test_skeleton_plain_and_parameterized():
     assert 'outputs="Parameters.In:4110.Parameters.In"' in par
 
 
+def test_skeleton_pins_pane_4815():
+    # conIdx 11/3/0 are slots of 4815; without the trailer the composer picks 4833
+    for xml in (M.skeleton("Test Parse", "", None),
+                M.skeleton("Test Convert", "", _rows(("In", "Double Float")))):
+        assert xml.rsplit("</VI>", 1)[1].strip() == '<?lvmcp pane="4815"?>'
+
+
 def test_skeleton_assertions():
     import pytest
     err = M.skeleton("Test Bad Input", "", None, "error")

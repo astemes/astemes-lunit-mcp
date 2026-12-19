@@ -7,8 +7,9 @@ Use a parameterized test when cases differ only in data. Typical cases:
 - every documented command, each with its expected request;
 - every documented reply, each with its expected value.
 
-Cover every documented value. Behaviours that differ in their steps get
-plain methods.
+Choose the cases test-driven: a case goes in only when it fails against
+the code the earlier cases need ([test-driven.md](test-driven.md)).
+Behaviours that differ in their steps get plain methods.
 
 - **Fields.** The fields are a case's inputs and its expected outputs.
   - Give them at `lunit_create_test(..., fields=[{"label": "Reply", "type":

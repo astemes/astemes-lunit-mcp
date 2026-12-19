@@ -68,9 +68,11 @@ with lunit_start_server(project). Before writing tests, read the
 labview-lunit skill: {SKILL}
 (and its references folder). In short: expected values come from a
 specification, physics or a standard, never from running the code under
-test; no I/O in a test (check with lunit_check_side_effects, mock what the
-code receives, ask the user only if the code would have to change); test
-cases live only in each test class's Parameters.vi.
+test; tests are chosen test-driven, and a candidate test that the code
+for the earlier tests already passes is omitted; no I/O in a test (check
+with lunit_check_side_effects, mock what the code receives, ask the user
+only if the code would have to change); test cases live only in each test
+class's Parameters.vi.
 
 Field log: if a tool failed, misled you, needed a workaround or cost many
 calls, write ONE new Markdown file per session in {FIELD_LOG} named

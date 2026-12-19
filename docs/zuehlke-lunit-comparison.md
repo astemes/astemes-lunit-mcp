@@ -25,7 +25,7 @@ again.
 | Mocks | LMock, `lmock_create_mock`, two test kinds (Verify only, or When plus one assertion) | none ("not established") |
 | Parameterized tests | yes; cases live in `Parameters.vi`, edited with tools; `Scenario` names | none ("templates exist", not used) |
 | Shapes covered | any behaviour: commands, parsing, error paths, data tables | accessor tests: round trip, defaults, independence (`lvai_lunit_scaffold_class_tests` writes them from the accessors) |
-| Assertions | one per method; `Pass If Equal`, `Pass If Specific Error`, `Verify.vi` | `Pass If Equal`, `Pass If` |
+| Assertions | one behaviour per method, usually one assertion; `Pass If Equal`, `Pass If Specific Error`, `Verify.vi` | `Pass If Equal`, `Pass If` |
 | Explanation | the assertion's Description, written for the report; no free labels | free labels allowed, under 45 characters; Descriptions say "what the assertion would catch" |
 | Negative check | wrong expected value, or a temporary copy of a mock test | swap an accessor socket to the wrong field |
 
@@ -49,7 +49,7 @@ again.
    Constant (error -2628); `type="double" value=""` is refused (error 53); a
    failed validation burns the `_name` until LabVIEW restarts (1051).
 4. **A diagram size budget** (`lvai_check_aixml` `diagramChain`, about 10
-   stages). Our one-assertion tests are small, but a mock test with several
+   stages). Our one-behaviour tests are small, but a mock test with several
    `When` calls can grow; check it in spike 03.
 5. **Scaffolding from a class's accessors.** A start for spike 06 (coverage).
 6. **Shared LabVIEW:** when several agents use one LabVIEW, do not open or

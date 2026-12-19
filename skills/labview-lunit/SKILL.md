@@ -8,7 +8,7 @@ description: Write, run and maintain unit tests for LabVIEW code with LUnit and 
 Write LUnit tests that a LabVIEW developer would accept in review:
 - no I/O;
 - every check has an expected value with a named source;
-- one behaviour and one assertion per method;
+- one behaviour per method, simple to read;
 - tests chosen test-driven, each failing for a cause of its own;
 - a name and a Description that say what broke when the test fails;
 - diagrams a human can read at a glance.
@@ -61,12 +61,22 @@ Read one when its situation comes up, not before:
    - Effects inside the code itself mean you stop and ask the user
      (subskills/dependencies.md). This is the only reason to stop and ask;
      other questions go in the report.
-3. **One behaviour and one assertion per method, and per case.** A failing
-   test must point to one cause. With two assertions, the first failure
-   hides the second, and the reader cannot tell which behaviour broke.
-   - Two outputs to check means two methods. Do not bundle separate outputs
-     into a cluster to compare them in one assertion. A cluster that is
-     itself the documented result is one value.
+3. **One behaviour per method, and per case.** The test must be simple to
+   read: a reader sees at once what it checks, and a failure points to one
+   cause. LUnit records every assertion, also after a failed one, so the
+   limit is cohesion, not how LUnit runs.
+   - Usually that is one assertion. More are fine when they check the same
+     behaviour and would fail for the same reason, for example both
+     coordinates of one computed point.
+   - Outputs that come from different behaviours go in separate methods,
+     even when one call produces them all. A test that checks unrelated
+     things is hard to understand, and its failure does not say why.
+   - Do not bundle outputs into a cluster only to check them in one
+     assertion. A cluster that is itself the documented result is one
+     value.
+   - `lunit_write_test_methods` places one assertion per method. Add a
+     second one to the AIXML it writes, before the convert
+     ([subskills/hand-written-aixml.md](subskills/hand-written-aixml.md)).
    - With a mock, a test checks either the calls (`Verify.vi`) or the
      handling of a reply, never both (subskills/mock-tests.md).
    - **Test behaviour, not data.** Do not write tests that only check a

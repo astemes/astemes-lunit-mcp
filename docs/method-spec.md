@@ -121,7 +121,7 @@ Wiring:
     text with `2.000000`. It did not match `voltage":3` or text with a prefix.
   - End to end on the client driver, `Set Output` with voltage 2.5: the JSON test
     passed and a copy expecting voltage 3 failed.
-- **Assertions** (one per method):
+- **Assertions** (one per spec):
   - `verify`: `Verify.vi` on the mock wire.
   - `equal`: Pass If Equal. `actual` is a step output; the `expected`
     constant is typed from it; `delta` is optional.

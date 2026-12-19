@@ -38,7 +38,9 @@ loop or a case structure. Everything else goes through
   break. Write files with a file tool, not a shell heredoc, because the
   shell eats the backslashes.
 - **Assertions.** The terminal names are in
-  [../references/lunit-api.md](../references/lunit-api.md).
+  [../references/lunit-api.md](../references/lunit-api.md). A second
+  assertion of the same behaviour (SKILL.md rule 3) goes after the first:
+  run the class wire and the error wire through both, in order.
 
 ## LMock calls in AIXML
 

@@ -19,7 +19,7 @@ Returns the target VI path (the class folder) and an AIXML document:
 | `Test Case In`, conIdx 11, required | 4100 | stand-in for the class |
 | `Unbundle By Name` (parameterized only) | 4110 | every top-level field of `Parameters.ctl` as `Parameters.<field>`; nets `4110.Parameters.<field>` |
 | `Description` constant | 4120 | to be replaced: what is checked and the source of the expected value |
-| the one assertion | 4190 | `assertion`: `equal` = `Pass If Equal.vim` (`Expected`, `Actual`, `Delta` left for the agent), `error` = `Pass If Specific Error.vi` (`Assert error`, `Error Codes`), `verify` = LMock `Verify.vi` (`Mock`). One assertion per method (skill rule 3); the Description placeholder says what to write, for the run report. Measured 2026-11-29: an `error` skeleton generated, added (`executable`) and passed. |
+| the one assertion | 4190 | `assertion`: `equal` = `Pass If Equal.vim` (`Expected`, `Actual`, `Delta` left for the agent), `error` = `Pass If Specific Error.vi` (`Assert error`, `Error Codes`), `verify` = LMock `Verify.vi` (`Mock`). The skeleton places one assertion; skill rule 3 says when a method holds more; the Description placeholder says what to write, for the run report. Measured 2026-11-29: an `error` skeleton generated, added (`executable`) and passed. |
 | `Test Case Out`, conIdx 3 | 4191 | stand-in for the class |
 | `error out`, conIdx 0 | 4192 | a plain error cluster; `lunit_add_test_method` replaces it with LabVIEW's native error out |
 

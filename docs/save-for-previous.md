@@ -32,10 +32,7 @@ Each file is saved on its own, so every shipped file must be named.
 The connector pane must match RunVI's type specifier exactly: pattern 4815,
 `Command Line Arguments` on conIdx 11, `Output` on 2, `Return Code` on 3,
 all **recommended**. A required `Command Line Arguments` fails with error
-1031 ("differs between being required or optional"). The LabVIEW MCP
-plugin's generator refuses a new VI with no required input, so generate it
-once with the input required, then regenerate with it recommended (the VI
-then exists and the rule does not apply).
+1031 ("differs between being required or optional").
 
 ## In the release workflow
 
@@ -47,13 +44,7 @@ reads each file's `vers` block and fails the release if any file is not
 saved for 20.0. The image must be the LabVIEW 2026 release the VIs were
 saved with, or newer.
 
-## Measured 2026-12-05
-
-- In the container, all 31 files saved with code 0 in a few seconds, and
-  `lv_version.py` read 20.0.0 from every one.
-- LUnit, LMock and JSONtext are not in the container. The VIs that call
-  them still save, and keep their links: `Start LUnit MCP Server.vi` from
-  the saved set started `LUnit MCP Server.vi` in LabVIEW 2020 32-bit (with
-  the packages installed) and answered `ping`. The server VI calls 18 of
-  the scripting VIs statically, so their hierarchy, including the vi.lib
-  packages, loaded and was executable in 2020.
+LUnit, LMock and JSONtext are not in the container. The VIs that call them
+still save and keep their links: the saved set starts and answers `ping` in
+LabVIEW 2020 with the packages installed, and the server VI's static
+hierarchy, including the vi.lib packages, is executable there.

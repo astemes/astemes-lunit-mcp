@@ -7,8 +7,8 @@ puts stand-ins on the class terminals:
 - a plain test: a `path` control `Test Case In` and indicator `Test Case Out`;
 - a parameterized test: a cluster that mirrors the class private data
   (`Parameters` holding the fields of Parameters.ctl), so `Unbundle By Name`
-  on the class wire can be authored. Measured 2026-11-29: after
-  `Control.Replace` with the class, the Unbundle keeps its fields.
+  on the class wire can be authored. After `Control.Replace` with the
+  class, the Unbundle keeps its fields.
 
 A test method has no `error in`: the error chain starts unwired at the
 first call and ends in `error out`.

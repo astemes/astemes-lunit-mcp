@@ -56,7 +56,7 @@ _BY_CLASS: dict[str, str] = {
     "EventStructure": "user interface events (waits for the user)",
 }
 
-# Library VIs in those folders that only look at a value (gate run 2).
+# Library VIs in those folders that only look at a value (refnum checks).
 _PURE = re.compile(r"^Not an? .*Refnum|^Is .*Refnum Valid|^Valid .*Refnum", re.I)
 
 # vi.lib folders whose VIs reach the outside world.

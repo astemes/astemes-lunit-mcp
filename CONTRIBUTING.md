@@ -1,21 +1,24 @@
 # Contributing
 
 AI agents working in this repository follow [CLAUDE.md](CLAUDE.md). Read it
-too: it has the rules for LabVIEW files, AIXML and test data.
+too: it has the rules for LabVIEW files, AIXML, test data and the
+documentation, and says which page owns which topic.
 
 ## Core ideas
 
-- Test cases live where LabVIEW developers already look for them: in the
-  array constant inside each test's `Parameters.vi`, typed by
-  `Parameters.ctl`. JSON is only the transport inside a tool call. See
-  [ADR 0001](docs/decisions/0001-test-data-in-parameters-vi.md).
-- Expected values come from a specification, physics or a standard.
-- No hardware or I/O in a test. What the code receives is mocked with LMock.
-  What the code creates itself is a question for the user.
-- A separate LabVIEW code-generation MCP (the provider) generates the block
-  diagrams. This MCP does the LUnit and LMock steps around it.
-- The MCP server is thin. All logic lives in the LabVIEW scripting library, so
-  it can also be called from CI and from LabVIEW.
+Each is an ADR in `docs/decisions/`:
+
+- Test cases live in each test's `Parameters.vi`; JSON is only the transport
+  inside a tool call ([0001](docs/decisions/0001-test-data-in-parameters-vi.md)).
+- A thin Python server; all logic in the LabVIEW scripting library, in the
+  project's application instance ([0002](docs/decisions/0002-thin-python-server.md)).
+- A separate code-generation MCP draws the block diagrams
+  ([0003](docs/decisions/0003-codegen-provider.md)).
+- Any MCP client, any model ([0004](docs/decisions/0004-model-agnostic.md)).
+- No I/O in a test; the agent asks only when the code must change
+  ([0005](docs/decisions/0005-no-io-in-tests.md)).
+- Expected values come from a specification, physics or a standard
+  (CLAUDE.md).
 
 ## Layout
 
@@ -27,7 +30,9 @@ too: it has the rules for LabVIEW files, AIXML and test data.
 | `source/Scripting/` | LabVIEW VI scripting library, generated from `aixml/` |
 | `fixtures/` | Small LabVIEW projects that the tools are tested against |
 | `field-log/` | Notes agents write when a tool failed or misled them ([format](docs/field-log.md)) |
-| `docs/` | Specs, decisions and the tool surface ([tools](docs/mcp-tools.md), [server](docs/server.md)) |
+| `source/LMock/aixml/` | AIXML of LMock's non-interactive mock update ([spec](docs/lmock-update-in-project.md)) |
+| `source/Release/` | The release step that saves the VIs for LabVIEW 2020 |
+| `docs/` | How the tools work, one page per topic ([tools](docs/mcp-tools.md), [server](docs/server.md)); decisions in `docs/decisions/`; [roadmap](docs/roadmap.md); [eval](docs/eval.md) |
 
 ## Develop the server
 
@@ -65,6 +70,6 @@ writes the version into `.claude-plugin/plugin.json`,
 for LabVIEW 2020 in a LabVIEW 2026 container and checks their saved
 version ([docs/save-for-previous.md](docs/save-for-previous.md)), commits
 "Release v1.2.3" to `main`, moves the tag to that commit and creates a
-GitHub release with generated notes. Pull `main` afterwards. The tag must be on `main` and look like
-`v1.2.3`. The version of the LabVIEW server VI (answered by `ping`) is set
+GitHub release with generated notes. Pull `main` afterwards. The tag must
+be on `main` and look like `v1.2.3`. The version of the LabVIEW server VI (answered by `ping`) is set
 in the VI and is not changed by the workflow.

@@ -4,14 +4,16 @@ Agents that use the LUnit MCP (and the LabVIEW MCP plugin next to it) on real
 projects write down what they learn. We read the log later and turn it into
 fixes, better tool descriptions and tests for this repository.
 
-Everything runs on one PC, so the log is a plain folder:
+The log is a plain folder on the PC that runs the server:
 
-    C:\git\astemes-lunit-mcp\field-log\
+- `field-log/` in a git checkout of this repository;
+- otherwise `%LOCALAPPDATA%\astemes-lunit-mcp\field-log`, because an
+  installed plugin's folder is replaced on update;
+- `LUNIT_MCP_FIELD_LOG`, if set, wins.
 
-The server tells every client this path in its MCP instructions. Set
-`LUNIT_MCP_FIELD_LOG` to move it. The folder is in `.gitignore`, because
-entries are written from client projects and can name their code. Nothing in
-it is committed. A finding becomes part of the repository only after a person
+The server tells every client the path in its MCP instructions. `field-log/`
+is in `.gitignore`, because entries are written from client projects and can
+name their code. Nothing in it is committed. A finding becomes part of the repository only after a person
 has rewritten it without client details (into `docs/`, an issue or a test).
 
 ## When to write an entry
@@ -45,7 +47,7 @@ Use this layout:
 # <one line: what the session did>
 
 Project: <repo folder name>   Agent: <model, harness>   Date: <ISO date>
-Tools: <MCP tools used, e.g. lunit_set_test_cases, lvai_swap_subvis>
+Tools: <MCP tools used, e.g. lunit_set_test_cases, lvai_convert_aixml_to_vi>
 
 ## Findings
 

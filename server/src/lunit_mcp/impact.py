@@ -200,7 +200,7 @@ def find(lvproj: Path, chs: list[Change], nodes_of: Callable[[Path], str],
 
     def callees(vi: Path, top: bool) -> list[tuple[Path | None, str]]:
         """(callee path, label) per subVI node. A subVI LabVIEW cannot find
-        has no path, only its label (measured 2026-11-30, a renamed VI)."""
+        has no path, only its label (a renamed or deleted VI)."""
         k = _key(vi)
         if k not in cache:
             if rep.read >= limit:

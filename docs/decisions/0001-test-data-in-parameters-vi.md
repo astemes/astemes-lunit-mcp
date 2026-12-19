@@ -1,6 +1,6 @@
 # ADR 0001: Test case data lives in Parameters.vi
 
-Date: 2026-11-27 · Status: accepted
+Status: accepted
 
 ## Decision
 
@@ -27,8 +27,8 @@ array index.
 - The tools need VI scripting and must run in the LabVIEW development
   environment, in the project's application instance.
 - Removing or inserting a case shifts the index prefix of later scenarios.
-- An array constant shows only its visible elements. Spike 01 checks whether
-  the tools can make all cases visible after a write.
+- An array constant shows only its visible elements, so every write resizes
+  the constant to show all cases ([parameter-tools.md](../parameter-tools.md)).
 
 ## Alternatives considered
 
@@ -37,4 +37,4 @@ array index.
   developers. Rejected.
 - **One labelled cluster constant per case, wired into Build Array.** Most
   readable on the diagram, but differs from the add-on template and needs
-  object placement and wiring by script. Revisit after the prototype.
+  object placement and wiring by script. Rejected.

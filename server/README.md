@@ -1,6 +1,6 @@
 # LUnit MCP server (Python)
 
-MCP server (stdio) for parameterized LUnit tests. It talks over local TCP to
+MCP server (stdio) for LUnit tests. It talks over local TCP to
 `source/Scripting/LUnit MCP Server.vi`, which does all LabVIEW work. Design:
 [docs/server.md](../docs/server.md).
 
@@ -26,9 +26,8 @@ MCP server (stdio) for parameterized LUnit tests. It talks over local TCP to
    By hand: `uv run lunit-mcp-server start <project.lvproj>` (`stop`,
    `status`). Running the VI from the open project in the IDE also works.
 
-Environment: `LUNIT_MCP_PORT` (default 58431), `LUNIT_MCP_KEEP_REPORTS=1`
-keeps the JUnit reports, `LUNIT_MCP_LABVIEW` / `LUNIT_MCP_LABVIEWCLI` /
-`LUNIT_MCP_VISERVER_PORT` override what the launcher finds.
+The environment variables are in
+[docs/install.md](../docs/install.md#configuration).
 
 Paths passed to tools are absolute paths to `.lvclass`, `.lvlib` or
 `.lvproj` files.

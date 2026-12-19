@@ -26,9 +26,9 @@ It works with any MCP client and any model. The server is a standard MCP
 server and the skill is plain Markdown, with nothing tied to one vendor.
 Claude Code installs it as a plugin; other clients register the server and
 point the agent at the skill by hand
-([docs/install.md](docs/install.md#other-mcp-clients)). So far the evals
-have run with Claude Code; a second client and model are planned
-([roadmap](docs/roadmap.md), spike 07).
+([docs/install.md](docs/install.md#other-mcp-clients)). The evals run with
+Claude Code; a second client and model are on the
+[roadmap](docs/roadmap.md).
 
 ## Requirements
 

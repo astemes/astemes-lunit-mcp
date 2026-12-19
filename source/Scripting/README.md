@@ -1,7 +1,9 @@
 # Scripting library
 
-LabVIEW VI scripting that reads and writes LUnit parameterized test cases.
-See [docs/spike-01-parameters-roundtrip.md](../../docs/spike-01-parameters-roundtrip.md).
+The LabVIEW VI scripting behind the MCP tools. `LUnit MCP Server.vi` calls
+the others ([docs/server.md](../../docs/server.md)). Each VI is described on
+the docs page named in its row; the case VIs in
+[docs/parameter-tools.md](../../docs/parameter-tools.md).
 
 | VI | Purpose |
 | --- | --- |
@@ -23,7 +25,7 @@ See [docs/spike-01-parameters-roundtrip.md](../../docs/spike-01-parameters-round
 | `Find Project Folder.vi` | Project item of a virtual folder, created if missing (docs/create-test.md) |
 | `Create Mock.vi` | LMock mock of a class or interface, added to a project folder (docs/mocks.md) |
 | `Read Diagram Nodes.vi` | Class, label and callee of each block diagram node, inside structures too (docs/side-effects.md) |
-| `Remove Item From Project.vi` | Removes an item (a test class) from a project folder and saves the project; the files stay (docs/remove-test-class.md) |
+| `Remove Item From Project.vi` | Removes an item (a test class) from a project folder and saves the project; the files stay (docs/create-test.md) |
 | `Remove Class Members.vi` | Deletes the class members whose name matches a pattern, saves the class, deletes the files |
 | `Broken Wires.vi` | Lists the broken wires on a VI's block diagram, the terminal names each joins with the source marked `>`; used for the BROKEN report (docs/test-methods.md) |
 | `Remove Free Labels.vi` | Deletes the free labels (class `Text`) on a VI's block diagram and saves it; used on a new class's `Parameters.vi` (docs/create-test.md) |
@@ -34,11 +36,10 @@ See [docs/spike-01-parameters-roundtrip.md](../../docs/spike-01-parameters-round
 | `Run Tests.vi` | Run LUnit tests on a project, library or class; writes a JUnit report |
 | `LUnit MCP Server.vi` | TCP command server for the Python MCP server (docs/server.md); run it from the project |
 | `Start LUnit MCP Server.vi` | LabVIEWCLI RunVI entry: open a project and run the server VI in it |
-| `Spike 01 Round Trip.vi` | Ten read/write cycles; run only on a scratch copy |
+| `Spike 01 Round Trip.vi` | The round-trip check: ten read/write cycles; run only on a scratch copy |
 
 Each VI is generated from the AIXML file of the same name in `aixml/`. Edit
 the AIXML and regenerate; do not edit the VI by hand. A VI that calls another
 VI here can only be generated while the callee is loaded in LabVIEW.
 
-The VIs are loose for now. They move into `LUnit MCP Scripting.lvlib` when the
-project is created.
+The VIs are loose, in no library.

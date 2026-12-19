@@ -1,21 +1,68 @@
-# Creating a test class
+# Test classes: create and remove
+
+## Create a test class
 
 `lunit_create_test(project, class_name, folder, parameterized, fields,
 project_folder)` makes a new test class from LUnit's own template in
 `<folder>/<class_name>/` and adds it to the project.
 
 - `parameterized=True` (default): the LUnit Parameterized add-on's template
-  (`Parameterized Test Case`). `fields` then sets the parameter fields.
+  (`Parameterized Test Case`). `fields` sets the parameter fields.
 - `parameterized=False`: LUnit's plain template (`Test Case`), for tests that
   need no table of cases, for example tests with an LMock mock.
 
-Spike 02, WP 4 (2026-11-29) replaced `Create Parameterized Test.vi` and the
-tool `lunit_create_parameterized_test` with this one.
+### Checks before anything is written
 
-## `Create Test Class.vi`
+- `project` is a `.lvproj`; the class name is a valid file name;
+  `<folder>\<class_name>\` does not exist or is empty; the server is not
+  running in another project; `fields` only with `parameterized`; each field
+  is valid, as for `lunit_add_parameter`; the project folder has no empty
+  names.
+- `<folder>\<class_name>\` leaves at least 70 of the 259 characters Windows
+  and LabVIEW allow, for the method file names. The skeleton refuses a
+  method path over 259 characters.
 
-It does what **Tools » LUnit » New Test...** and **New Parameterized
-Test...** do, without the dialogs, and then tidies the result.
+**Default project folder:** the virtual folder that holds most of the
+project's test classes (classes whose parent is `Test Case.lvclass` or
+`Parameterized Test Case.lvclass`, read from the `.lvproj` and `.lvclass`
+XML), else `Tests`.
+
+### Steps
+
+1. `create_test` → `Create Test Class.vi`.
+2. Parameterized only:
+   1. `edit_field` adds a string field `Scenario`.
+   2. `name_by` → `Name Scenarios By Field.vi` points `Build Parameters.vi`
+      at `Scenario` and saves it.
+   3. `edit_field` for each field in `fields`; the template's `Input` and
+      `Output` are removed if `fields` does not list them.
+   4. `remove_labels` → `Remove Free Labels.vi` on `Parameters.vi`: deletes
+      the template's explanatory free label and saves the VI.
+   5. `save_changed`, reload, `save_changed` again for the report
+      ([parameter-tools.md](parameter-tools.md#field-tools)).
+
+**Result:** the class path, the project folder, the fields (parameterized)
+and the next step.
+
+The `.lvproj` changes beyond the new item: LabVIEW 2026 adds
+`NI.LV.All.SaveVersion` and saves `Dependencies` empty when the project was
+opened by VI Server without loading its members. LabVIEW fills the
+dependencies again on the next open in the IDE.
+
+### Scenario names
+
+The template names each case by formatting its `Input` field, so a test
+without a numeric first field would name every case `0.000000`. A class
+made by `lunit_create_test` stays shape A, and its first field `Scenario`
+is the name: `Format Into String` passes a string through, so
+`Build Parameters.vi` keeps its own diagram and only its unbundled field
+changes. The agent writes the name in each case. `lunit_remove_parameter`
+refuses to remove `Scenario` (or `Input`, in a class without `Scenario`).
+
+### `Create Test Class.vi`
+
+What **Tools » LUnit » New Test...** and **New Parameterized Test...** do,
+without the dialogs, then tidied.
 
 Inputs: `Project Path`, `Folder` (the class folder), `Class Name` (without
 `.lvclass`), `Plain?`, `Project Folder`, `error in`.
@@ -27,20 +74,22 @@ Outputs: `Class Path`, `error out`.
    `Test Case\Template Test Case.lvclass` or
    `Parameterized Test Case\Template Parameterized Test Case.lvclass`.
 3. `Save a Copy` (Path = `Folder`, New Name = `<Class Name>.lvclass`).
-4. `Remove Template Methods.vi` on the new class: the template's test method
-   templates (`Test Dynamic Test Method.vit`, `Test Static Test Method.vit`)
-   are deleted from the class and from the disk (Anton, spike 02).
+4. `Remove Template Methods.vi`: the template's test method templates
+   (`Test Dynamic Test Method.vit`, `Test Static Test Method.vit`) are
+   deleted from the class and from the disk.
 5. `Project:Open`, `Find Project Folder.vi` (`Project Folder`), `AddItem`
    (Type `LVClass`) on that folder item, `{LV.Project} Save`.
 6. Close every reference.
+
+The add-on's own **New Parameterized Test...** VI
+(`<LabVIEW>\project\LUnit\New Parameterized Test Case.vi`) opens a file
+dialog, so it cannot be called; `Create Test Class.vi` repeats its steps.
 
 ### `Remove Template Methods.vi`
 
 `Get All Descendents` (Type `VI`) of the class; for each item whose name ends
 in `.vit`: `{LV.ProjectItem} Delete`. Then `Save` on the class, and `Delete`
-of each file. Report: one removed name per line. Measured 2026-11-29 on a
-copy of LMock's Serial Driver example: both `.vit` removed from the class XML
-and the folder.
+of each file. Report: one removed name per line.
 
 ### `Find Project Folder.vi`
 
@@ -49,63 +98,64 @@ separated by `/` (`Tests/Unit`). Each level is looked up in `Owned Items[]`
 by `Name`, and created with `AddItem` (Type `Folder`) if it is missing. An
 empty folder gives My Computer.
 
-## The tool (Python)
+### `Name Scenarios By Field.vi`
 
-**Checks before anything is written:** `project` is a `.lvproj`; the class
-name is a valid file name; `<folder>\<class_name>\` does not exist or is
-empty; the server is not running in another project; `fields` only with
-`parameterized`; each field is valid, as for `lunit_add_parameter`; the
-project folder has no empty names. `<folder>\<class_name>\` leaves at least 70 of the
-259 characters Windows and LabVIEW allow for method file names (eval run 8
-made a 266-character class path; the skeleton could not read it). The
-skeleton refuses a method path over 259 characters.
-
-**Default project folder:** the virtual folder that holds most of the
-project's test classes (classes whose parent is `Test Case.lvclass` or
-`Parameterized Test Case.lvclass`, read from the `.lvproj` and `.lvclass`
-XML), else `Tests`.
-
-**Steps (parameterized):** `create_test`; `edit_field` adds a string field
-`Scenario`; `name_by` (`Name Scenarios By Field.vi`) sets the
-`Unbundle By Name` in `Build Parameters.vi` from `Input` to `Scenario` and
-saves that VI; `edit_field` for each new field; remove the template's
-`Input` and `Output` if `fields` were given and do not list them;
-`remove_labels` (`Remove Free Labels.vi`) on `Parameters.vi`, which deletes
-the template's explanatory free label (objects of class `Text` on the block
-diagram, nothing else) and saves the VI; then `save_changed`, reload, `save_changed` again for the report (see
-parameter-tools.md).
-
-**Scenario names.** The template (shape A, `Input` and `Output`, DBL) names
-each case by formatting `Input`, so every case of a test without a numeric
-first field was named `0.000000` (field log, 2026-11-28; gate run 1). The
-class stays shape A, the case cluster is `Parameters.ctl`, and its first
-field is the name: `Format Into String` passes a string through, so
-`Build Parameters.vi` keeps its own diagram and only its unbundled field
-changes. The agent writes the name in each case. The skeleton does not
-unbundle `Scenario`; `lunit_remove_parameter` refuses to remove it (or
-`Input`, in a class without `Scenario`).
-
-`Name Scenarios By Field.vi` finds the node with LabVIEW's
+Finds the `Unbundle By Name` in `Build Parameters.vi` with LabVIEW's
 `TRef Traverse for References.vi` (class `NamedUnbundler`), because
 `{LV.Diagram} All Objects[]` lists only the top level and the node is in a
-For Loop. `{LV.NamedUnbundler} Element Names[]` is writable.
+For Loop, and writes `{LV.NamedUnbundler} Element Names[]`.
 
-**Result:** the class path, the project folder, the fields (parameterized)
-and the next step, `lunit_test_method_skeleton`.
+### `Remove Free Labels.vi`
 
-## Measured (2026-11-29)
+Deletes the objects of class `Text` on a VI's block diagram, nothing else,
+and saves the VI. Report: one line per free label, deleted or kept.
 
-- Parameterized class with `Reply` and `Expected (V)` in a copy of the
-  Serial Driver example: two cases named "Positive reply, spec example"
-  and "Negative reply, spec example"; a probe method failing one case was
-  reported as `#1 'Negative reply, spec example'`.
+## Remove a test class
 
-- Plain class into `Tests` of a copy of the Temperature Converter fixture and
-  of LMock's Serial Driver example: no `.vit` left, class in the right
-  virtual folder. In the Serial Driver copy a test method built on it with a
-  generated mock ran and passed, next to the seven human tests.
-- The `.lvproj` changes beyond the new item: LabVIEW 2026 adds
-  `NI.LV.All.SaveVersion` and saves `Dependencies` empty when the project
-  was opened by VI Server without loading its members. LabVIEW fills the
-  dependencies again on the next open in the IDE. Not byte-identical, but
-  harmless.
+`lunit_remove_test_class(project, test_class)` removes a class that was
+started again, or left empty by a run that stopped.
+
+**Checks before anything is written** (in Python, from the files):
+
+- `test_class` is a `.lvclass` that inherits from `Test Case.lvclass` or
+  `Parameterized Test Case.lvclass` (through any project classes). Code
+  under test, mocks and other classes are refused.
+- The class is listed in the project under My Computer; its virtual folder
+  is read from the `.lvproj`.
+- No other class in the project inherits from it.
+- The server runs in that project.
+
+**Then:**
+
+1. `remove_item` → `Remove Item From Project.vi` removes the class from the
+   project and saves the project.
+2. Python deletes the files: the class folder when it holds only this class
+   (the layout `lunit_create_test` makes), otherwise the `.lvclass` and its
+   member files only. A folder that holds another `.lvclass`, `.lvlib` or
+   `.lvproj` is never deleted.
+
+**Answer:** the removed class, its project folder, and the deleted files or
+folder.
+
+### `Remove Item From Project.vi`
+
+Inputs: `Project Path`, `Folder` (the virtual folder, names joined by `/`,
+empty for My Computer), `Item Path`, `error in`. Outputs: `Report` (the item
+name), `error out`.
+
+1. `Project:Open` (this application instance), then down the folder names
+   from My Computer: `Owned Items[]`, `Name`, `Search 1D Array`, `Index
+   Array` (inline; `Find Project Folder.vi` would create a missing folder).
+2. `Owned Items[]` of the folder, their `Path`, `Search 1D Array` for
+   `Item Path`, `Index Array`.
+3. `{LV.ProjectItem} Delete` (removes the item from the project; the files
+   stay), `{LV.Project} Save`, close the references.
+
+An item that is not in the folder gives an invalid reference, Delete
+answers with an error, and nothing is saved.
+
+### Known limit
+
+The class can stay in LabVIEW's memory until the project is closed.
+Creating a class with the same name again in the same session may need a
+LabVIEW restart (error 1357 or 1051).

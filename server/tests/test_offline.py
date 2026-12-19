@@ -205,7 +205,7 @@ def test_describe_shape_a_u16():
 
 
 def test_describe_arrays_and_pipes():
-    # Paths as measured from Describe Parameters.vi on a probe (2026-11-28).
+    # Paths as Describe Parameters.vi gives them.
     t = _rows(("Net", "Enum U16", "", "A+ | B-", "C (D) | E", "None"),
               ("Channels", "Array"), ("Channels[].Ch.Port", "I32"),
               ("Channels[].Ch.Channel", "I32"),
@@ -268,7 +268,7 @@ def test_stand_in_shape_b_typedef_enum():
               ("Parameters.Expected Out", "Double Float"),
               ("Parameters.Direction", "Enum U16", "Direction.ctl", "F to C", "C to F"))
     typ, val, fields = M.stand_in(t)
-    # Measured on the Temperature Converter fixture, 2026-11-29.
+    # As read from the Temperature Converter fixture.
     assert typ == "cluster{cluster{double.In,double.Expected Out,uint16{F to C,C to F}.Direction}.Parameters}"
     assert val == "[[0,0,0]]"
     assert fields == ["In", "Expected Out", "Direction"]

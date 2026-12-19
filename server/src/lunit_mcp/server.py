@@ -126,8 +126,8 @@ def _same_file(a: str, b: str) -> bool:
 
 def _check_server_project() -> None:
     """Refuse when the server that answers runs in another project: its
-    scripting would edit in the wrong application instance (measured
-    2026-11-30: error 1051, a class of that name is already loaded)."""
+    scripting would edit in the wrong application instance (LabVIEW answers
+    error 1051, a class of that name is already loaded)."""
     if not _project:
         return
     try:

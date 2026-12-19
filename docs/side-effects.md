@@ -1,30 +1,31 @@
-# Side-effect check
+# Side effects and dependency injection
 
-Spike 02, WP 5. `lunit_check_side_effects(vi)` tells the agent, before it
-writes a test, whether the VI under test reaches the outside world, and
-whether that happens behind an object it receives (mock it) or in the code
-itself (stop and ask, decision D-D).
+Before an agent writes a test, it must know whether the VI under test
+reaches the outside world, and whether that happens behind an object it
+receives (mock it) or in the code itself (stop and ask, with a proposal)
+([ADR 0005](decisions/0005-no-io-in-tests.md)).
 
-## `Read Diagram Nodes.vi`
+## `Read Diagram Nodes.vi` (command `nodes`)
 
 Input `VI Path`. Output `Report`: one line per object on the block diagram,
-structures included (LabVIEW's `TRef Traverse for References.vi`, class
-`Node`; `{LV.Diagram} All Objects[]` lists only the top level, measured
-2026-11-29 on a For Loop and an Event Structure), as
-`<class name>\t<label text>\t<callee path>`. The label of a primitive is its
-palette name (`Scan From String`) unless it was relabelled. The callee path
-is set for subVI nodes (`SubVI`, `DynamicDispatchSubVI`, ...). Nothing is
-changed or saved.
+structures included, as `<class name>\t<label text>\t<callee path>`.
 
-The VI reference is closed only after the loop. Closing it while the loop
-still runs invalidates every object reference (error 1055 on all but the
-first objects), measured 2026-11-29.
+- Objects are found with LabVIEW's `TRef Traverse for References.vi` (class
+  `Node`); `{LV.Diagram} All Objects[]` lists only the top level.
+- The label of a primitive is its palette name (`Scan From String`) unless it
+  was relabelled. The callee path is set for subVI nodes (`SubVI`,
+  `DynamicDispatchSubVI`, ...); a subVI LabVIEW cannot find has its label and
+  an empty path.
+- The VI reference is closed only after the loop; closing it earlier
+  invalidates every object reference (error 1055).
+- Nothing is changed or saved.
 
-Server command: `nodes`, a1 = VI path.
+`lunit_find_affected` uses the same command ([impact.md](impact.md)).
 
-## The walk (Python, `effects.py`)
+## `lunit_check_side_effects(vi, limit)`
 
-Breadth first from the VI under test, at most `limit` VIs (400):
+The walk is in Python (`effects.py`), breadth first from the VI under test,
+at most `limit` VIs (400):
 
 - Project VIs are read with `nodes`. Library VIs (under `vi.lib`,
   `resource`, `instr.lib`, `user.lib`) are not opened; they and the
@@ -38,32 +39,85 @@ Breadth first from the VI under test, at most `limit` VIs (400):
   - user dialogs
   - by node class: globals, shared variables, Call Library Function, CIN,
     Python node, .NET and ActiveX
+- Library VIs that only look at a value (refnum checks such as `Not A Config
+  Data Refnum.vi`) are not effects.
 - A project VI is never judged by its name (a class may have a `Delete.vi`).
 - A `DynamicDispatchSubVI` call into a class that is not the VI's own class
-  or one of its ancestors is a **seam**. The walk still follows the call into
-  the class's own implementation; effects found there are listed "behind a
-  seam", because a mock replaces them.
+  or one of its ancestors is a **seam**. The walk still follows the call
+  into the class's own implementation; effects found there are listed
+  "behind a seam", because a mock replaces them.
 
 Result: the effects in the code itself (with the call path), the seams
-(class and methods), and the effects behind seams.
+(class and methods), and the effects behind seams. When there are effects
+in the code itself, the result says that a mock of the seams does not
+remove them.
 
-The classification table lives in Python for now. It is data, not logic;
-moving it to a LabVIEW lookup VI is a later step if CI needs the check.
+The classification table is data in Python, not a LabVIEW lookup VI.
 
-## Measured (2026-11-29, scratch copies)
+Examples:
 
 | VI | Result |
 | --- | --- |
 | LMock Serial Driver `Driver.lvclass:Read Voltage.vi` | clean; seam `Serial.lvclass`: `Read.vi`, `Write.vi` |
-| `Driver.lvclass:Create.vi`, `Simulated Serial:Read.vi` | clean |
 | `Serial Logging Decorator:Write.vi` | clean; seams `Log.lvclass`, `Serial.lvclass` |
-| triarc-framework `Configuration File:Read Double.vi` | file I/O: `Read Key (Double).vi`, `Not A Config Data Refnum.vi` |
-| triarc-framework `Configuration File:Open Config.vi` | file I/O: `Open Config Data.vi` |
+| triarc-framework `Configuration File:Read Double.vi` | file I/O: `Read Key (Double).vi` and others in `config.llb` |
 | triarc-framework `Configuration File:Commit Write.vi` | file I/O in `Close Config.vi` (own class); seam `Base.lvclass` |
 
-## Limits
+### Limits
 
 - Calls by reference (Call By Reference, Start Asynchronous Call) are not
   followed; the walk sees only the node.
 - A relabelled primitive is judged by its new label.
 - Property and invoke nodes are not judged.
+
+## Propose an injection
+
+`lunit_propose_injection(project, vi, limit)` writes nothing. It is built on
+the same walk, for a VI with effects in the code itself, and answers in this
+order:
+
+1. **Effects in the code itself**, each with the library VI or primitive
+   that causes it and the call path from the VI under test.
+2. **Interfaces**, one per resource the effects share: the vi.lib folder of
+   the callee (`config.llb`, `file.llb`, ...) or, for a primitive, the kind
+   of effect. Suggested names: `config.llb` Config Store, file I/O File
+   Store, network Connection, instrument I/O Instrument, command line
+   Command Runner, registry or environment Environment, timing Clock, user
+   dialog User Dialog; anything else `<kind> Port`. The user decides the
+   names. A primitive joins a library group when it has the same kind and
+   sits only in VIs that also make that group's calls (the `Close File`
+   inside an `Open Config.vi` belongs to Config Store; a `Wait` there does
+   not).
+3. **Methods**: one per distinct callee in the group, named after it
+   (`Read Key (Double).vi` becomes `Read Key (Double)`), with its terminals
+   when the callee is a VI. The refnum the calls share (a Config Data
+   refnum, a VISA session) moves into the implementing class's private
+   data; the proposal names the refnum types it sees.
+4. **Where to inject: options, not a verdict.** Each option that applies,
+   with the facts that decide it; the agent reads the code and the user
+   chooses:
+   - a constructor input, when the class (or an ancestor) has a constructor
+     (a member named `Create`, `Init`, `Initialize`, `New`, `Construct` or
+     starting with `Open`), with its callers; flagged when only the class
+     itself calls it (objects are then made another way, and a test may
+     have no place to pass the object in);
+   - a setter `Set <interface>.vi` on the class, which the test calls before
+     the VI under test; existing callers do not change;
+   - an input of the VI under test, with its callers.
+5. **The default implementation**: a class `<interface> (default)` whose
+   methods call today's VIs, so behaviour does not change; the new input
+   defaults to it, so callers need no change.
+6. **Callers** of the constructor and of the VI under test, found by a byte
+   search of the project's VI files for the callee's name and its class
+   name, confirmed with `nodes`.
+
+It ends with "Show this to the user and ask before changing any code." A VI
+with no effects in the code itself answers so and proposes nothing. On
+triarc-framework's `Configuration File.lvclass:Read Double.vi` it answers in
+about 2.5 s with one interface, Config Store, and the config refnum as the
+shared resource.
+
+Making the change after the user's yes is not a tool yet
+([roadmap.md](roadmap.md)).
+
+Offline tests: `server/tests/test_inject.py`.

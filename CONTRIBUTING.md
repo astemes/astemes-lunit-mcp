@@ -22,7 +22,7 @@ too: it has the rules for LabVIEW files, AIXML and test data.
 | Path | Contents |
 | --- | --- |
 | `.claude-plugin/` | Plugin manifest (`plugin.json`) and marketplace catalog (`marketplace.json`) |
-| `skills/labview-lunit/` | The agent skill. A short core (rules, workflow); subskills read when their situation comes up (mocks, parameterized tests, dependencies, hand-written AIXML); references (method specs, LUnit API, provider table, gotchas) |
+| `skills/labview-lunit/` | The agent skill. A short core (rules, workflow); subskills read when their situation comes up (test-driven order, parameterized tests, dependencies, hand-written AIXML); references (method specs, LUnit API, provider table, gotchas) |
 | `server/` | The MCP server (Python, stdio). It is thin and calls the LabVIEW server VI |
 | `source/Scripting/` | LabVIEW VI scripting library, generated from `aixml/` |
 | `fixtures/` | Small LabVIEW projects that the tools are tested against |

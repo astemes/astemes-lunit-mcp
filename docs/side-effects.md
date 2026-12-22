@@ -97,9 +97,10 @@ order:
    not).
 3. **Methods**: one per distinct callee in the group, named after it
    (`Read Key (Double).vi` becomes `Read Key (Double)`), with its terminals
-   when the callee is a VI. The refnum the calls share (a Config Data
-   refnum, a VISA session) moves into the implementing class's private
-   data; the proposal names the refnum types it sees.
+   when the callee is a VI. The proposal names the refnum types the calls
+   share (a Config Data refnum, a VISA session). The refnum stays where it is
+   and goes through the methods, or a class that implements the interface
+   holds it; the second way changes every VI that uses the refnum.
 4. **Where to inject: options, not a verdict.** Each option that applies,
    with the facts that decide it; the agent reads the code and the user
    chooses:
@@ -110,10 +111,19 @@ order:
      have no place to pass the object in);
    - a setter `Set <interface>.vi` on the class, which the test calls before
      the VI under test; existing callers do not change;
-   - an input of the VI under test, with its callers.
-5. **The default implementation**: a class `<interface> (default)` whose
-   methods call today's VIs, so behaviour does not change; the new input
-   defaults to it, so callers need no change.
+   - an input of the VI under test, with its callers. A dynamic dispatch VI
+     has other versions, in the classes above and below, that share its
+     connector pane; they are listed, because each needs the same input.
+
+   When the VI belongs to an interface (`NI.LVClass.IsInterface`), there is no
+   private data for a constructor or setter to store the object in. The
+   proposal says so and lists the project's classes that implement the
+   interface.
+5. **The default behaviour**: the interface's own methods call today's VIs.
+   LabVIEW runs them when a VI input of the interface type is unwired and
+   when a private data field of that type is at its default, so behaviour
+   does not change and callers need no change. A separate default class is
+   needed only when the implementation has to hold data itself.
 6. **Callers** of the constructor and of the VI under test, found by a byte
    search of the project's VI files for the callee's name and its class
    name, confirmed with `nodes`.
@@ -124,7 +134,23 @@ triarc-framework's `Configuration File.lvclass:Read Double.vi` it answers in
 about 2.5 s with one interface, Config Store, and the config refnum as the
 shared resource.
 
-Making the change after the user's yes is not a tool yet
-([roadmap.md](roadmap.md)).
+## Make the injection
+
+There is no tool of ours for the change: it is made with the provider's
+tools, after the user's yes, and the skill holds the steps
+(`skills/labview-lunit/subskills/inject-dependency.md`). What the steps rest
+on, with labview-mcp 4.0.2 in LabVIEW 2026:
+
+- A VI is regenerated from its exported AIXML at the same path. The connector
+  pane, the icon, the class membership and a dynamic dispatch pane survive;
+  the diagram gets a new layout.
+- A VI input goes on a free slot, optional. A class that gets a setter gets a
+  private data field of the interface type and a static write accessor; the
+  VI reads the field with `Unbundle By Name`.
+- A primitive such as `Two Button Dialog` has no error terminals and runs
+  whatever error comes in. The call that replaces it gets no error in, and
+  its error is merged into the VI's error out.
+
+A run costs about 15 s of tool time per interface with one method.
 
 Offline tests: `server/tests/test_inject.py`.

@@ -30,6 +30,7 @@ Read one when its situation comes up, not before:
 | --- | --- |
 | Planning which tests to write: always (step 3) | [subskills/test-driven.md](subskills/test-driven.md) |
 | The code under test reaches the outside world (step 2) | [subskills/dependencies.md](subskills/dependencies.md) |
+| The user said yes to a change that lets a test replace an effect | [subskills/inject-dependency.md](subskills/inject-dependency.md) |
 | A test uses a mock | [subskills/mock-tests.md](subskills/mock-tests.md) |
 | Cases differ only in data | [subskills/parameterized-tests.md](subskills/parameterized-tests.md) |
 | Writing the specs for `lunit_write_test_methods` | [references/method-spec.md](references/method-spec.md) |

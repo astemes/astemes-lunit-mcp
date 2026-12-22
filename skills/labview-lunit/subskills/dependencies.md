@@ -22,7 +22,8 @@ the call path of each one.
     places where the object could go in: a constructor input, a setter, an
     input of the VI. No place is right for every class. Read how the code
     makes its objects and who calls it, and say what speaks for each.
-  - The user decides. Do not change production code yourself.
+  - The user decides. Change production code only after a yes to a plan that
+    names every file: [inject-dependency.md](inject-dependency.md).
 - **Dynamic dispatch methods of the class itself.** The class is made to be
   inherited. Test it through a test double: a small child class in the Test
   Doubles folder that overrides those methods with fixed answers. The code

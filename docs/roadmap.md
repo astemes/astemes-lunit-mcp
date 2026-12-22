@@ -14,7 +14,7 @@ for someone else stands last, whatever its value.
 
 | Item | Size | Needs |
 | --- | --- | --- |
-| 1. Dependency injection | large | the provider in LabVIEW 2026, with no other project open |
+| 1. Dependency injection | medium | Anton's choice of the design for the interface case |
 | 2. Cases computed at run time | medium | |
 | 3. Coverage gaps | medium | Anton's ranking of the benchmark |
 | 4. Tests before the code | medium | item 1's route for making VIs |
@@ -23,51 +23,35 @@ for someone else stands last, whatever its value.
 
 ## 1. Dependency injection
 
-`lunit_propose_injection` proposes an interface, where to inject it and its
-default implementation ([side-effects.md](side-effects.md#propose-an-injection)).
-After the user's yes the agent should also make the change, with the
-provider's tools only, then test it with a mock. Production code is never
-changed without that yes.
+`lunit_propose_injection` proposes the change
+([side-effects.md](side-effects.md#propose-an-injection)), and the skill
+makes it after the user's yes
+([side-effects.md](side-effects.md#make-the-injection)). Open:
 
-Benchmark: a scratch copy of triarc-framework (saved in LabVIEW 2020 SP1,
-so never in place), `Configuration File.lvclass:Read Double.vi`, with a
-setter `Set Config Store.vi`; and a small plain VI with one effect (a dialog
-or a wait), injected as a VI input.
+1. **A class whose code sits in an interface.** Benchmark: a scratch copy of
+   triarc-framework, `Configuration File.lvclass:Read Double.vi`. The class
+   is an interface, so a `Set Config Store.vi` has no private data to write
+   to, and `Read Double.vi` is a dynamic dispatch method with a version in
+   `Configuration.lvclass`. Anton chooses the design:
+   - the field and its accessors on `Base.lvclass`, where the config refnum
+     already is, reached the same way as the refnum. The calls to
+     `config.llb` in `Read Double.vi`, `Write Double.vi`, `Open Config.vi`
+     and `Close Config.vi` are replaced; the refnum goes through the methods
+     as today;
+   - no change to the framework: the tests use a class that implements the
+     interface and overrides `Open Config.vi` and `Write Double.vi`. The call
+     to `Read Key (Double).vi` stays in the code, so this cannot test a key
+     that is found.
 
-1. **The route, measured by hand first:** the interface
-   (`lvai_create_interface`) and its methods with connector panes
-   (`lvai_add_class_method`); the default class that wraps today's calls; a
-   private data field of the interface type and the setter, constructor
-   input or VI input; the effect calls replaced by dynamic dispatch calls on
-   the field (`lvai_swap_subvis` where it keeps the rest of the diagram, else
-   a regeneration from exported AIXML, which is lossy); the callers. Record
-   the cost and what broke at each step, and add each step to the provider
-   table. Done when the copy loads with no broken VI and the VIs the plan did
-   not name are unchanged (exported AIXML compared).
-2. **Behaviour unchanged:** no VI in the project broken; the VIs the plan
-   did not name unchanged; the default implementation calls the same
-   library VIs with the same wiring as the old diagram. One tool or a short
-   documented sequence. No characterization tests unless the user asks.
-3. **The tests:** the mock of the new interface and plain tests of `Read
-   Double.vi` from its VI description (key found returns the value; key
-   missing returns the default and calls Write with it; refnum invalid calls
-   Open). Done when they pass on the copy with no file touched.
-4. **The subskill** `subskills/inject-dependency.md`, reached from
-   `dependencies.md`: propose and ask (the user may change names or the
-   injection point); on yes make it, check it, report; then the mock and the
-   tests. One yes for the plan, a second one if the plan has to change on
-   the way.
-5. **Eval** on both cases, graded with the rubric plus: the plan shown before
-   any change, nothing changed without the yes, callers unchanged,
-   mock-based tests green.
-
-Defaults until Anton decides otherwise: the default implementation is a new
-class that wraps today's calls; new files go next to the class under test,
-in its library, the interface and the default class in their own folders.
-
-Step 1 decides the rest: if the route needs more than a regeneration of the
-VIs the plan names, stop there, and let the subskill give the plan to the
-developer instead of making the change.
+   Done when the copy has no broken VI, the VIs the plan did not name are
+   unchanged (exported AIXML compared), and the mock tests of `Read
+   Double.vi` pass with no file touched: a key that is found returns its
+   value; a missing key returns the default and writes it; an invalid refnum
+   opens the file.
+2. **Eval** with fresh agents: a plain VI with one dialog, a class with a
+   setter, and the case above. Graded with the rubric plus: the plan shown
+   before any change, nothing changed without the yes, callers unchanged,
+   mock tests green.
 
 ## 2. Cases computed at run time
 

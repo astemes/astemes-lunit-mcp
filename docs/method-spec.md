@@ -100,7 +100,8 @@ from `terminals`.
 - `{"hex": "89504E..."}`: binary data in a string; each byte becomes an
   AIXML `\XX` escape;
 - `{"class": "<path>.lvclass"}`: the class's default object, a class
-  constant (the start for a class with no constructor);
+  constant (the start for a class with no constructor). It needs a provider
+  that has class constants ([codegen-provider.md](codegen-provider.md));
 - a time stamp as ISO 8601 text with a time zone, or as LabVIEW seconds: a
   DBL constant through `To Time Stamp`, because a provider may drop the value
   of a time stamp constant;
@@ -116,6 +117,13 @@ the two differ only in a typedef, a flatten and unflatten with `actual` as
 the type converts it, because `Pass If Equal.vim` compares types too. An
 `actual` typed as a parent class is cast to the class of `expected` with `To
 More Specific Class`.
+
+### Inputs of an expected call
+
+An input the expectation compares has to be given in `expect.in`. With match
+`Ignore Inputs` nothing is compared, so a required input that is not given
+gets its type's empty value. `times` `Never` without `in` means no call at
+all: the match is then `Ignore Inputs`.
 
 ### Text matching
 

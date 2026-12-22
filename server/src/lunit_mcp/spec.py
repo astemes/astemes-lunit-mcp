@@ -899,8 +899,9 @@ class Builder:
 
     def _call(self, vi: VI, given: dict, ctx: dict, chain: str, err: str | None,
               extra_in: dict | None = None, instance: str = "", target: str = "",
-              step: int | None = None) -> tuple[int, str | None]:
-        """Place a Call. Returns (uid, error-out net)."""
+              step: int | None = None, fill: bool = False) -> tuple[int, str | None]:
+        """Place a Call. Returns (uid, error-out net). fill: a required input
+        that is not given gets its type's empty value."""
         uid = self._new()
         ins, outs = [], []
         given = dict(given or {})
@@ -915,6 +916,8 @@ class Builder:
                 pass
             elif t is vi.err_in() and err:
                 net = err
+            elif t.rule == 1 and t.type != CLASS and fill:
+                net = self._const(t.label, _a(t.type), t.default)
             elif t.rule == 1 and t.type != CLASS:
                 raise ValueError(f"{vi.name}: required input {t.label!r} is not given")
             elif t.type == CLASS and t.cls and t.rule in (1, 4):
@@ -1102,7 +1105,9 @@ class Builder:
         if exp:
             ctx["expects"].append(name)
             times = exp.get("times", "One")
-            match = exp.get("match", "Identical Inputs")
+            # "no call at all" is what Never means when no input is named
+            match = exp.get("match") or ("Ignore Inputs" if times == "Never" and not exp.get("in")
+                                         else "Identical Inputs")
             mv = self._vi(str(mcls.parent / exp["vi"]))
             exp_in = dict(exp.get("in") or {})
             how = next((next(iter(v)) for v in exp_in.values() if _is_match(v)), None)
@@ -1119,7 +1124,7 @@ class Builder:
             _, err = self._call(ev, exp.get("args") or {}, ctx, chain, err,
                                 target=f"LMock.lvlib\\3A{times}.vi",
                                 instance=f"LMock {times}.lvlib\\3A{times} {match}.vi")
-            _, err = self._call(mv, exp_in, ctx, chain, err)
+            _, err = self._call(mv, exp_in, ctx, chain, err, fill=match == "Ignore Inputs")
         for w in mock.get("when") or []:
             wname = w["vi"] if w["vi"].lower().startswith("when ") else "When " + w["vi"]
             wv = self._vi(str(mcls.parent / wname))

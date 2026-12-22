@@ -632,10 +632,11 @@ def lunit_propose_injection(project: str, vi: str, limit: int = 400) -> str:
     """When lunit_check_side_effects finds effects in the code itself: a
     proposal to show the user, nothing is changed. Groups the effects into
     interfaces (one per shared resource, one method per effect call, with
-    its terminals), says where to inject them (the class's constructor, or
-    an input of the VI), proposes a default implementation that keeps
-    today's behaviour, and lists the callers of the injection point. Ask
-    the user before changing any code (docs/inject-dependency.md)."""
+    its terminals) and lists the places where the object can go in (the
+    class's constructor, a setter, an input of the VI) with their callers
+    and what stands in the way (an interface has no private data, a dynamic
+    dispatch method has other versions). Ask the user before changing any
+    code; then follow subskills/inject-dependency.md of the skill."""
     root = Path(_path(vi))
     if root.suffix.lower() not in (".vi", ".vim") or not root.is_file():
         raise ValueError(f"not a VI file: {root}")

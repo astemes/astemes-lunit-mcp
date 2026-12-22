@@ -51,14 +51,14 @@ answers with an error only when the document says that the *device* sends it.
 | `Exactly` | exactly N; give `"args": {"Expected Number of Calls": N}` |
 | `At Least` | at least N; give `"args"` as for `Exactly` |
 | `One or More` | one or more |
-| `Never` | no call |
+| `Never` | no call; without `in` whatever its inputs are, with `in` no call with those inputs |
 
 | `match` | Compares inputs |
 | --- | --- |
 | `Identical Inputs` (default) | equal; use for commands and protocol strings |
 | `Tolerant Inputs` | numbers within a tolerance; use for measured values |
 | `Matching String Inputs` | a string pattern |
-| `Ignore Inputs` | not at all; use when only the count matters |
+| `Ignore Inputs` | not at all; use when only the count matters. Leave `in` out |
 
 Choose the loosest comparison that still tests the behaviour.
 

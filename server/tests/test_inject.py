@@ -1,4 +1,4 @@
-"""Offline tests of the injection proposal (docs/inject-dependency.md)."""
+"""Offline tests of the injection proposal (docs/side-effects.md)."""
 
 from pathlib import Path
 
@@ -101,7 +101,8 @@ def test_format_names_the_injection_point_and_asks(tmp_path):
     assert "1. Constructor input on Cfg.lvclass:Open Config.vi" in text
     assert "2. Setter Set Config Store.vi on Cfg.lvclass" in text
     assert "3. Input of Cfg.lvclass:Read Double.vi itself" in text
-    assert "private data: refnum" in text
+    assert "Shared resource: refnum." in text
+    assert "the interface's own methods call today's VIs" in text
     assert "Main.vi" in text
     assert "Only the class itself calls it" not in text
     assert text.endswith("ask before changing any code.")
@@ -120,3 +121,61 @@ def test_a_vi_outside_a_class_gets_only_the_input_option():
     text = J.format_proposal(J.Proposal(Path("Loop.vi"), [itf], None, None, [], visited=1))
     assert "1. Input of Loop.vi itself" in text
     assert "Setter" not in text and "Constructor" not in text
+
+
+def _dynamic(cls: Path, method: str, interface: bool = False) -> None:
+    text = cls.read_text(encoding="utf-8").replace(
+        f'<Item Name="{method}" Type="VI" URL="../{method}"/>',
+        f'<Item Name="{method}" Type="VI" URL="../{method}">'
+        '<Property Name="NI.ClassItem.IsStaticMethod" Type="Bool">false</Property></Item>')
+    if interface:
+        text = text.replace("</Library>", '<Property Name="NI.LVClass.IsInterface" Type="Bool">'
+                            "true</Property></Library>")
+    cls.write_text(text, encoding="utf-8")
+
+
+def _interface_project(tmp_path: Path) -> tuple[Path, Path]:
+    """Source (interface) <- File Source (interface) <- Recipe and Report; Recipe overrides Read."""
+    src = _class(tmp_path / "Source", "Source", ["Read.vi"])
+    file = _class(tmp_path / "File Source", "File Source", ["Read.vi"], "../../Source/Source.lvclass")
+    recipe = _class(tmp_path / "Recipe", "Recipe", ["Read.vi"], "../../File Source/File Source.lvclass")
+    report = _class(tmp_path / "Report", "Report", ["Print.vi"], "../../File Source/File Source.lvclass")
+    other = _class(tmp_path / "Other", "Other", ["Read.vi"])
+    _dynamic(src, "Read.vi", interface=True)
+    _dynamic(file, "Read.vi", interface=True)
+    _dynamic(recipe, "Read.vi")
+    _dynamic(other, "Read.vi")
+    proj = tmp_path / "P.lvproj"
+    proj.write_text("<Project>" + "".join(
+        f'<Item Name="{c.name}" Type="LVClass" URL="../{c.parent.name}/{c.name}"/>'
+        for c in (src, file, recipe, report, other)) + "</Project>", encoding="utf-8")
+    return proj, file
+
+
+def test_an_interface_owner_lists_the_classes_that_can_hold_the_object(tmp_path):
+    proj, file = _interface_project(tmp_path)
+    assert [c.name for c in J.implementers(proj, file)] == ["Recipe.lvclass", "Report.lvclass"]
+    itf = J.Interface("Config Store", "config.llb", [J.Method("Read Key (Double)", "", "file I/O")])
+    text = J.format_proposal(J.Proposal(file.parent / "Read.vi", [itf], file, file.parent / "Open.vi", [],
+                                        implementers=J.implementers(proj, file)))
+    assert "File Source.lvclass is an interface and has no private data" in text
+    assert "on a class that implements File Source.lvclass" in text
+    assert "Implementing classes: 2:\n      Recipe.lvclass\n      Report.lvclass" in text
+    assert "stored in the private data" not in text
+
+
+def test_a_dynamic_dispatch_vi_lists_its_other_versions(tmp_path):
+    proj, file = _interface_project(tmp_path)
+    vi = file.parent / "Read.vi"
+    fam = J.family(proj, vi, file)
+    assert sorted(v.parent.name for v in fam) == ["Recipe", "Source"]      # not Other: no relation
+    itf = J.Interface("Config Store", "config.llb", [J.Method("Read Key (Double)", "", "file I/O")])
+    text = J.format_proposal(J.Proposal(vi, [itf], file, None, [], family=fam))
+    assert "every version of it, 2 more" in text
+
+
+def test_a_static_vi_has_no_other_versions(tmp_path):
+    proj, _ = _interface_project(tmp_path)
+    report = tmp_path / "Report" / "Report.lvclass"
+    assert J.family(proj, report.parent / "Print.vi", report) == []
+    assert J.family(proj, tmp_path / "Loose.vi", None) == []

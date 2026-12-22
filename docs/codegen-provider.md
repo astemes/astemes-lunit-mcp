@@ -23,6 +23,11 @@ one to the provider's tool with the table in the skill
 | Export a VI | VI path | AIXML |
 | Executable? | VI path | yes, or broken |
 | Load a project VI so a Call can resolve | project + VI path | loaded |
+| Create an interface; add a dynamic dispatch method | name and folder; class + AIXML | the `.lvclass` and the VI |
+| Add a private data field of an interface type, with a write accessor | class, field name, interface | the changed class, the accessor VI |
+
+The last two rows are used only to inject a dependency
+([side-effects.md](side-effects.md#make-the-injection)).
 
 AIXML is NI's format, used by NI's LabVIEW AI service, so any provider built
 on that service reads the same documents. A provider that took a different
@@ -73,7 +78,10 @@ with `One.vi` gives the polymorphic node, but the instance falls back to the
 first one (every instance has the same connector types), and VI Server has
 no property that selects an instance.
 
-So the skill uses `backend="grpc"` for every test method. labview-mcp
+So the skill uses `backend="grpc"` for test methods. One kind cannot take it:
+a method with a class constant (`{"class": ...}` in a spec). AIXML has no
+class constant; `class=` on a `Constant` is the pylabview backend's own
+attribute, and NI's converter refuses it with -2628. labview-mcp
 accepts it only when the user's `%USERPROFILE%\.labviewmcp\settings.json`
 holds `"gRPC_enabled": true`.
 

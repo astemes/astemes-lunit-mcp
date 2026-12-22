@@ -509,3 +509,41 @@ def test_a_fixture_reads_the_case_and_keeps_one_type_on_the_class_wire():
 def test_a_fixture_name_must_be_spelled_as_lunit_does(name):
     with pytest.raises(ValueError, match="or be Setup or Teardown"):
         build({"name": name, "steps": [{"vi": MK + "Create.vi"}]})
+
+
+def _expecting(times=None, match=None, given=None):
+    """VERIFY with another expectation, on a Write whose write buffer is required."""
+    reports = dict(REPORTS)
+    reports[MK + "Write.vi"] = REPORTS[MK + "Write.vi"].replace(
+        term(7, "in", 2, "write buffer", scalar("write buffer", "String")),
+        term(7, "in", 1, "write buffer", scalar("write buffer", "String")))
+    assert reports[MK + "Write.vi"] != REPORTS[MK + "Write.vi"]
+    for name in ("Never Ignore Inputs", "One Ignore Inputs", "Never Identical Inputs"):
+        reports[str(VILIB / f"Astemes/LMock/{name}.vi")] = REPORTS[
+            str(VILIB / "Astemes/LMock/One Identical Inputs.vi")]
+    exp = {"vi": "Write.vi", "times": times, "match": match, "in": given}
+    spec = {**VERIFY, "mock": {"class": MK + "Mock Serial.lvclass",
+                               "expect": {k: v for k, v in exp.items() if v is not None}}}
+    b = S.Builder(lambda p: S.parse_terminals(reports.get(p.replace("\\", "/")) or reports[str(Path(p))]),
+                  None, VILIB)
+    root = ET.fromstring(b.build(spec))
+    call = next(c for c in root.iter("Call") if c.get("target").endswith("AWrite.vi"))
+    one = next(c for c in root.iter("Call") if c.get("instance"))
+    return one.get("instance").rsplit("3A", 1)[-1], call.get("inputs"), root
+
+
+def test_never_without_inputs_means_no_call_at_all():
+    instance, inputs, root = _expecting(times="Never")
+    assert instance == "Never Ignore Inputs.vi"
+    net = re.search(r"write buffer:([\w.]+)", inputs).group(1)
+    assert any(c.get("outputs") == f"value:{net}" and c.get("value") == "" for c in root.iter("Constant"))
+
+
+def test_never_with_an_input_compares_it():
+    assert _expecting(times="Never", given={"write buffer": "x"})[0] == "Never Identical Inputs.vi"
+
+
+def test_an_ignored_required_input_may_be_left_out_and_a_compared_one_may_not():
+    assert _expecting(match="Ignore Inputs")[0] == "One Ignore Inputs.vi"
+    with pytest.raises(ValueError, match="required input 'write buffer'"):
+        _expecting(match="Identical Inputs")

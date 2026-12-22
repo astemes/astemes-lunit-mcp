@@ -1,13 +1,13 @@
 """Propose a dependency injection for the effects in the code itself
-(docs/inject-dependency.md). Read-only: nothing here writes a file.
+(docs/side-effects.md#propose-an-injection). Read-only: nothing here writes a file.
 
 The side-effect walk (effects.py) gives each effect in the code with the
 library VI or primitive that causes it. Effects that share a resource (the
 same vi.lib folder, or for primitives the same kind) become one interface
-with one method per distinct callee. The interface is injected into the
-constructor of the class under test when it has one, else as an input of
-the VI under test; a default implementation that calls today's code keeps
-the behaviour, so callers need no change.
+with one method per distinct callee. The places where the object can go in
+are listed with the facts that decide between them. The interface's own
+methods call today's code, so an object that is not given keeps the
+behaviour and callers need no change.
 """
 
 from __future__ import annotations
@@ -62,6 +62,8 @@ class Proposal:
     truncated: bool = False
     vi_callers: list[Path] = field(default_factory=list)   # callers of the VI under test
     unread: int = 0                 # VIs LabVIEW could not read
+    implementers: list[Path] = field(default_factory=list)  # classes, when the owner is an interface
+    family: list[Path] = field(default_factory=list)        # the VI's other dynamic dispatch versions
 
 
 def resource(e: E.Effect) -> str:
@@ -138,6 +140,32 @@ def _ancestor_files(cls: Path) -> list[Path]:
     return out
 
 
+def implementers(lvproj: Path, interface: Path) -> list[Path]:
+    """The project's classes with private data that implement an interface."""
+    name = interface.name.lower()
+    return [c for c in P.classes(lvproj)
+            if name in I.ancestors(c) and not P.is_interface(c) and not I._is_mock(c)]
+
+
+def family(lvproj: Path, vi: Path, owner: Path | None) -> list[Path]:
+    """For a dynamic dispatch VI: the methods of the same name in the classes
+    above and below. They share one connector pane, so a new terminal goes on
+    all of them."""
+    def version(c: Path) -> Path | None:
+        return next((v for v in P.member_vis(c) if v.name.lower() == vi.name.lower()), None)
+
+    def dynamic(c: Path) -> bool:
+        return vi.name.lower() in (m.lower() for m in P.dynamic_methods(c))
+
+    if owner is None or not dynamic(owner):
+        return []
+    top = [owner] + [a for a in _ancestor_files(owner) if dynamic(a)]
+    names = {c.name.lower() for c in top}
+    out = [version(c) for c in top[1:]]
+    out += [version(c) for c in P.classes(lvproj) if c not in top and names & I.ancestors(c)]
+    return [v for v in dict.fromkeys(out) if v is not None and v != vi]
+
+
 def callers(lvproj: Path, target: Path, nodes_of: Callable[[Path], str],
             limit: int = 200) -> list[Path]:
     """Project VIs that call target. Candidates by a byte search of the VI
@@ -183,8 +211,9 @@ def propose(lvproj: Path, vi: Path, nodes_of: Callable[[Path], str],
             same = [v for v in P.member_vis(anc) if v.name.lower() == vi.name.lower()]
             for v in same:
                 vi_who += [c for c in callers(lvproj, v, nodes_of) if c not in vi_who]
+    impl = implementers(lvproj, owner) if itfs and owner is not None and P.is_interface(owner) else []
     return Proposal(vi, itfs, owner, ctor, who, rep.visited, rep.truncated, vi_who,
-                    len(rep.unread))
+                    len(rep.unread), impl, family(lvproj, vi, owner) if itfs else [])
 
 
 def _list(lines: list[str], vis: list[Path], indent: str = "      ") -> None:
@@ -211,16 +240,19 @@ def format_proposal(p: Proposal, terms_of: Callable[[str], list[str]] | None = N
                    if terms_of and m.callee for t in terms_of(m.callee)
                    if ": " in t and "refnum" in t.lower()})
     if refs:
-        lines.append("Shared resource to keep in the implementing class's private data: "
-                     + ", ".join(refs))
+        lines.append(f"Shared resource: {', '.join(refs)}. Either it stays where it is and goes "
+                     "through the interface's methods as today, or a class that implements the "
+                     "interface holds it; then every VI that uses it changes too.")
     lines.append("Where to inject: no option is always right. Read the code (how objects "
                  "of the class are made, who opens the resource), then let the user choose:")
     n = 1
     if p.constructor is not None:
         own = E._owner_file(p.constructor)
+        where = ("stored in the private data" if own is None or not P.is_interface(own) else
+                 f"but {own.name} is an interface and has no private data to store it in")
         inside = [c for c in p.callers if E._owner_file(c) == own]
-        lines.append(f"  {n}. Constructor input on {_qual(p.constructor)}, stored in the "
-                     f"private data. Callers: {len(p.callers)}"
+        lines.append(f"  {n}. Constructor input on {_qual(p.constructor)}, {where}. "
+                     f"Callers: {len(p.callers)}"
                      + (f", {len(inside)} inside its own class" if inside else "") + ":")
         _list(lines, p.callers)
         if p.callers and len(inside) == len(p.callers):
@@ -230,15 +262,26 @@ def format_proposal(p: Proposal, terms_of: Callable[[str], list[str]] | None = N
         n += 1
     if p.owner is not None:
         name = p.interfaces[0].name if len(p.interfaces) == 1 else "<interface>"
-        lines.append(f"  {n}. Setter Set {name}.vi on {p.owner.name}, stored in the private "
-                     "data; the test calls it before the VI under test. Existing callers do "
-                     "not change.")
+        if P.is_interface(p.owner):
+            lines.append(f"  {n}. Setter Set {name}.vi on a class that implements {p.owner.name} "
+                         "(an interface has no private data), and a method through which "
+                         f"{p.vi.name} gets the object from that class. Existing callers do not "
+                         f"change. Implementing classes: {len(p.implementers)}:")
+            lines += [f"      {c.name}" for c in p.implementers]
+        else:
+            lines.append(f"  {n}. Setter Set {name}.vi on {p.owner.name}, stored in the private "
+                         "data; the test calls it before the VI under test. Existing callers do "
+                         "not change.")
         n += 1
     lines.append(f"  {n}. Input of {_qual(p.vi)} itself. Callers: {len(p.vi_callers)}:")
     _list(lines, p.vi_callers)
-    lines.append("Default implementation: a class per interface whose methods call "
-                 "today's VIs; the new input or private data field defaults to it, so "
-                 "behaviour does not change and callers need no change.")
+    if p.family:
+        lines.append("     It is a dynamic dispatch method: the new input has to go on every "
+                     f"version of it, {len(p.family)} more:")
+        _list(lines, p.family)
+    lines.append("Default behaviour: the interface's own methods call today's VIs. An input "
+                 "left unwired, or a private data field nobody set, runs them, so behaviour "
+                 "does not change and callers need no change.")
     lines.append("Show this to the user and ask before changing any code.")
     return "\n".join(lines)
 

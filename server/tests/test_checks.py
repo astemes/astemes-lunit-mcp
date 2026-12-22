@@ -1,6 +1,7 @@
 """Offline tests of the checks before a write: cases, scope, ports, fields."""
 
 import json
+import os
 import socket
 
 import pytest
@@ -299,3 +300,14 @@ def test_removing_a_helper_names_its_callers(helper_class, monkeypatch):
     assert "still call it, broken until it is back: Test A.vi" in out
     with pytest.raises(Exception, match="private helpers"):
         V.lunit_remove_test_method(str(helper_class), "Open.vi")
+
+
+def test_a_run_waits_for_the_second_of_the_last_save(helper_class, monkeypatch):
+    slept = []
+    monkeypatch.setattr(P.time, "sleep", slept.append)
+    monkeypatch.setattr(P.time, "time", lambda: 2000.25)
+    for saved, wait in ((2000.1, 0.75), (1999.9, 0), (2005.0, 0)):   # just now, before, clock ahead
+        for f in helper_class.parent.iterdir():
+            os.utime(f, (saved, saved))
+        assert P.settle(helper_class) == wait
+    assert slept == [0.75]

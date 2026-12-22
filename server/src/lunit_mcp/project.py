@@ -11,6 +11,7 @@ from __future__ import annotations
 import html
 import os
 import re
+import time
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
@@ -151,6 +152,26 @@ def inherited_methods(lvclass: Path, vilib: Path) -> set[str]:
                 seen.add(up)
                 todo.append(up)
     return out
+
+
+def settle(target: Path) -> float:
+    """Wait, at most one second, until the second in which a test class was last
+    saved is over; returns the seconds waited. LUnit's test index sees file
+    times in whole seconds, so a class saved again within the second of a run
+    would be run from the index, with its old cases."""
+    found = [target] if target.suffix.lower() == ".lvclass" else classes(target)
+    newest = 0.0
+    for folder in {c.parent for c in found}:
+        try:
+            newest = max([newest, *(f.stat().st_mtime for f in folder.iterdir())])
+        except OSError:
+            continue
+    now = time.time()
+    left = int(newest) + 1 - now
+    if not 0 < left <= 1:
+        return 0.0
+    time.sleep(left)
+    return left
 
 
 MOCK_PARENT = "Mock.lvclass"  # every LMock mock inherits LMock's Mock.lvclass

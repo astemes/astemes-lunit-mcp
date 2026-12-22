@@ -183,6 +183,11 @@ string into the report as they are, also those XML does not allow; the
 parser shows them as `\XX`. `LUNIT_MCP_KEEP_REPORTS=1` keeps each
 report and names its path in the result.
 
+Before a run, `lunit_run_tests` waits until the second of the test class's
+last save is over (at most 1 s). LUnit keeps an index of test classes and
+sees their file times in whole seconds: a class saved, run and saved again
+within one second would run with its old cases.
+
 `lunit_run_tests` returns counts and only the failures. Each failed case is
 listed once, with the methods it failed in (`FAIL Driver Test #3 'Net X' in
 Test A.vi, Test B.vi (2 of 3 methods)`), its parameters, and each assertion's expected and actual

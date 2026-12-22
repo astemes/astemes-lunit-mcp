@@ -1192,6 +1192,7 @@ def lunit_run_tests(target: str) -> str:
     parameters, and each assertion's expected/actual."""
     tpath = Path(_path(target))
     report = Path(tempfile.gettempdir()) / f"lunit-mcp-{uuid.uuid4().hex[:12]}.xml"
+    P.settle(tpath)
     t0 = time.perf_counter()
     try:
         _call("run_tests", str(tpath), str(report))

@@ -51,6 +51,18 @@ VIs) are named relative to the mock class folder.
 The check goes after the last step that is not Destroy or Close. To place
 it elsewhere, give `"after": <step index>`.
 
+In a parameterized class a code may be a case field:
+`"codes": ["@Expected Error Code"]`.
+
+## A text or NaN test (one Pass If)
+
+- `{"kind": "contains", "actual": "@error out.source", "expected": "out of range"}`:
+  the output text holds the expected text. Use it when the document gives
+  the words but not the whole string.
+- `{"kind": "equal", "actual": "@Temperature", "expected": "NaN"}`: the output is
+  NaN. In a parameterized class give NaN its own method: a case field that
+  holds NaN never equals an output.
+
 ## Setup and Teardown (steps only)
 
 ```json
@@ -103,7 +115,9 @@ you.
 When a step returns an error by design and later steps must still run, add
 `"expect_error": true` to it: the error is cleared after the step. Do not
 leave the error terminals of a helper off to get around the error: without a
-wire LabVIEW may run the helper before the steps it depends on. A mock's
+wire LabVIEW may run the helper before the steps it depends on. The same
+goes for the last step when the assertion reads another output than its
+error: without `"expect_error"` the error fails the test. A mock's
 error reply and an assertion on `"@error out.code"` need nothing: the server
 clears the error before the assertion.
 

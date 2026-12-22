@@ -36,6 +36,9 @@ loop or a case structure. Everything else goes through
 - **Constants of a typedef.** AIXML has no typedef for a constant, and `Pass
   If Equal.vim` compares types. Take the expected value from a case field of
   that typedef.
+- **Text files.** `Write to Text File` with a path wired in closes the file
+  itself: leave its `refnum out` unwired. With a refnum from
+  `Open/Create/Replace File`, wire it on to `Close File`.
 - **No `FreeLabel` elements.**
 - **Escapes.** `\3A` is `:` in a `target`, `\2C` is `,` and `\0A` is a line
   break. Write files with a file tool, not a shell heredoc, because the

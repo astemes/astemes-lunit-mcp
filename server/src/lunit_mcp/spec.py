@@ -39,7 +39,9 @@ assertion run.
 
 Assertions: {"kind": "verify"}; {"kind": "equal", "expected": v,
 "actual": "@Voltage", "delta": d}; {"kind": "error", "codes": [5003],
-"after": n}. Each takes "description". "error" goes right after step n
+"after": n}; {"kind": "contains", "expected": "text", "actual": "@Message"}.
+An "expected" of "NaN" on a floating point output checks for NaN, which is
+not equal to itself. A code may be a case field. Each takes "description". "error" goes right after step n
 (default: the last step that is not Destroy/Close), and the later steps
 take their error in from the assertion.
 
@@ -332,6 +334,18 @@ def _typedefs(node: Any) -> tuple:
 
 _MP_SPECIAL = set(r".?\^[]+*$")
 _WS = "[ \t\r\n]*"
+
+
+PASS_IF = "Test Case.lvclass\\3APass If.vi"
+FLOATS = {"single", "double", "extended"}
+KINDS = {*M.ASSERTIONS, "contains"}
+
+
+def _is_nan(v: Any) -> bool:
+    """NaN as a number, or as text: JSON has no NaN."""
+    if isinstance(v, dict) and "value" in v:
+        v = v["value"]
+    return v == "NaN" or isinstance(v, float) and v != v
 
 
 def _is_json(v: Any) -> bool:
@@ -941,29 +955,34 @@ class Builder:
 
     def _assertion(self, a: dict, ctx: dict, err: str | None) -> str:
         kind = a.get("kind", "equal")
-        if kind not in M.ASSERTIONS:
-            raise ValueError(f"assert kind must be one of {sorted(M.ASSERTIONS)}")
+        if kind not in KINDS:
+            raise ValueError(f"assert kind must be one of {sorted(KINDS)}")
         desc = a.get("description", "").strip()
         if not desc:
             raise ValueError("assert needs a description: what is checked, the expected value "
                              "and its source (it is printed in the run report)")
-        target = M.ASSERTIONS[kind][0]
+        target = PASS_IF if kind == "contains" else M.ASSERTIONS[kind][0]
         self.lines.append(f'  <Constant _name="Description" outputs="value:4120.value" '
                           f'type="string" uid="4120" uid_parent="root" value="{_a(_esc_str(desc))}"/>')
         ins = ["LUnit Test Case In:4100.value", "Description:4120.value"]
         if kind == "verify":
             ins.append(f"Mock:{ctx['mocks'][self._verified(a, ctx)]}")
-        elif kind == "equal":
+        elif kind in ("equal", "contains"):
             actual = a.get("actual")
             if not (isinstance(actual, str) and actual.startswith("@")):
-                raise ValueError('equal needs "actual": "@<output label>" (or "@<step>.<label>")')
+                raise ValueError(f'{kind} needs "actual": "@<output label>" (or "@<step>.<label>")')
             anet = self._value(actual, Term(0, False, 2, "Actual", "string"), ctx)
             at = ctx["types"].get(anet)
             if at is None:
                 raise ValueError("actual must be an output of a step, not a case field")
             exp = a.get("expected")
             if exp is None:
-                raise ValueError('equal needs "expected"')
+                raise ValueError(f'{kind} needs "expected"')
+            if kind == "contains":
+                return self._pass_if(ins, err, self._contains(anet, at, exp, ctx), anet)
+            if at.type in FLOATS and _is_nan(exp):
+                return self._pass_if(ins, err, self._node(
+                    "Not A Number/Path/Refnum?", f"number/path/refnum:{anet}", "NaN/Path/Refnum?"))
             et = Term(0, False, 2, f"Expected {at.label}", at.type, items=at.items, node=at.node)
             enet = self._value(exp, et, ctx)
             if at.type == CLASS:
@@ -978,14 +997,44 @@ class Builder:
             if not codes:
                 raise ValueError('error needs "codes": [the spec\'s error code(s)]')
             ins.append(f"Assert error:{ctx['assert_err']}")
-            ins.append("Error Codes:" + self._value(
-                {"value": [int(c) for c in codes], "label": "Expected error codes"},
-                Term(0, False, 2, "Error Codes", "array{int32}"), ctx))
+            if any(_is_ref(c) for c in codes):
+                one = Term(0, False, 2, "Expected error code", "int32")
+                nets = [self._value(c, one, ctx) for c in codes]
+                ins.append("Error Codes:" + self._node(
+                    "Build Array", ",".join(f"element:{n}" for n in nets), "appended array"))
+            else:
+                ins.append("Error Codes:" + self._value(
+                    {"value": [int(c) for c in codes], "label": "Expected error codes"},
+                    Term(0, False, 2, "Error Codes", "array{int32}"), ctx))
+        return self._place(target, ins, err)
+
+    def _place(self, target: str, ins: list[str], err: str | None) -> str:
         ins.insert(2, f"error in (no error):{err or ''}")
         self.lines.append(f'  <Call target="{target}" inputs="{_a(",".join(ins))}" '
                           'outputs="LUnit Test Case Out:4190.t,error out:4190.e" uid="4190" '
                           'uid_parent="root"/>')
         return "4190.e"
+
+    def _node(self, name: str, ins: str, out: str) -> str:
+        """A node with one output that is used; returns its net."""
+        uid = self._new()
+        self.lines.append(f'  <Node _name="{_a(name)}" inputs="{_a(ins)}" '
+                          f'outputs="{_a(out)}:{uid}.v" uid="{uid}" uid_parent="root"/>')
+        return f"{uid}.v"
+
+    def _pass_if(self, ins: list[str], err: str | None, passed: str, message: str = "") -> str:
+        return self._place(PASS_IF, [*ins, f"Pass?:{passed}"] + ([f"Message:{message}"] if message else []), err)
+
+    def _contains(self, anet: str, at: Term, exp: Any, ctx: dict) -> str:
+        """Does the actual string hold the expected text? The run report shows
+        the actual string."""
+        if at.type != "string":
+            raise ValueError(f"contains compares text; {at.label} is {at.type}")
+        if exp == "" or not (isinstance(exp, str) or isinstance(exp, dict) and "value" in exp):
+            raise ValueError('contains needs "expected": the text to find')
+        enet = self._value(exp, Term(0, False, 2, "Expected text", "string"), ctx)
+        off = self._node("Search/Split String", f"string:{anet},search string/char (-):{enet}", "offset of match")
+        return self._node("Greater Or Equal To 0?", f"x:{off}", "x >= 0?")
 
     def _verified(self, a: dict, ctx: dict) -> str:
         """The name of the mock that a verify assertion checks."""
@@ -1124,7 +1173,7 @@ class Builder:
         # returned: the error is the data under test and must not skip the check.
         actual = str(a.get("actual", ""))
         if not done and err and (kind == "verify" and ctx["error_reply"]
-                                 or kind == "equal" and self._reads_error(actual, ctx)):
+                                 or kind in ("equal", "contains") and self._reads_error(actual, ctx)):
             err = self._clear(err)
         if not done and not fix:
             err = self._assertion(a, ctx, err)

@@ -544,9 +544,12 @@ def lmock_create_mock(project: str, interface: str, mock_name: str = "",
     if target.exists():
         raise ValueError(f"folder exists: {target}")
     if not base.is_dir():
-        if not base.parent.is_dir():
+        # Below the project any folder is made; elsewhere only the last one, so
+        # that a misspelled path does not grow a tree of folders.
+        inside = proj_file.parent in base.parents
+        if not inside and not base.parent.is_dir():
             raise ValueError(f"not a folder: {base.parent}")
-        base.mkdir()
+        base.mkdir(parents=inside)
     proj = _use_project(project)
     vfolder = _check_project_folder(P.mock_folder(Path(proj)) if project_folder is None
                                     else project_folder)
@@ -794,7 +797,8 @@ def lunit_write_test_methods(test_class: str, specs: list[dict[str, Any]]) -> st
     "assert": {"mock": "Port"} for the one to verify. A When VI's
     input "error out" is the error the mocked call returns.
     assert kinds: "verify" (the mock's expectation; a call test has no other
-    assertion), "equal" (expected, actual, optional delta), "error" (codes;
+    assertion), "equal" (expected, actual, optional delta; expected "NaN"
+    checks for NaN), "contains" (expected text, actual), "error" (codes;
     checked after the last step that is not Destroy/Close, or after step
     "after"). times: One, Exactly, At Least, One or More, Never; match:
     Identical Inputs, Ignore Inputs, Matching String Inputs, Tolerant Inputs.

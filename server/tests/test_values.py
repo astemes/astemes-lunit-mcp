@@ -160,3 +160,20 @@ def test_renamed_callee_gets_candidates():
     _, xml = build(equal([{"vi": D + "Now.vi"}], "@Out", 1.0))
     r = R.from_aixml(xml, read, lambda q: None, {}, lambda q, labels: ["C:/p/Later.vi"] if labels == {"Out"} else [])
     assert "Later.vi" in r.notes[0]
+
+
+@pytest.mark.parametrize("a, node", [
+    ({"kind": "equal", "actual": "@Out", "expected": "NaN"}, "Not A Number/Path/Refnum?"),
+    ({"kind": "contains", "actual": "@error out.source", "expected": "out of range, x"}, "Search/Split String")])
+def test_nan_and_contains_round_trip(a, node):
+    steps = [{"vi": D + "Now.vi"}, {"vi": D + "Set Time.vi", "in": {"When": 0}}]
+    _, xml = build({"name": "Test X", "description": "d", "steps": steps,
+                    "assert": {**a, "description": "e"}})
+    assert node in xml and "Pass If.vi" in xml and "Pass If Equal" not in xml
+    assert back(xml).spec["assert"] == {**a, "description": "e"}
+
+
+def test_contains_needs_text():
+    with pytest.raises(ValueError, match="compares text"):
+        build({"name": "Test X", "description": "d", "steps": [{"vi": D + "Now.vi"}],
+               "assert": {"kind": "contains", "actual": "@Out", "expected": "1", "description": "e"}})

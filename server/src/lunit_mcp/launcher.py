@@ -125,8 +125,10 @@ def start(project: str, port: int = DEFAULT_PORT, wait_s: float = 120.0,
         if v:
             return f"started in {proj.name} on port {port} ({v}, {time.monotonic() - t0:.0f} s)"
         if proc.poll() not in (None, 0):
+            why = ("The server VI is broken, usually because a package is missing or too old: "
+                   "lunit_setup_check lists them. " if proc.returncode == 1003 else "")
             raise RuntimeError(f"LabVIEWCLI exited with code {proc.returncode} before the "
-                               f"server answered. Log: {_tail(log)}")
+                               f"server answered. {why}Log: {_tail(log)}")
         time.sleep(0.5)
     raise RuntimeError(f"server did not answer within {wait_s:.0f} s. Log: {_tail(log)}")
 

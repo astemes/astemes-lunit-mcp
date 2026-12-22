@@ -131,11 +131,31 @@ def _lookup(idx: dict[str, Path], qual: str) -> Path | None:
 
 
 _ASSERT = (("pass if equal.vim", "equal"), ("pass if specific error.vi", "error"),
+           ("test case.lvclass:pass if.vi", "pass if"),
            ("lmock verifier.lvclass:verify.vi", "verify"))
+# Nodes that spec.Builder places before Pass If.vi: "contains", or "equal" to NaN.
+_CHECKS = {"Search/Split String", "Greater Or Equal To 0?", "Not A Number/Path/Refnum?"}
 _SELECT = {"Unbundle By Name", "Index Array", "Array Size", "String Length"}
 # Nodes the builder places around a value: spec.Builder puts them back.
 _BUILT = {"Bundle By Name", "Bundle", "Build Array", "To Time Stamp", "Flatten To String",
           "Unflatten From String", "To More Specific Class"}
+
+
+def _checked(net: str, prod: dict, ref: Callable[[str, bool], Any]) -> dict:
+    """The assertion whose check gives this Boolean; empty when it is none of ours."""
+    el, _ = prod.get(net, (None, ""))
+    ins = dict(_pairs(el.get("inputs"))) if el is not None else {}
+    if el is not None and el.get("_name") == "Not A Number/Path/Refnum?":
+        actual = ref(ins.get("number/path/refnum", ""), False)
+        return {"kind": "equal", "actual": actual, "expected": "NaN"} if isinstance(actual, str) else {}
+    el, _ = prod.get(ins.get("x", ""), (None, ""))
+    if el is None or el.get("_name") != "Search/Split String":
+        return {}
+    ins = dict(_pairs(el.get("inputs")))
+    actual, e = ref(ins.get("string", ""), False), ref(ins.get("search string/char (-)", ""), False)
+    if isinstance(e, tuple):
+        e = value(e[1].get("type", ""), e[1].get("value", ""))
+    return {"kind": "contains", "actual": actual, "expected": e} if isinstance(actual, str) else {}
 
 
 def for_project(xml_text: str, lvproj: Path, read: Callable[[str], VI]) -> Spec:
@@ -188,7 +208,7 @@ def from_aixml(xml_text: str, read: Callable[[str], VI], resolve: Callable[[str]
     for el in root.iter():
         if el.tag in ("Structure",):
             notes.append(f"a {el.get('_name', 'structure')}: not expressible as a spec")
-        if el.tag == "Node" and el.get("_name") not in _SELECT | _BUILT:
+        if el.tag == "Node" and el.get("_name") not in _SELECT | _BUILT | _CHECKS:
             notes.append(f"node {el.get('_name')!r}: not expressible as a spec")
     if any(n.startswith(("a ", "node ")) for n in notes):
         return Spec({}, notes + ["edit the AIXML instead (subskills/hand-written-aixml.md)"])
@@ -405,10 +425,15 @@ def from_aixml(xml_text: str, read: Callable[[str], VI], resolve: Callable[[str]
                     assertion["delta"] = value(dl[1].get("type", ""), dl[1].get("value", ""))
                 if assertion["actual"] is None:
                     notes.append("equal: the actual value is not a step output")
+            elif kind_name == "pass if":
+                assertion |= _checked(ins.get("Pass?", ""), prod, ref)
+                if "actual" not in assertion:
+                    return Spec({}, notes + ["Pass If: not expressible as a spec; edit the AIXML instead "
+                                             "(subskills/hand-written-aixml.md)"])
             elif kind_name == "error":
                 codes = ref(ins.get("Error Codes", ""), False)
                 assertion["codes"] = (value(codes[1].get("type", ""), codes[1].get("value", ""))
-                                      if isinstance(codes, tuple) else [])
+                                      if isinstance(codes, tuple) else codes or [])
                 src = step_of.get(ins.get("Assert error", ""))
                 if src is not None:
                     assertion["after"] = src[0]

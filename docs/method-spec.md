@@ -148,9 +148,13 @@ One per spec:
 
 - `verify`: `Verify.vi` on the mock wire.
 - `equal`: Pass If Equal. `actual` is a step output; the `expected` constant
-  is typed from it; `delta` is optional.
+  is typed from it; `delta` is optional. An `expected` of `"NaN"` on a floating
+  point output places `Not A Number/Path/Refnum?` and Pass If, because `Pass
+  If Equal.vim` fails on NaN against NaN. JSON has no NaN, so it is text.
+- `contains`: the string `actual` holds the text `expected`: `Search/Split
+  String` and Pass If, with the actual string as its `Message`.
 - `error`: Pass If Specific Error, placed after the last step that is not
-  Destroy or Close, or after step `after`. The steps after it take its error
+  Destroy or Close, or after step `after`. A code may be a case field. The steps after it take its error
   out.
 
 A second assertion of the same behaviour is added to the written AIXML by
@@ -241,7 +245,7 @@ What it reads:
   several mocks, and `Clear Errors.vi` on the error chain (`expect_error`)
   give the value or key they came from.
 - Assertions: Pass If Equal (actual, expected, delta), Pass If Specific
-  Error (codes, after), Verify. A missing Description gives a note: write
+  Error (codes, after), Verify, and the Pass If of a `contains` or a NaN check. A missing Description gives a note: write
   one. A second assertion gives a note, because a spec holds one.
 
 What it refuses: a structure or any other node (a pattern built at run time

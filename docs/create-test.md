@@ -14,10 +14,11 @@ project_folder)` makes a new test class from LUnit's own template in
 ### Checks before anything is written
 
 - `project` is a `.lvproj`; the class name is a valid file name;
-  `<folder>\<class_name>\` does not exist or is empty; the server is not
+  `<folder>\<class_name>\` does not exist or holds no file (empty folders in
+  it are removed); the server is not
   running in another project; `fields` only with `parameterized`; each field
-  is valid, as for `lunit_add_parameter`; the project folder has no empty
-  names.
+  is valid, as for `lunit_add_parameter`, and the new class may use its
+  typedef; the project folder has no empty names.
 - `<folder>\<class_name>\` leaves at least 70 of the 259 characters Windows
   and LabVIEW allow, for the method file names. The skeleton refuses a
   method path over 259 characters.
@@ -44,6 +45,9 @@ XML), else `Tests`.
 **Result:** the class path, the project folder, the fields (parameterized)
 and the next step.
 
+**On an error in any step** the half-made class is taken out of the project
+and its folder is deleted, so the call can be repeated.
+
 The `.lvproj` changes beyond the new item: LabVIEW 2026 adds
 `NI.LV.All.SaveVersion` and saves `Dependencies` empty when the project was
 opened by VI Server without loading its members. LabVIEW fills the
@@ -68,18 +72,21 @@ Inputs: `Project Path`, `Folder` (the class folder), `Class Name` (without
 `.lvclass`), `Plain?`, `Project Folder`, `error in`.
 Outputs: `Class Path`, `error out`.
 
-1. Parameterized only: `Create Folder` `<Folder>\Private` (the template keeps
+1. `Project:Open` and `{LV.Project} Save`, before anything is written. A
+   project that LabVIEW cannot save (error 1019: it holds a new VI that was
+   never saved) stops the VI here.
+2. Parameterized only: `Create Folder` `<Folder>\Private` (the template keeps
    `Build Parameters.vi` there).
-2. `LVClass.Open` the template in `<vi.lib>\..\resource\Astemes\LUnit\Templates\`:
+3. `LVClass.Open` the template in `<vi.lib>\..\resource\Astemes\LUnit\Templates\`:
    `Test Case\Template Test Case.lvclass` or
    `Parameterized Test Case\Template Parameterized Test Case.lvclass`.
-3. `Save a Copy` (Path = `Folder`, New Name = `<Class Name>.lvclass`).
-4. `Remove Template Methods.vi`: the template's test method templates
+4. `Save a Copy` (Path = `Folder`, New Name = `<Class Name>.lvclass`).
+5. `Remove Template Methods.vi`: the template's test method templates
    (`Test Dynamic Test Method.vit`, `Test Static Test Method.vit`) are
    deleted from the class and from the disk.
-5. `Project:Open`, `Find Project Folder.vi` (`Project Folder`), `AddItem`
-   (Type `LVClass`) on that folder item, `{LV.Project} Save`.
-6. Close every reference.
+6. `Find Project Folder.vi` (`Project Folder`), `AddItem` (Type `LVClass`) on
+   that folder item, `{LV.Project} Save`.
+7. Close every reference.
 
 The add-on's own **New Parameterized Test...** VI
 (`<LabVIEW>\project\LUnit\New Parameterized Test Case.vi`) opens a file
@@ -133,6 +140,7 @@ started again, or left empty by a run that stopped.
    (the layout `lunit_create_test` makes), otherwise the `.lvclass` and its
    member files only. A folder that holds another `.lvclass`, `.lvlib` or
    `.lvproj` is never deleted.
+3. The server's project is reloaded, so that LabVIEW drops the class.
 
 **Answer:** the removed class, its project folder, and the deleted files or
 folder.
@@ -156,6 +164,6 @@ answers with an error, and nothing is saved.
 
 ### Known limit
 
-The class can stay in LabVIEW's memory until the project is closed.
-Creating a class with the same name again in the same session may need a
-LabVIEW restart (error 1357 or 1051).
+While the project is also open in the IDE, the class stays in LabVIEW's
+memory until that project is closed. Creating a class with the same name
+before that answers error 1357 or 1051.

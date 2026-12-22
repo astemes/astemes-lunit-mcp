@@ -108,6 +108,8 @@ Read one when its situation comes up, not before:
      `Read Voltage returns 0.1234 V for reply +0.1234V (manual 4.2)`.
    - A parameterized case's `Scenario` names what sets it apart from the
      other cases, not a number (subskills/parameterized-tests.md).
+   - Put every step on the error wire, or on another wire from the step
+     before it. LabVIEW runs unconnected nodes in any order.
 6. **Readable.**
    - No free labels or comments on the diagram.
    - Label every constant, with its unit (`Expected voltage (V)`).
@@ -172,9 +174,10 @@ Read one when its situation comes up, not before:
 
 To generate a method again, a second generate to the same path fails with
 error 1357. Fix it like this:
-1. `lunit_remove_test_method`.
+1. `lunit_remove_test_method`. Write the new spec first: it is allowed
+   while the old method exists, and a refused spec then loses nothing.
 2. Close the project in the provider.
-3. Load the project again, then write, convert and add as above.
+3. Load the project again, then convert and add as above.
 
 Never load project VIs without their project.
 

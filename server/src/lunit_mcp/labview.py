@@ -2,7 +2,8 @@
 
 Each message is a 4-byte big-endian length followed by a LabVIEW flattened
 1D string array: an I32 count, then an I32 length and the bytes of each
-string. Requests are [command, args...]; replies are [code, payload].
+string. LabVIEW strings are bytes: what is not UTF-8 travels as surrogate
+escapes and comes back unchanged. Requests are [command, args...]; replies are [code, payload].
 """
 
 from __future__ import annotations
@@ -26,10 +27,15 @@ class NotRunning(Exception):
     pass
 
 
+class ConnectionLost(Exception):
+    """The connection broke during a call: whether LabVIEW carried the command
+    out is unknown."""
+
+
 def flatten(fields: list[str]) -> bytes:
     out = [struct.pack(">i", len(fields))]
     for f in fields:
-        b = f.encode("utf-8")
+        b = f.encode("utf-8", errors="surrogateescape")
         out.append(struct.pack(">i", len(b)))
         out.append(b)
     return b"".join(out)
@@ -41,7 +47,7 @@ def unflatten(data: bytes) -> list[str]:
     for _ in range(n):
         (ln,) = struct.unpack_from(">i", data, pos)
         pos += 4
-        fields.append(data[pos:pos + ln].decode("utf-8", errors="replace"))
+        fields.append(data[pos:pos + ln].decode("utf-8", errors="surrogateescape"))
         pos += ln
     return fields
 
@@ -94,6 +100,8 @@ class LabVIEW:
         # stopped mid-call, and sending a mutating command again is unsafe.
         try:
             reply = self._roundtrip(fields)
+        except OSError as e:
+            raise ConnectionLost(f"the connection to LabVIEW broke during {command!r} ({e})") from e
         finally:
             self.close()
         code, payload = (reply + ["", ""])[:2]

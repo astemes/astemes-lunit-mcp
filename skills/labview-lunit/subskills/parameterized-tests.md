@@ -17,6 +17,10 @@ Behaviours that differ in their steps get plain methods.
   - Name each field for what it holds, with the unit.
   - Types: `DBL`, `SGL`, `I32`, `U16`, ..., `bool`, `string`, `path`, `enum`
     (with `items`), a `.ctl` typedef path.
+  - Give the code's own `.ctl` for a value whose terminal has a typedef
+    (`lunit_terminals` names it), so the case follows the typedef. For an
+    array, give a `.ctl` that holds the array.
+  - Never label a field `Parameters`.
   - A field that no method uses should not exist.
 - **`Scenario`.** Every parameterized class has a string field `Scenario`
   first. It is the case's name in the run report, so a failing case must
@@ -25,11 +29,15 @@ Behaviours that differ in their steps get plain methods.
   `"Upper limit 10 V, datasheet table 3"`. Not `"Case 1"`.
   - Never use `:`: LUnit shows the text after it as a child node in the
     result tree. The case tools refuse it; use `,` or `-`.
-- **Using fields.** In specs, read a field with `"@<field>"`: in step inputs,
-  mock inputs, or `expected`.
+- **Using fields.** In specs, read a field with `"@<field>"`, or
+  `"@<cluster>.<field>"`: in step inputs, mock inputs, or `expected`, also
+  inside a cluster value.
 - **Cases.** Add them with `lunit_set_test_cases(test_class, cases)` or
   `lunit_add_test_case`.
-  - Each case gives every field.
+  - Each case gives every field. A string of binary data is
+    `{"hex": "89504E47"}`.
+  - The same change in many cases is one call: `lunit_update_test_case` with
+    a list of indices or `"all"`.
   - One case tests one condition. Two conditions are two cases.
   - A case's values come from the spec, like any expected value. A value
     built from the spec's format (not an example in it) says so in its

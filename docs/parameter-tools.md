@@ -15,6 +15,10 @@ LUnit runs. The element has one of two shapes:
 | A | The add-on template, so every test made with **New Parameterized Test...** and every class `lunit_create_test` makes | `Parameters.ctl` | Made by `Build Parameters.vi` from one field |
 | B | The add-on's Temperature Converter example (fixture A) | `cluster{string Scenario, Parameters.ctl Parameters}` | Typed into the constant |
 
+A class is shape B only when its element has exactly these two fields and
+`Parameters` is a cluster. The field tools refuse a new field labelled
+`Parameters`.
+
 Tools take and return cases flat (`{"Scenario": .., "<field>": ..}`);
 Python maps them onto the native shape. Classes made by `lunit_create_test`
 are shape A with a first field `Scenario` that `Build Parameters.vi` uses as
@@ -161,12 +165,25 @@ fixture; it saves `Parameters.vi`.
 and `lunit_set_test_cases` read all cases, change them in Python and write
 them all back with `Write Parameters.vi`, which validates and saves.
 
+- Before the write, Python compares the cases with the fields and names every
+  missing or unknown field with its path (`#3: missing State.Power; unknown
+  State.Powr`).
+- `lunit_update_test_case` changes one case, a list of cases or `"all"`. A
+  nested cluster may be given in part; its other fields keep their values.
+- A string that is binary data goes in as `{"hex": "89504E47"}`. JSONtext
+  converts JSON text (UTF-8) to the system's code page, one byte per
+  character, so each byte is sent as the character that code page gives it.
+- `\u` escapes are sent with uppercase hex digits; JSONtext does not read
+  lowercase ones.
+
 - Inserting or removing a case shifts the index prefix of later scenario
   names; the result says so.
-- A `Scenario` with `:` is refused: LUnit makes the part after it a child
-  node in the result tree.
+- A new `Scenario` with `:` is refused: LUnit makes the part after it a child
+  node in the result tree. A name that is stored already does not block an
+  edit of other cases.
 - Results show the changed case with the name LUnit will show (from
-  `Scenario Names.vi`), not the whole list.
+  `Scenario Names.vi`), not the whole list, and the stored `Scenario` too
+  when `Build Parameters.vi` names the case from another field.
 
 ## Field tools
 
@@ -180,7 +197,8 @@ The Python server (`server.py`, `params.py`):
 
 1. **Check everything before touching anything.** The label (not empty, no
    dots, tabs or line breaks), whether the field exists or is a duplicate,
-   the type, the enum items and the default against the type. Only
+   the type, the enum items, the default against the type, and whether the
+   test class may use a typedef (its access scope). Only
    top-level fields can be edited. In shape B, `Scenario` is not a
    parameter. The last field cannot be removed, nor the field that names
    the cases (`Scenario`, or `Input` in a class without it). A field edit
@@ -193,7 +211,8 @@ The Python server (`server.py`, `params.py`):
    saves it. On any error it reverts the control and saves nothing.
 4. **`save_changed`** → `Save Changed VIs.vi`, then **reload the project**:
    stop the server VI, which closes its project, and start it again.
-5. **Write the cases**, remapped by label. Add: the new field gets the
+5. **Check that the field is there**, then **write the cases**, remapped by
+   label. Add: the new field gets the
    default value (for a typedef or `like:` field, the default LabVIEW gave
    it). Remove and rename: from the cases read in step 2. `Write
    Parameters.vi` validates them as always.
@@ -258,6 +277,12 @@ to a freshly loaded class.
 
 ## Known limits
 
+- A new field cannot be an array of a basic type. Make a `.ctl` that holds
+  the array and give its path as the field type.
+- An agent sends every new or replaced case in the call. There is no input
+  from a file, because test cases live only in `Parameters.vi`
+  ([ADR 0001](decisions/0001-test-data-in-parameters-vi.md)); for the same
+  change in many cases use `lunit_update_test_case` with a list or `"all"`.
 - An edit while the developer has `Parameters.vi` open with unsaved changes
   is refused (5301); an edit while it is open without changes is untested.
 - Whether LVCompare shows a write as a change to the constant only, and

@@ -96,6 +96,11 @@ writing tests meets are in the skill's provider table.
   error 1357. Stop the server and restart LabVIEW first.
 - A failed validation or convert keeps that VI name in memory (1051) until
   LabVIEW restarts.
+- A VI without the trailer `<?lvmcp pane="4815"?>` after `</VI>` gets the
+  station's default pane pattern, where the same `conIdx` numbers are other
+  slots. Every file in `aixml/` has it.
+- `lvai_create_class` can write duplicate items into a `.lvproj` that is open
+  in the IDE. Compare the `.lvproj` in git after it.
 - The generator refuses a new VI with no required input. For a VI whose
   inputs must all be recommended (a LabVIEWCLI entry point), generate it
   once with the input required, then regenerate it with the input

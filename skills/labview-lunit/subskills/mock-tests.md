@@ -1,7 +1,8 @@
 # Tests with an LMock mock
 
-LMock (lmock.astemes.com) makes a mock class from a class or interface. The
-mock inherits from it, so the code under test accepts it.
+LMock (lmock.astemes.com) makes a mock class from an interface. The
+mock inherits from it, so the code under test accepts it. A class that is
+not an interface cannot be mocked.
 `lmock_create_mock` adds three kinds of VI:
 - `Create.vi`;
 - one override per dynamic dispatch method, which records the call;
@@ -21,8 +22,9 @@ inputs. Its only assertion is `Verify.vi`.
 ```
 
 Give `when` replies for the calls the code needs to finish without error. A
-success reply keeps errors away from `Verify.vi`. An error reaching it makes
-LUnit report ERROR instead of a result.
+success reply keeps the code on its normal path. With an error reply the
+server clears the error before `Verify.vi`, so "logs the failed call" is a
+call test like any other.
 
 **A reply test.** It checks what the code does with a reply. It sets no
 `expect` and calls no `Verify.vi`. Its one assertion is one of:
@@ -62,7 +64,9 @@ Pass the mock into the code under test where the code receives the
 collaborator. Usually that is the constructor:
 `{"vi": ".../Create.vi", "in": {"Serial": "@mock"}}`.
 
-The mock wire runs through every mock step to `Verify.vi` by itself.
+The mock wire runs through every mock step to `Verify.vi` by itself. Code
+that takes two collaborators gets two mocks with `"mocks"`
+([../references/method-spec.md](../references/method-spec.md)).
 
 ## Mocks and cases
 

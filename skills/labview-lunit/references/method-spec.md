@@ -66,9 +66,38 @@ it elsewhere, give `"after": <step index>`.
 | `{"hex": "89504E47"}` | binary data in a string (a PNG, a waveform), byte by byte |
 | `{"json": {"action": "set", "voltage": 2}}` | in `expect.in` only: a JSON request body, matched by content (any spacing, `2` = `2.000`), not as exact text. The other string inputs of that call are still matched exactly. Use it when the documents give the fields but not the formatting; do not read the code to find the formatting |
 | `{"json": {"voltage": "@Voltage"}}` | in a parameterized class: a case field's value inside the JSON body (a String, Boolean or number field), filled in at run time |
+| `{"class": "C:/p/Driver/Driver.lvclass"}` | the class's default object: the start for a class with no constructor, or an expected object |
+| `"2026-01-31T12:00:00Z"` | a time stamp, always with its time zone |
+| `{"State": "@State", "Power": 1.5}` | a cluster with any of the values above in its fields; give every field. Arrays work the same way |
+| `{"contains": "VOLT"}`, `{"exact": "MEAS?"}` | in `expect.in` only: the string input holds, or is, this text |
 
-Class inputs that you do not give are filled from their chain: the object of
-the code under test, or the mock. Error wires are threaded for you.
+Class inputs that you do not give are filled with the latest object of
+their class (or a child of it), or the mock. Error wires are threaded for
+you.
+
+- **Typedefs.** Terminals show their typedef. An `expected` value gets the
+  type of `actual`, typedefs included, so whole clusters and enum arrays
+  compare as they are.
+- **Error input.** To start a step with an error, give its `error in` as a
+  value: `{"status": true, "code": 7, "source": "test"}`.
+
+## A step that is expected to fail
+
+When a step returns an error by design and later steps must still run, add
+`"expect_error": true` to it: the error is cleared after the step. Do not
+leave the error terminals of a helper off to get around the error: without a
+wire LabVIEW may run the helper before the steps it depends on. A mock's
+error reply and an assertion on `"@error out.code"` need nothing: the server
+clears the error before the assertion.
+
+## Several mocks
+
+```json
+"mocks": {"Port": {"class": ".../Mock Serial.lvclass", "when": [...]},
+          "Log": {"class": ".../Mock Log.lvclass", "expect": {...}}},
+"steps": [{"vi": ".../Create.vi", "in": {"Serial": "@Port", "Log": "@Log"}}, ...],
+"assert": {"kind": "verify", "mock": "Log", "description": "..."}
+```
 
 ## Parameterized
 

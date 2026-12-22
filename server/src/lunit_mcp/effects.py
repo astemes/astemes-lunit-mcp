@@ -82,6 +82,7 @@ class Effect:
 class Report:
     effects: list[Effect] = field(default_factory=list)
     seams: dict[str, set[str]] = field(default_factory=dict)  # class -> methods
+    own: set[str] = field(default_factory=set)      # dynamic dispatch into the class itself
     visited: int = 0
     truncated: bool = False
 
@@ -201,6 +202,8 @@ def walk(root: Path, nodes_of: Callable[[Path], str], limit: int = 400) -> Repor
                 if owner and owner not in self_classes:
                     rep.seams.setdefault(owner, set()).add(cp.name)
                     next_seam = next_seam or owner
+                elif owner:
+                    rep.own.add(cp.name)
             queue.append((cp, chain + [cp.name], next_seam))
     return rep
 
@@ -226,6 +229,10 @@ def format_report(root: Path, rep: Report) -> str:
                         if direct else "") + "):")
         for cls in sorted(rep.seams):
             lines.append(f"  {cls}: {', '.join(sorted(rep.seams[cls]))}")
+    if rep.own:
+        lines.append("Dynamic dispatch methods of the class itself (a child class can override "
+                     "them; for a class that is meant to be inherited, test it through a test "
+                     "double child that you write): " + ", ".join(sorted(rep.own)))
     if behind:
         lines.append("Side effects behind a seam (the default implementation; a mock "
                      "replaces them):")

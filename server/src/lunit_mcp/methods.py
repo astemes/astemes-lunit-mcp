@@ -54,12 +54,14 @@ _SCALAR = {
     "I8": ("int8", "0"), "I16": ("int16", "0"), "I32": ("int32", "0"), "I64": ("int64", "0"),
     "U8": ("uint8", "0"), "U16": ("uint16", "0"), "U32": ("uint32", "0"), "U64": ("uint64", "0"),
     "String": ("string", ""), "Boolean": ("bool", "false"), "Path": ("path", ""),
+    "Timestamp": ("timestamp", ""),
 }
 
 
 class _Node:
     def __init__(self) -> None:
         self.type = ""
+        self.typedef = ""
         self.items: list[str] = []
         self.kids: dict[str, _Node] = {}
         self.elem: _Node | None = None
@@ -71,7 +73,7 @@ def _tree(fields_text: str) -> _Node:
     for line in fields_text.replace("\r", "").split("\n"):
         if not line.strip():
             continue
-        path, typ, _td, items = (line.split("\t") + ["", "", ""])[:4]
+        path, typ, td, items = (line.split("\t") + ["", "", ""])[:4]
         node, parts, i = root, path.split("."), 0
         while i < len(parts):
             part = parts[i]
@@ -88,6 +90,7 @@ def _tree(fields_text: str) -> _Node:
                     break
             i += 1
         node.type = typ
+        node.typedef = td
         node.items = [x for x in items.split(_ITEM_SEP) if x]
     return root
 
@@ -127,7 +130,7 @@ def parameters(fields_text: str) -> _Node:
     """The Parameters.ctl node: the whole tree in shape A, the Parameters
     sub-cluster in shape B (Scenario + Parameters)."""
     root = _tree(fields_text)
-    if SCENARIO in root.kids and PARAMS in root.kids and root.kids[PARAMS].kids:
+    if set(root.kids) == {SCENARIO, PARAMS} and root.kids[PARAMS].kids:
         return root.kids[PARAMS]
     return root
 
@@ -142,6 +145,12 @@ def stand_in(fields_text: str) -> tuple[str, str, list[str]]:
 
 def _a(s: str) -> str:
     return escape(s, {'"': "&quot;"})
+
+
+def esc_str(s: str) -> str:
+    """Text as an AIXML string: control characters, commas and backslashes as
+    \\XX (a bare backslash would be read as the start of such an escape)."""
+    return "".join("\\%02X" % ord(ch) if ord(ch) < 32 or ch in ",\\" else ch for ch in s)
 
 
 def skeleton(name: str, description: str, fields_text: str | None,
@@ -160,7 +169,7 @@ def skeleton(name: str, description: str, fields_text: str | None,
         in_type, in_val, fields = stand_in(fields_text)
         # The case name is for the run report, not for the test.
         fields = [f for f in fields if f != "Scenario"] or fields
-    lines = [f'<VI _name="{_a(name)}" description="{_a(description)}">',
+    lines = [f'<VI _name="{_a(name)}" description="{_a(esc_str(description))}">',
              f'  <Control _name="{IN}" conIdx="11" connection="required" '
              f'outputs="value:4100.value" type="{_a(in_type)}" uid="4100" uid_parent="root" '
              f'value="{_a(in_val)}"/>']

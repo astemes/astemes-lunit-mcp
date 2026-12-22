@@ -50,7 +50,7 @@ Defaults until Anton decides otherwise: the default implementation is a new
 class that wraps today's calls; new files go next to the class under test,
 in its library, the interface and the default class in their own folders.
 
-## Setup and Teardown
+## Setup, Teardown and helper VIs
 
 Tests that need a precondition (a file deleted or written, a backup
 restored) must get it from the class fixture, not from the order of the
@@ -59,9 +59,21 @@ agent puts the fixture in the methods. Wanted: a tool that creates the
 class's `Setup.vi` and/or `Teardown.vi` override (dynamic dispatch, class
 terminals, error wire) from a short spec of steps (no assertion), with every
 step on the error wire, and makes them class members. The skill then says
-when to use them (real I/O the user approved, shared state). Done when a
+when to use them (real I/O the user approved, shared state). The same tool
+makes a helper VI that several methods share a private member of the class;
+a loose helper lands in the project root. Done when a
 test class with a file precondition is generated with its fixture in
 Setup/Teardown and the methods hold only the behaviour under test.
+
+## Cases computed at run time
+
+A test that must cover what exists when it runs (every child of a class,
+every file of a protocol) needs cases from a VI, not from the constant.
+Wanted: a named "case source" VI, a member of the test class that returns the
+array of cases, that `Parameters.vi` calls in place of the constant. The case
+tools then list the cases (`Scenario Names.vi` runs `Parameters.vi`) and
+refuse to edit them (5300). Done when such a class is made and run without a
+hand step.
 
 ## Coverage gaps
 
@@ -116,13 +128,10 @@ that catch a deliberate behaviour change.
 
 ## Smaller items
 
-- `lunit_spec_from_aixml`: name the new call target when the called VI was
-  renamed, from `lunit_find_affected`'s rename data.
 - The BROKEN report: name the node each broken wire's terminals belong to
   (per terminal `Owner`, cast to `SubVI`, `VI Name`).
-- Measure in LabVIEW that methods from `lunit_write_test_methods` and from
-  `lunit_test_method_skeleton`, without `error in`, generate, get added and
-  run.
+- Array field types (`DBL[]`) in `lunit_create_test` and
+  `lunit_add_parameter`, from carriers in `Field Types.ctl`.
 - The scripting VIs move into a `LUnit MCP Scripting.lvlib`.
 - Fixtures B and C need their projects and test classes
   ([fixtures/README.md](../fixtures/README.md)).

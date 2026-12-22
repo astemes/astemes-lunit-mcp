@@ -159,3 +159,4 @@
   <Indicator _name="Fields" conIdx="3" connection="recommended" inputs="value:218.text" type="string" uid="700" uid_parent="root" value=""/>
   <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:221.err" type="cluster{bool.status,int32.code,string.source}" uid="701" uid_parent="root" value="[false,0,]"/>
 </VI>
+<?lvmcp pane="4815"?>

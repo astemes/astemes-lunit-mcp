@@ -10,6 +10,7 @@ import functools
 import json
 import os
 import re
+import shutil
 import tempfile
 import threading
 import time
@@ -29,13 +30,14 @@ from . import effects as E
 from . import impact as I
 from . import inject as J
 from . import respec as R
+from . import scope as SC
 from . import setup as SU
 from . import launcher
 from . import params as F
 from . import methods as M
 from . import project as P
 from . import spec as S
-from .labview import DEFAULT_PORT, LabVIEW, LabVIEWError, NotRunning
+from .labview import DEFAULT_PORT, ConnectionLost, LabVIEW, LabVIEWError, NotRunning
 from .report import parse
 
 REPO = Path(__file__).resolve().parents[3]
@@ -112,6 +114,15 @@ _lock = threading.Lock()
 _KEEP_REPORTS = os.environ.get("LUNIT_MCP_KEEP_REPORTS", "") not in ("", "0")
 
 
+def _idle_stop_ms() -> int:
+    """LUNIT_MCP_IDLE_STOP_S: the server VI stops after this long without a
+    call and lets go of the VIs it holds; the next call starts it again."""
+    try:
+        return max(0, int(float(os.environ.get("LUNIT_MCP_IDLE_STOP_S", "300")) * 1000))
+    except ValueError:
+        return 300_000
+
+
 # Project to auto-start the server VI in when nothing answers. Set by
 # LUNIT_MCP_PROJECT or by the last lunit_start_server call.
 _project: str | None = os.environ.get("LUNIT_MCP_PROJECT") or None
@@ -153,7 +164,7 @@ def _call(cmd: str, *args: str) -> str:
             except NotRunning as e:
                 if not _project:
                     raise RuntimeError(f"{e} Or call lunit_start_server(project).") from None
-                launcher.start(_project, _lv.port)
+                launcher.start(_project, _lv.port, idle_stop_ms=_idle_stop_ms())
                 return _lv.call(cmd, *args)
         except NotRunning as e:
             raise RuntimeError(str(e)) from None
@@ -167,7 +178,17 @@ def _short_error(e: LabVIEWError) -> str:
     if "<ERR>" in msg:
         msg = msg.split("<ERR>", 1)[1]
     msg = " ".join(msg.split())
-    return f"LabVIEW error {e.code}: {msg[:400]}"
+    hint = _HINTS.get(e.code, "")
+    return f"LabVIEW error {e.code}: {msg[:400]}" + (f" ({hint})" if hint else "")
+
+
+# What an error code means here, when LabVIEW's own text does not say it.
+_HINTS = {
+    1019: "the project holds a new VI that was never saved; the user saves or closes the "
+          "untitled VI, then call again",
+    1357: "LabVIEW still has a file of that path in memory; lunit_stop_server, close the "
+          "project in the IDE if it is open there, then call again",
+}
 
 
 def _path(p: str) -> str:
@@ -178,9 +199,25 @@ def _read(test_class: str) -> list[dict[str, Any]]:
     return C.loads(_call("read_cases", _path(test_class)))
 
 
-def _write(test_class: str, new: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    C.check_names(new)
-    return C.loads(_call("write_cases", _path(test_class), C.dumps(new)))
+def _write(test_class: str, new: list[dict[str, Any]],
+           old: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
+    """Write all cases. old: the cases stored now; their names are not checked."""
+    C.check_names(new, old)
+    new = C.check(new, _call("describe", _path(test_class)))
+    text = C.dumps(new)
+    try:
+        return C.loads(_call("write_cases", _path(test_class), text))
+    except ConnectionLost as e:
+        # The write may have landed: read back, so nobody adds a case twice.
+        try:
+            now = _read(test_class)
+        except Exception:
+            raise RuntimeError(f"{e}. The cases could not be read back: call "
+                               "lunit_get_test_cases before you write again.") from None
+        if C.same(now, new):
+            return now
+        raise RuntimeError(f"{e}. The cases were not written: Parameters.vi holds "
+                           f"{len(now)} cases, not the {len(new)} sent. Call again.") from None
 
 
 def _names(test_class: str) -> list[str] | None:
@@ -253,7 +290,7 @@ def _reload() -> None:
     with _lock:
         _lv.close()
         launcher.stop(_lv.port)
-        launcher.start(_project, _lv.port)
+        launcher.start(_project, _lv.port, idle_stop_ms=_idle_stop_ms())
 
 
 def _refuse_unsaved(cls: str, members: list[str]) -> None:
@@ -285,9 +322,14 @@ def _change_field(test_class: str, op: str, label: str, arg: str, items: list[st
     _call("edit_field", cls, str(F.OPS[op]), label, arg, *items)
     _call("save_changed", cls, *members)
     _reload()
+    now = _fields(cls).labels
+    if (arg_label := {"add": label, "rename": arg}.get(op)) and arg_label not in now:
+        raise RuntimeError(f"LabVIEW did not add the field {arg_label!r} to Parameters.ctl; its fields "
+                           f"are {', '.join(now)}. The cases were not touched.")
     try:
-        out = _write(cls, new_cases(_read(cls)))
-    except RuntimeError as e:
+        cur = _read(cls)
+        out = _write(cls, new_cases(cur), cur)
+    except (RuntimeError, ValueError, KeyError) as e:
         raise RuntimeError(f"Parameters.ctl was changed and saved, but the cases were not "
                            f"written: {e}. Fix the cases with lunit_set_test_cases.") from None
     report = F.parse_report(_call("save_changed", cls, *members))
@@ -307,6 +349,7 @@ def lunit_add_parameter(test_class: str, label: str, type: str,
     f = _fields(test_class)
     F.check_add(f, label)
     arg, its = F.argument(type, items, f)
+    _check_typedefs([arg], Path(_path(test_class)))
     value = F.zero(type, items) if default is None else F.check_default(type, items, default)
 
     def remap(after):
@@ -340,6 +383,13 @@ def lunit_rename_parameter(test_class: str, old_label: str, new_label: str) -> s
     before = _read(test_class)
     return _change_field(test_class, "rename", old_label, new_label, [],
                          lambda after: F.rename_field(before, old_label, new_label))
+
+
+def _check_typedefs(args: list[str], cls: Path) -> None:
+    """Refuse a field typedef that the test class may not use."""
+    for a in args:
+        if a.startswith("typedef:") and (why := SC.refusal(Path(a[8:]), cls)):
+            raise ValueError(f"{why}. Nothing was changed.")
 
 
 def _use_project(project: str) -> str:
@@ -388,11 +438,40 @@ def lunit_create_test(project: str, class_name: str, folder: str,
         raise ValueError(f"class name too long for this folder: {target} leaves {room} characters "
                          f"for method file names (need {METHOD_ROOM}; Windows and LabVIEW stop at "
                          f"{MAX_PATH}). Use a shorter class name; nothing was written.")
-    if target.exists() and any(target.iterdir()):
+    if any(p.is_file() for p in target.rglob("*")):
         raise ValueError(f"folder is not empty: {target}")
+    _check_typedefs([a for _, a, _ in adds], target / f"{class_name}.lvclass")
     proj = _use_project(project)
     vfolder = _check_project_folder(P.test_folder(Path(proj)) if project_folder is None
                                     else project_folder)
+    # Create Folder needs the folder itself to be missing.
+    for d in sorted((p for p in target.rglob("*") if p.is_dir()), reverse=True):
+        d.rmdir()
+    if target.exists():
+        target.rmdir()
+    try:
+        return _create_test(proj, target, class_name, parameterized, vfolder, adds, removes)
+    except RuntimeError as e:
+        raise RuntimeError(f"{e}. {_undo_create(proj, target, class_name, vfolder)}") from None
+
+
+def _undo_create(proj: str, target: Path, class_name: str, vfolder: str) -> str:
+    """Take a half-made class out of the project and off the disk."""
+    cls = target / f"{class_name}.lvclass"
+    try:
+        if any(c == cls for _, c in P.class_folders(Path(proj))):
+            _call("remove_item", proj, str(cls), vfolder)
+        _reload()
+        if target.exists():
+            shutil.rmtree(target)
+    except Exception as e:
+        return (f"The half-made class {cls} could not be removed ({e}); remove it from the "
+                "project in the IDE, delete its folder and call again")
+    return "The half-made class was removed again; nothing is left of it"
+
+
+def _create_test(proj: str, target: Path, class_name: str, parameterized: bool, vfolder: str,
+                 adds: list[tuple[str, str, list[str]]], removes: list[str]) -> str:
     made = _call("create_test", proj, str(target), class_name,
                  "0" if parameterized else "1", vfolder)
     cls = Path(made) if made else target / f"{class_name}.lvclass"
@@ -404,7 +483,7 @@ def lunit_create_test(project: str, class_name: str, folder: str,
     named = _call("name_by", str(cls), F.NAME_FIELD).split()
     if named != [F.NAME_FIELD]:
         raise RuntimeError(f"Build Parameters.vi was not pointed at {F.NAME_FIELD} (it unbundles "
-                           f"{named}); the class is at {cls} and needs a look")
+                           f"{named})")
     for label, arg, items in adds:
         _call("edit_field", str(cls), str(F.OPS["add"]), label, arg, *items)
     for label in removes:
@@ -416,6 +495,10 @@ def lunit_create_test(project: str, class_name: str, folder: str,
     _call("save_changed", str(cls), *members)
     _reload()
     report = F.parse_report(_call("save_changed", str(cls), *members))
+    have, want = set(_fields(str(cls)).labels), {label for label, _, _ in adds}
+    if not want <= have or have & set(removes):
+        raise RuntimeError(f"Parameters.ctl has the fields {', '.join(sorted(have))}, not "
+                           f"{', '.join(sorted(want | {F.NAME_FIELD}))}")
     lines.append(C.describe(_call("describe", str(cls))))
     lines += F.report_lines(report)
     lines.append("0 cases; add them with lunit_add_test_case. The class has no test method "
@@ -426,8 +509,8 @@ def lunit_create_test(project: str, class_name: str, folder: str,
 @_tool()
 def lmock_create_mock(project: str, interface: str, mock_name: str = "",
                       folder: str = "", project_folder: str | None = None) -> str:
-    """Create an LMock mock class of a class or interface (what the
-    right-click Mock... menu does), for dependency injection in tests: the
+    """Create an LMock mock class of an interface (what the right-click
+    Mock... menu does), for dependency injection in tests: the
     mock inherits the interface, overrides each dynamic dispatch method to
     record the call, and gets a "When <method>" VI per method to set the
     outputs that call returns. mock_name defaults to "Mock <interface name>";
@@ -439,6 +522,12 @@ def lmock_create_mock(project: str, interface: str, mock_name: str = "",
     src = Path(_path(interface))
     if src.suffix.lower() != ".lvclass" or not src.is_file():
         raise ValueError(f"not a .lvclass file: {src}")
+    if not P.is_interface(src):
+        raise ValueError(f"{src.name} is a class, not an interface. A mock already inherits LMock's "
+                         "Mock.lvclass and LabVIEW allows one parent class, so LMock mocks "
+                         "interfaces only. Mock an interface that the class implements, ask the "
+                         "user to extract one, or write a child class that overrides the "
+                         "methods as a test double")
     name = mock_name or f"Mock {src.stem}"
     F.check_class_name(name)
     proj_file = Path(_path(project))
@@ -454,7 +543,12 @@ def lmock_create_mock(project: str, interface: str, mock_name: str = "",
     vfolder = _check_project_folder(P.mock_folder(Path(proj)) if project_folder is None
                                     else project_folder)
     cls = target / f"{name}.lvclass"
-    files = [f for f in _call("create_mock", str(src), str(cls), proj, vfolder).splitlines() if f]
+    try:
+        files = [f for f in _call("create_mock", str(src), str(cls), proj, vfolder).splitlines() if f]
+    except RuntimeError:
+        if target.is_dir() and not any(target.iterdir()):
+            target.rmdir()
+        raise
     lines = [f"created {cls}", f"project folder: {vfolder or '(root)'}",
              f"{len(files)} files:"] + [f"  {Path(f).name}" for f in files]
     lines.append("In a test: create the mock, set expectations (LMock One/Exactly/... then "
@@ -569,7 +663,7 @@ def lunit_find_affected(project: str, changed: list[str], transitive: bool = Tru
 
     def broken(vi: Path) -> list[str]:
         rep = _broken_report(vi)
-        return [l.strip() for l in rep.splitlines() if l.strip().startswith("broken wire")]
+        return [l.strip() for l in rep.splitlines() if l.strip().startswith(("broken wire", "error:"))]
 
     rep = I.find(proj, chs, lambda p: _call("nodes", str(p)), transitive=transitive)
     return I.format_report(rep, broken)
@@ -647,12 +741,15 @@ def _terminals(vi_path: str) -> S.VI:
 @_tool()
 def lunit_terminals(vi: str) -> str:
     """The connector pane of a VI, short: its qualified name, then one line
-    per terminal "<in|out> <label>: <type>" (* = required). Use it for
+    per terminal "<in|out> <label>: <type>" (* = required), with the class of
+    an object and the typedef of a value. Use it for
     calls you write by hand; lunit_write_test_methods reads them itself."""
     v = _terminals(vi)
     lines = [v.name]
     for t in sorted(v.terms, key=lambda t: (t.out, t.idx)):
-        lines.append(f"{'out' if t.out else 'in '} {t.label}{'*' if t.rule == 1 else ''}: {t.type}")
+        td = t.node.typedef if t.node is not None else ""
+        lines.append(f"{'out' if t.out else 'in '} {t.label}{'*' if t.rule in (1, 4) else ''}: "
+                     + (t.cls or t.type) + (f" (typedef {td})" if td else ""))
     return "\n".join(lines)
 
 
@@ -661,7 +758,7 @@ def lunit_write_test_methods(test_class: str, specs: list[dict[str, Any]]) -> st
     """Write the complete AIXML of one or more test methods from short specs,
     with every terminal, type, constant and wire filled in from the VIs
     themselves (docs/method-spec.md). Nothing is written if any spec is
-    wrong. Then: open the listed VIs in the project once, convert each AIXML
+    wrong or a VI is out of the test class's access scope. Then: open the listed VIs in the project once, convert each AIXML
     into its VI with your code-generation tool (the short convert, no
     validation needed), and finish them all with lunit_add_test_methods.
 
@@ -678,8 +775,14 @@ def lunit_write_test_methods(test_class: str, specs: list[dict[str, Any]]) -> st
     "@<case field>" (parameterized class), "@<output label>" or
     "@<step>.<output label>", "@<output>#size" (elements of an array, bytes of
     a string). In a {"json": ...} body "@<case field>" is the case's value.
-    Class inputs not given take the object of their
-    chain. A When VI's input "error out" is the error the mocked call returns.
+    The same values work for single fields of a cluster input ({"State":
+    "@State", "Power": 1}) and elements of an array; {"class": "<.lvclass>"} is a
+    class's default object; a time stamp is ISO 8601 with a time zone. Class
+    inputs not given take the latest object of their class. A step with
+    "expect_error": true has its error cleared after it. An expected string
+    input may be {"json": ...}, {"contains": "text"} or {"exact": "text"}.
+    Several mocks: "mocks": {"Port": {...}, ...}, passed on as "@Port", and
+    "assert": {"mock": "Port"} for the one to verify. A When VI's input "error out" is the error the mocked call returns.
     assert kinds: "verify" (the mock's expectation; a call test has no other
     assertion), "equal" (expected, actual, optional delta), "error" (codes;
     checked after the last step that is not Destroy/Close, or after step
@@ -691,18 +794,24 @@ def lunit_write_test_methods(test_class: str, specs: list[dict[str, Any]]) -> st
         raise ValueError("specs: at least one")
     cls = _class_path(test_class)
     fields = _call("describe", str(cls)) if M.is_parameterized(cls) else None
-    built, loaded, seen = [], [], set()
+    is_a = _inheritance()
+    built, loaded, seen, exists = [], [], set(), []
     for i, spec in enumerate(specs):
-        b = S.Builder(lambda p: _terminals(p), fields, VILIB)
+        b = S.Builder(lambda p: _terminals(p), fields, VILIB, is_a)
         try:
             xml = b.build(spec)
         except ValueError as e:
             raise ValueError(f"spec {i} ({spec.get('name', '?')}): {e}") from None
+        for p in b.loaded:
+            if not Path(_path(p)).is_relative_to(VILIB) and (why := SC.refusal(Path(_path(p)), cls)):
+                raise ValueError(f"spec {i} ({spec.get('name', '?')}): {why}")
         name = spec["name"].strip()
         vi = cls.parent / (name if name.lower().endswith(".vi") else name + ".vi")
         _check_length(vi, "method")
-        if vi.exists() or vi.name.lower() in seen:
-            raise ValueError(f"spec {i}: already exists: {vi}")
+        if vi.name.lower() in seen:
+            raise ValueError(f"spec {i}: two specs are named {vi.stem}")
+        if vi.exists():
+            exists.append(vi.name)
         seen.add(vi.name.lower())
         built.append((vi, xml))
         loaded += b.loaded
@@ -723,8 +832,25 @@ def lunit_write_test_methods(test_class: str, specs: list[dict[str, Any]]) -> st
             continue
         owner = next((str(c) for c in q.parent.glob("*.lvclass")), str(q))
         open_first.setdefault(owner, str(q))
+    if exists:
+        lines.append("Already there: remove with lunit_remove_test_method before you convert: "
+                     + ", ".join(exists))
+    if _project:
+        lines.append(f"Project, for a converter that takes one: {_project}")
     return ("\n".join(lines) + "\nOpen first, in the project (one per class): "
             + "; ".join(open_first.values()) + "\nThen: lunit_add_test_methods(test_class, vi_paths)")
+
+
+def _inheritance():
+    """is_a(child, parent) for the classes of the project, by file name."""
+    files = {c.name.lower(): c for c in P.classes(Path(_project))} if _project else {}
+    known: dict[str, set[str]] = {}
+
+    def is_a(child: str, parent: str) -> bool:
+        if child not in known:
+            known[child] = I.ancestors(files.get(child))
+        return parent in known[child]
+    return is_a
 
 
 def _finish(cls: Path, vi_path: str, icon_text: str = "") -> tuple[bool, str]:
@@ -749,16 +875,38 @@ def _finish(cls: Path, vi_path: str, icon_text: str = "") -> tuple[bool, str]:
     return ok, line
 
 
+# The templates LMock generates mocks from are broken by design, and in memory
+# after a mock was created.
+_ALWAYS_BROKEN = ("lmock templates.lvlib:",)
+
+
+def _diagnose(vi: Path) -> tuple[str, list[str], list[tuple[str, str]]]:
+    """Broken Wires.vi: the execution state ("0" is broken), the broken wires of
+    the VI, and every broken VI in the project's memory with its errors."""
+    head, *recs = _call("broken", str(vi)).replace("\r", "").split("\x1e")
+    rows = [r for r in head.split("\n") if r.strip()]
+    state = next((r.split("\t")[1] for r in rows if r.startswith("state\t")), "")
+    broken = []
+    for r in recs:
+        name, _, errs = r.partition("\t")
+        if name.lower().startswith(_ALWAYS_BROKEN):
+            continue
+        broken.append((name, " ".join(errs.split()).strip(" ;")))
+    return state, [r for r in rows if not r.startswith("state\t")], broken
+
+
+def _broken_list(broken: list[tuple[str, str]]) -> list[str]:
+    out = [f"  {n}: {e[:300] or 'no reason given'}" for n, e in broken[:10]]
+    return out + ([f"  ... {len(broken) - 10} more"] if len(broken) > 10 else [])
+
+
 def _broken_report(vi: Path) -> str:
-    """The broken wires of a VI (Broken Wires.vi), one line each: the
-    terminals it joins, the source first."""
+    """Why a VI is broken: its broken wires, one line each (the terminals it
+    joins, the source first), else its errors and the other broken VIs."""
     try:
-        rows = [r for r in _call("broken", str(vi)).replace("\r", "").split("\n") if r.strip()]
+        _, rows, broken = _diagnose(vi)
     except Exception as e:  # the report is a help, not the result
-        return f"  (could not read the broken wires: {e})"
-    if not rows:
-        return ("  no broken wire: a subVI is missing or broken (was every callee open "
-                "when the VI was generated?)")
+        return f"  (could not read why it is broken: {e})"
     out = []
     for r in rows[:10]:
         parts = [p.strip() for p in r.split(";") if p.strip()]
@@ -767,6 +915,14 @@ def _broken_report(vi: Path) -> str:
         out.append(f"  broken wire: {', '.join(src) or '?'} -> {', '.join(sinks) or '?'}")
     if len(rows) > 10:
         out.append(f"  ... {len(rows) - 10} more")
+    mine = [e for n, e in broken if n.split(":")[-1].lower() == vi.name.lower() and e]
+    out += [f"  error: {e[:300]}" for e in mine]
+    others = [(n, e) for n, e in broken if n.split(":")[-1].lower() != vi.name.lower()]
+    if not rows:
+        out.append("  no broken wire: a VI it calls is broken, missing or out of its access scope"
+                   + ("; broken VIs in memory:" if others else
+                      " (was every callee open when the VI was generated?)"))
+        out += _broken_list(others)
     return "\n".join(out)
 
 
@@ -783,8 +939,10 @@ def lunit_add_test_methods(test_class: str, vi_paths: list[str], run: bool = Tru
     results = [_finish(cls, p) for p in vi_paths]
     lines = [l for _, l in results]
     if not all(ok for ok, _ in results):
-        lines.append("BROKEN: a broken wire joins two terminals of different types; fix the "
-                     "spec value or the output it reads, remove the method and write it again")
+        if any("broken wire:" in l and "no broken wire:" not in l for l in lines):
+            lines.append("A broken wire joins two terminals of different types: fix the spec value "
+                         "or the output it reads, remove the method and write it again")
+        lines.append("The tests were not run")
     elif run:
         lines.append(lunit_run_tests(str(cls)))
     return "\n".join(lines)
@@ -820,26 +978,52 @@ def lunit_add_test_method(test_class: str, vi_path: str, icon_text: str = "") ->
 
 
 @_tool()
-def lunit_remove_test_method(test_class: str, method: str) -> str:
-    """Remove a test method from its class and delete the file: for a
-    temporary method (the negative check of a mock test) or to start a
-    method again. method: the VI name ("Test X.vi") or path; it must start
-    with "Test". After this, a VI of the same name can be generated at the
-    same path again."""
+def lunit_remove_test_method(test_class: str, method: str | list[str]) -> str:
+    """Remove a test method, or a list of them, from its class and delete the
+    file: for a temporary method (the negative check of a mock test) or to
+    start a method again. method: the VI name ("Test X.vi") or path; it must
+    start with "Test". After this, a VI of the same name can be generated at
+    the same path again."""
     cls = _class_path(test_class)
-    name = Path(_path(method)).name
-    if not name.lower().endswith(".vi"):
-        name += ".vi"
-    if not re.match(r"_*test", name, re.I):
-        raise ValueError(f"{name}: only test methods (names starting with Test) are removed")
-    if not (cls.parent / name).is_file():
-        raise ValueError(f"no {name} in {cls.parent}")
-    # Match Pattern's special characters only; ( ) | and spaces are literal there.
-    pattern = "^" + re.sub(r"([.*+?\[\]^$\\~])", r"\\\1", name) + "$"
-    out = [n for n in _call("remove_members", str(cls), pattern).splitlines() if n]
-    if out != [name]:
-        raise RuntimeError(f"removed {out or 'nothing'}; expected {name}")
-    return f"removed {name} from {cls.name} and deleted the file"
+    names = []
+    for m in [method] if isinstance(method, str) else method:
+        name = Path(_path(m)).name
+        if not name.lower().endswith(".vi"):
+            name += ".vi"
+        if not re.match(r"_*test", name, re.I):
+            raise ValueError(f"{name}: only test methods (names starting with Test) are removed")
+        if not (cls.parent / name).is_file():
+            raise ValueError(f"no {name} in {cls.parent}")
+        names.append(name)
+    if not names:
+        raise ValueError("no method to remove")
+    for name in names:
+        # Match Pattern's special characters only; ( ) | and spaces are literal there.
+        pattern = "^" + re.sub(r"([.*+?\[\]^$\\~])", r"\\\1", name) + "$"
+        out = [n for n in _call("remove_members", str(cls), pattern).splitlines() if n]
+        if out != [name]:
+            raise RuntimeError(f"removed {out or 'nothing'}; expected {name}")
+    line = f"removed {', '.join(names)} from {cls.name} and deleted the file{'s' * (len(names) > 1)}"
+    return line + _unload(cls, names)
+
+
+def _unload(cls: Path, names: list[str]) -> str:
+    """LabVIEW keeps a removed member in memory while its project is open, and
+    Save All would write the file back. Close and open the project, and say
+    so when the IDE still holds it."""
+    if _project:
+        _reload()
+    held = []
+    for name in names:
+        try:
+            _call("terminals", str(cls.parent / name))
+            held.append(name)
+        except RuntimeError:
+            pass
+    return ("" if not held else
+            f"\nLabVIEW still has {', '.join(held)} in memory because the project is open in the "
+            "IDE: Save All would write it back. The user closes and reopens the project, or "
+            "answers no to saving it")
 
 
 @_tool()
@@ -873,6 +1057,7 @@ def lunit_remove_test_class(project: str, test_class: str) -> str:
     plan = I.removal(proj, cls)
     _call("remove_item", str(proj), str(cls), plan.folder)
     deleted = I.delete_class_files(plan)
+    _reload()   # LabVIEW lets go of the class, so its name is free again
     return (f"removed {cls.name} from project folder {plan.folder or '(root)'}\n"
             f"deleted {deleted}")
 
@@ -894,27 +1079,44 @@ def lunit_add_test_case(test_class: str, case: dict[str, Any],
                         insert_at: int | None = None) -> str:
     """Add one case. case is flat: {"Scenario": "...", "<field>": value, ...}
     with every Parameters.ctl field (omit Scenario if the test has none).
-    Enums take the item name. NaN/Infinity/-Infinity are allowed. Expected
+    Enums take the item name. NaN/Infinity/-Infinity are allowed; a string that is binary data is
+    {"hex": "89504E47"}. Expected
     values must come from a spec or physics, not from running the code.
     insert_at: index (default: end). Later scenario indices shift."""
     cs = _read(test_class)
     new_case = C.to_native(case, cs, _fields(test_class).shape_b)
     i = len(cs) if insert_at is None else max(0, min(insert_at, len(cs)))
+    old = list(cs)
     cs.insert(i, new_case)
-    out = _write(test_class, cs)
+    out = _write(test_class, cs, old)
     shift = "" if i == len(out) - 1 else f"; cases after #{i} moved up by 1"
     return f"{len(out)} cases; added {_one(test_class, out, i)}{shift}"
 
 
 @_tool()
-def lunit_update_test_case(test_class: str, index: int, fields: dict[str, Any]) -> str:
-    """Change fields of one case; other fields keep their values. fields is
-    flat, e.g. {"Expected Out": 0.5} or {"Scenario": "new name"}."""
+def lunit_update_test_case(test_class: str, index: int | list[int] | str,
+                           fields: dict[str, Any]) -> str:
+    """Change fields of one case, of several (a list of indices) or of "all";
+    other fields keep their values. fields is flat, e.g. {"Expected Out": 0.5}
+    or {"Scenario": "new name"}; a nested cluster may be given in part:
+    {"State": {"Power": 2}}."""
     cs = _read(test_class)
-    i = _index(index, len(cs))
-    cs[i] = C.merge(cs[i], fields)
-    out = _write(test_class, cs)
-    return f"{len(out)} cases; updated {_one(test_class, out, i)}"
+    if index == "all":
+        which = list(range(len(cs)))
+    elif isinstance(index, (int, str)):
+        which = [_index(int(index), len(cs))]
+    else:
+        which = sorted({_index(int(i), len(cs)) for i in index})
+    if not which:
+        raise ValueError("no case to update")
+    old = list(cs)
+    for i in which:
+        cs[i] = C.merge(cs[i], fields)
+    out = _write(test_class, cs, old)
+    lines = C.listing(out, _names(test_class))
+    if len(which) == 1:
+        return f"{len(out)} cases; updated {lines[which[0]]}"
+    return f"{len(out)} cases; updated {len(which)}\n" + "\n".join(lines[i] for i in which)
 
 
 @_tool()
@@ -922,8 +1124,9 @@ def lunit_remove_test_case(test_class: str, index: int) -> str:
     """Remove one case by index. Later scenario indices shift down."""
     cs = _read(test_class)
     i = _index(index, len(cs))
+    old = list(cs)
     gone = cs.pop(i)
-    out = _write(test_class, cs)
+    out = _write(test_class, cs, old)
     shift = "" if i == len(out) else f"; cases after #{i} moved down by 1"
     return f"{len(out)} cases; removed {C.case_line(i, gone)}{shift}"
 
@@ -934,7 +1137,7 @@ def lunit_set_test_cases(test_class: str, cases: list[dict[str, Any]]) -> str:
     bulk edits; returns the new list."""
     cur = _read(test_class)
     shape_b = _fields(test_class).shape_b
-    out = _write(test_class, [C.to_native(c, cur, shape_b) for c in cases])
+    out = _write(test_class, [C.to_native(c, cur, shape_b) for c in cases], cur)
     return f"{len(out)} cases written\n" + _list(test_class, out)
 
 
@@ -955,16 +1158,20 @@ def lunit_run_tests(target: str) -> str:
     tpath = Path(_path(target))
     report = Path(tempfile.gettempdir()) / f"lunit-mcp-{uuid.uuid4().hex[:12]}.xml"
     t0 = time.perf_counter()
-    _call("run_tests", str(tpath), str(report))
+    try:
+        _call("run_tests", str(tpath), str(report))
+    except RuntimeError as e:
+        if "error 1003" in str(e):
+            raise RuntimeError("\n".join([f"nothing ran, LUnit's runner is broken: {e}"]
+                                         + _why_nothing_ran(tpath))) from None
+        raise
     wall = time.perf_counter() - t0
     try:
         res = parse(report.read_text(encoding="utf-8", errors="replace"))
     except FileNotFoundError:
         return "\n".join([
             "LUnit wrote no report: nothing ran. Usually a test method, or a class it "
-            "loads, is broken (LUnit cannot load the class). Find which with "
-            "lunit_find_affected(project, changed=[...]) and repair it."]
-            + _override_hints(tpath))
+            "loads, is broken (LUnit cannot load the class)."] + _why_nothing_ran(tpath))
     finally:
         if not _KEEP_REPORTS:
             try:
@@ -996,6 +1203,21 @@ def lunit_run_tests(target: str) -> str:
     if any(f.status.lower() == "broken" for f in res.failures):
         lines += _override_hints(tpath)
     return "\n".join(lines)
+
+
+def _why_nothing_ran(target: Path) -> list[str]:
+    """The broken VIs in memory: one broken override of Test Case or
+    Parameterized Test Case in any loaded test class stops every run."""
+    hints = _override_hints(target)
+    try:
+        broken = _diagnose(launcher.START_VI.with_name("Run Tests.vi"))[2]
+    except Exception:
+        broken = []
+    if broken:
+        return ["Broken VIs in memory (a broken member of any loaded test class can stop every "
+                "run; repair or remove it, then lunit_stop_server and start again):"] \
+            + _broken_list(broken) + hints
+    return hints or ["Find the broken method with lunit_find_affected(project, changed=[...])."]
 
 
 def _override_hints(target: Path) -> list[str]:
@@ -1051,7 +1273,7 @@ def lunit_start_server(project: str) -> str:
     _project = _path(project)
     with _lock:
         _lv.close()
-        out = launcher.start(_project, _lv.port)
+        out = launcher.start(_project, _lv.port, idle_stop_ms=_idle_stop_ms())
         _check_server_project()
         return out
 

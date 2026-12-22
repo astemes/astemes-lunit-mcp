@@ -13,8 +13,10 @@ agent ──stdio/MCP──▶ Python server ──TCP 127.0.0.1──▶ LUnit 
 ## `LUnit MCP Server.vi`
 
 - Front panel: `Port` (default 58431), `Idle Stop (ms)` (default 0, off),
-  `Stop`. `Idle Stop` ends the VI after that long without a connection; it
-  is for automated tests, which cannot press `Stop`.
+  `Stop`. `Idle Stop` ends the VI after that long without a connection. The
+  Python server sets it from `LUNIT_MCP_IDLE_STOP_S` (300 s): a server that
+  nobody calls lets go of the project and of every VI it has loaded, and the
+  next tool call starts it again (about 5 s).
 - `Project Path`: set by `Start LUnit MCP Server.vi` to the project it
   opened. The `project` command returns it, and the Python server refuses
   every command when it differs from the project of the call: the scripting
@@ -67,9 +69,9 @@ agent ──stdio/MCP──▶ Python server ──TCP 127.0.0.1──▶ LUnit 
 | `nodes` | VI path | one line per diagram node, nested ones too: class, label, callee path | `Read Diagram Nodes.vi` ([side-effects.md](side-effects.md)) |
 | `remove_members` | class path, pattern | removed file names | `Remove Class Members.vi` |
 | `name_by` | class path, field | the unbundled names in `Build Parameters.vi` after the change | `Name Scenarios By Field.vi` ([create-test.md](create-test.md)) |
-| `broken` | VI path | one line per broken wire: its terminal names, the source marked `>` | `Broken Wires.vi` ([test-methods.md](test-methods.md)) |
+| `broken` | VI path | the execution state, one line per broken wire, and every broken VI in memory with its errors | `Broken Wires.vi` ([test-methods.md](test-methods.md#why-a-method-is-broken-broken-wiresvi)) |
 | `remove_labels` | VI path | one line per free label: class, deleted or kept | `Remove Free Labels.vi` ([create-test.md](create-test.md)) |
-| `terminals` | VI path | the VI's qualified name, then per connector pane terminal a 0x1E-led line `T idx in/out rule label` and its Describe Type rows | `Read Terminals.vi` ([method-spec.md](method-spec.md)) |
+| `terminals` | VI path | the VI's qualified name, its pane pattern, then per connector pane terminal a 0x1E-led line `T idx in/out rule label class` and its Describe Type rows | `Read Terminals.vi` ([method-spec.md](method-spec.md)) |
 | `unsaved` | VI or control paths... | names with unsaved changes, one per line | `Unsaved VIs.vi` |
 | `save_changed` | class path, member VI paths... | one line per VI: name, saved/unchanged, execution state | `Save Changed VIs.vi` |
 | `finish_method` | class path, VI path, icon text | `retyped N`, `error out N`, `icon <msg>`, `state S`, one per line | `Finish Test Method.vi` ([test-methods.md](test-methods.md)) |
@@ -114,9 +116,13 @@ server would suppress every IDE dialog for as long as the server runs. The
 operation ends seconds after the start, and the server keeps the project
 open with its own reference.
 
-A start error inside the server VI (port in use, project not opened) stops
-it before `Ready`; the start VI then returns error 5320 after 30 s, and the
-Python launcher reports the exit code with the CLI log.
+Before it starts LabVIEWCLI, the Python launcher binds the port once itself.
+If that fails, it names the cause (another program, or a range Windows has
+reserved) and `LUNIT_MCP_PORT`, and starts nothing.
+
+A start error inside the server VI (project not opened) stops it before
+`Ready`; the start VI then returns error 5320 after 30 s, and the Python
+launcher reports the exit code with the CLI log.
 
 Python starts it detached and polls `ping` (`server/src/lunit_mcp/launcher.py`):
 
@@ -158,6 +164,8 @@ The environment variables that override the defaults are in
   means the server stopped, and a mutating command must not run twice).
   Checks first that the server runs in the call's project. If nothing
   listens, the tool error says how to start it.
+- When the connection breaks during a write of cases, it reads the cases
+  back and answers from what `Parameters.vi` holds: written, or not written.
 - Checks everything it can from the files (`.lvproj`, `.lvlib`, `.lvclass`
   XML) before it sends a command that writes.
 - Add, update and remove of single cases are read-modify-write on top of
@@ -178,8 +186,9 @@ listed once, with the methods it failed in (`#3 "Net X": failed in Test A,
 Test B (2 of 3)`), its parameters, and each assertion's expected and actual
 text and Description from the report, so the agent can tell whether the
 expected value or the code is wrong without opening files. When a broken
-method keeps LUnit from loading a class, it says so, names overrides that
-are missing after an interface change, and points to `lunit_find_affected`.
+method keeps LUnit from loading a class, it says so, lists the broken VIs in
+memory with their errors, and names overrides that are missing after an
+interface change.
 
 ### Low token use
 

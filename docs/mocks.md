@@ -25,7 +25,11 @@ The method spec builder writes this chain ([method-spec.md](method-spec.md)).
 Generates the mock with LMock's own generator, what the right-click
 **Mock...** menu does, without the dialog.
 
-- `interface`: the `.lvclass` (class or interface) to mock.
+- `interface`: the `.lvclass` of the interface to mock. A class that is not
+  an interface is refused: the mock inherits LMock's `Mock.lvclass`, and
+  LabVIEW allows one parent class (the generator answers error 1704). Mock an
+  interface that the class implements, or write a child class as a test
+  double.
 - `mock_name`: default `Mock <interface name>`.
 - `folder`: the disk folder the mock's folder goes into; default the parent
   of the interface's folder (a sibling folder, as in LMock's examples). It is
@@ -33,7 +37,8 @@ Generates the mock with LMock's own generator, what the right-click
 - `project_folder`: default the virtual folder that holds most `Mock ...`
   classes, else `<test folder>/Test Doubles`.
 
-**Checks before anything is written:** the interface is a `.lvclass` file;
+**Checks before anything is written:** the interface is a `.lvclass` file
+that is an interface (`NI.LVClass.IsInterface`);
 the name is a valid file name; the mock's folder does **not** exist; the
 server is not running in another project. LMock's generator VIs have
 automatic error handling, so an error inside them (for example error 7 for a
@@ -42,6 +47,7 @@ person closes it. The checks keep every known cause ahead of the call.
 
 **Result:** the mock class path, the project folder and the created files
 (the class, `Create`, one VI and one `When` VI per dynamic dispatch method).
+On an error an empty mock folder is removed again.
 
 ### `Create Mock.vi`
 

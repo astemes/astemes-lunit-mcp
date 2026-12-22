@@ -46,6 +46,9 @@ at most `limit` VIs (400):
   or one of its ancestors is a **seam**. The walk still follows the call
   into the class's own implementation; effects found there are listed
   "behind a seam", because a mock replaces them.
+- A dynamic dispatch call into the VI's own class or an ancestor is listed
+  apart. LMock cannot replace it; a child class that overrides the method, a
+  test double, can. That fits a class that is made to be inherited.
 
 Result: the effects in the code itself (with the call path), the seams
 (class and methods), and the effects behind seams. When there are effects

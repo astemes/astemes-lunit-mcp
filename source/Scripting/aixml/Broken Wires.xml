@@ -1,4 +1,4 @@
-<VI _name="Broken Wires.vi" description="Lists the broken wires on the block diagram of a VI, for the report of a test method that is not executable (docs/test-methods.md). Wires are found with TRef Traverse for References.vi (class Wire, block diagram, nested structures included). Report: one line per broken wire, the names of the terminals it connects separated by a semicolon and a space, the source terminal marked with a leading &gt;. Unbroken wires give no line. Reads only; the VI reference is closed after the loop.">
+<VI _name="Broken Wires.vi" description="Lists the broken wires on the block diagram of a VI, for the report of a test method that is not executable (docs/test-methods.md). Wires are found with TRef Traverse for References.vi (class Wire, block diagram, nested structures included). Report: the line state TAB Execution:State (0 is broken, 1 idle), then one line per broken wire, the names of the terminals it connects separated by a semicolon and a space, the source terminal marked with a leading &gt;. Unbroken wires give no line. Then, for each VI that is broken in the application instance, the record separator 0x1E, the VI name, TAB and its errors (Get Errors), separated by a semicolon and a space. Reads only; the VI reference is closed after the loop.">
   <Control _name="VI Path" conIdx="11" connection="required" outputs="value:100.value" type="path" uid="100" uid_parent="root" value=""/>
   <Control _name="error in (no error)" conIdx="8" connection="recommended" outputs="value:101.value" type="cluster{bool.status,int32.code,string.source}" uid="101" uid_parent="root" value="[false,0,]"/>
   <Constant _name="Class Name" outputs="value:102.value" type="string" uid="102" uid_parent="root" value="Wire"/>
@@ -7,9 +7,13 @@
   <Constant _name="LF" outputs="value:105.value" type="string" uid="105" uid_parent="root" value="\0A"/>
   <Constant _name="Source mark" outputs="value:106.value" type="string" uid="106" uid_parent="root" value="&gt;"/>
   <Constant _name="Nothing" outputs="value:107.value" type="string" uid="107" uid_parent="root" value=""/>
+  <Constant _name="State tag" outputs="value:120.value" type="string" uid="120" uid_parent="root" value="state\09"/>
+  <Constant _name="State format" outputs="value:121.value" type="string" uid="121" uid_parent="root" value="%d"/>
   <Constant _name="Wire class" outputs="value:108.value" type="ref{LV.Wire}" uid="108" uid_parent="root" value=""/>
   <Node _name="Open VI Reference" inputs="application reference (local):,vi path:100.value,options:,error in (no error):101.value,type specifier VI Refnum (for type only):,password (&quot;&quot;):" outputs="vi reference:110.vi,error out:110.err" uid="110" uid_parent="root"/>
-  <Call target="TRef Traverse for References.vi" inputs="VI Refnum:110.vi,Class Name:102.value,error in (no error):110.err,Traverse Target:103.value,Other Refnum:,Traverse Generated Code (F):" outputs="dup VI Refnum:,References:112.objs,# of Refs:,error out:112.err" uid="112" uid_parent="root"/>
+  <Node _name="Property Node" fields="read+Execution\3AState" type="{LV.VI}" inputs="reference:110.vi,error in (no error):110.err" outputs="Execution\3AState:122.state,reference out:,error out:122.err" uid="122" uid_parent="root"/>
+  <Node _name="Format Into String" inputs="initial string:,error in:,input 1:122.state,format string:121.value" outputs="resulting string:123.s,error out:" uid="123" uid_parent="root"/>
+  <Call target="TRef Traverse for References.vi" inputs="VI Refnum:110.vi,Class Name:102.value,error in (no error):122.err,Traverse Target:103.value,Other Refnum:,Traverse Generated Code (F):" outputs="dup VI Refnum:,References:112.objs,# of Refs:,error out:112.err" uid="112" uid_parent="root"/>
   <Structure _name="For Loop" count="" maxin="" maxout="" uid="200" uid_parent="root">
     <Tunnel _id="In1" inputs="value:112.objs" mode="index" outputs="value:201.o" uid="201" uid_parent="200"/>
     <Tunnel _id="In2" inputs="value:104.value" outputs="value:202.sep" uid="202" uid_parent="200"/>
@@ -72,8 +76,33 @@
     </Structure>
     <Tunnel _id="Out1" inputs="value:222.line" mode="index" outputs="value:290.lines" uid="290" uid_parent="200"/>
   </Structure>
-  <Node _name="Concatenate Strings" inputs="string:290.lines" outputs="concatenated string:500.s" uid="500" uid_parent="root"/>
-  <Node _name="Close Reference" inputs="reference:110.vi,error in (no error):208.err" outputs="error out:501.err" uid="501" uid_parent="root"/>
-  <Indicator _name="Report" conIdx="3" connection="recommended" inputs="value:500.s" type="string" uid="600" uid_parent="root" value=""/>
+  <Node _name="Concatenate Strings" inputs="string:120.value,string:123.s,string:105.value,string:290.lines" outputs="concatenated string:500.s" uid="500" uid_parent="root"/>
+  <Constant _name="Record" outputs="value:130.value" type="string" uid="130" uid_parent="root" value="\1E"/>
+  <Constant _name="Tab" outputs="value:131.value" type="string" uid="131" uid_parent="root" value="\09"/>
+  <Node _name="Property Node" fields="read+OwningApp" type="{LV.VI}" inputs="reference:110.vi,error in (no error):208.err" outputs="OwningApp:502.app,reference out:,error out:502.err" uid="502" uid_parent="root"/>
+  <Node _name="Invoke Node" target="Get Broken VI List" type="{LV.Application}" inputs="reference:502.app,error in (no error):502.err" outputs="reference out:,error out:503.err,Broken VI List:503.names" uid="503" uid_parent="root"/>
+  <Structure _name="For Loop" count="" maxin="" maxout="" uid="800" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:503.names" mode="index" outputs="value:801.n" uid="801" uid_parent="800"/>
+    <Tunnel _id="In2" inputs="value:502.app" outputs="value:802.app" uid="802" uid_parent="800"/>
+    <Tunnel _id="In3" inputs="value:104.value" outputs="value:803.sep" uid="803" uid_parent="800"/>
+    <Tunnel _id="In4" inputs="value:130.value" outputs="value:804.rec" uid="804" uid_parent="800"/>
+    <Tunnel _id="In5" inputs="value:131.value" outputs="value:805.tab" uid="805" uid_parent="800"/>
+    <Node _name="Open VI Reference" inputs="application reference (local):802.app,vi path:801.n,options:,error in (no error):,type specifier VI Refnum (for type only):,password (&quot;&quot;):" outputs="vi reference:806.vi,error out:806.err" uid="806" uid_parent="800"/>
+    <Node _name="Invoke Node" target="Get Errors" type="{LV.VI}" inputs="reference:806.vi,error in (no error):806.err,Call Dangerously?:" outputs="reference out:,error out:807.err,Errors:807.errors,Details:" uid="807" uid_parent="800"/>
+    <Structure _name="For Loop" count="" maxin="" maxout="" uid="820" uid_parent="800">
+      <Tunnel _id="In1" inputs="value:807.errors" mode="index" outputs="value:821.e" uid="821" uid_parent="820"/>
+      <Tunnel _id="In2" inputs="value:803.sep" outputs="value:822.sep" uid="822" uid_parent="820"/>
+      <Node _name="Concatenate Strings" inputs="string:821.e,string:822.sep" outputs="concatenated string:823.s" uid="823" uid_parent="820"/>
+      <Tunnel _id="Out1" inputs="value:823.s" mode="index" outputs="value:824.l" uid="824" uid_parent="820"/>
+    </Structure>
+    <Node _name="Concatenate Strings" inputs="string:804.rec,string:801.n,string:805.tab,string:824.l" outputs="concatenated string:808.s" uid="808" uid_parent="800"/>
+    <Node _name="Close Reference" inputs="reference:806.vi,error in (no error):807.err" outputs="error out:809.err" uid="809" uid_parent="800"/>
+    <Node _name="Unbundle By Name" fields="status" inputs="input cluster:809.err" outputs="status:" uid="810" uid_parent="800"/>
+    <Tunnel _id="Out1" inputs="value:808.s" mode="index" outputs="value:811.l" uid="811" uid_parent="800"/>
+  </Structure>
+  <Node _name="Concatenate Strings" inputs="string:500.s,string:811.l" outputs="concatenated string:504.s" uid="504" uid_parent="root"/>
+  <Node _name="Close Reference" inputs="reference:110.vi,error in (no error):503.err" outputs="error out:501.err" uid="501" uid_parent="root"/>
+  <Indicator _name="Report" conIdx="3" connection="recommended" inputs="value:504.s" type="string" uid="600" uid_parent="root" value=""/>
   <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:501.err" type="cluster{bool.status,int32.code,string.source}" uid="601" uid_parent="root" value="[false,0,]"/>
 </VI>
+<?lvmcp pane="4815"?>

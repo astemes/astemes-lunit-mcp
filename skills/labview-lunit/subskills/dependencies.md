@@ -5,8 +5,11 @@ the call path of each one.
 
 - **Behind a seam.** The effect is reached through a dynamic dispatch call
   on an object the code receives (a constructor input or a VI input).
-  - Make an LMock mock of that class or interface with
+  - If it is an interface, make an LMock mock with
     `lmock_create_mock(project, interface)` and inject it.
+  - If it is a class, mock an interface that it implements when the code
+    receives that interface. Otherwise the code has to change: ask, as
+    below.
   - Reuse a mock the project already has.
   - Do not ask the user.
   - Then read [mock-tests.md](mock-tests.md).
@@ -21,4 +24,8 @@ the call path of each one.
     - as an **input of the VI under test**, for a single call or a pure
       function with one effect.
   - The user decides. Do not change production code yourself.
+- **Dynamic dispatch methods of the class itself.** The class is made to be
+  inherited. Test it through a test double: a small child class in the Test
+  Doubles folder that overrides those methods with fixed answers. The code
+  under test does not change.
 - **No effects.** Pure code needs nothing.

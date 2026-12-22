@@ -20,12 +20,22 @@ Spec (JSON object):
                {"vi": "<path>/Destroy.vi"}],
      "assert": {"kind": "verify", "description": "..."}}
 
+Several mocks: "mocks": {"Port": {"class": ..., "when": [...]}, ...} instead
+of "mock"; each is passed on as "@Port". Verify checks the one with an
+"expect", or the one that "assert": {"mock": "Port"} names.
+
 Values in "in": a JSON literal (typed from the terminal), {"value": v,
 "label": "Expected voltage (V)"} for a labelled constant, "@mock" for the
 mock, "@<field>" for a field of the parameterized case, "@<n>.<output>"
 for an output of step n (0-based), "@<output>" for the latest step output
-with that label. Class inputs that are not given take the object of their
-chain: the mock's for mock calls, the code under test's for steps.
+with that label, {"class": "<path>.lvclass"} for a class's default object.
+The same values work for the fields of a cluster and the elements of an
+array. Class inputs that are not given take the latest object of the same
+class (or a child class) in their chain: the mock's for mock calls, the
+code under test's for steps.
+
+"expect_error": true on a step clears its error, so the later steps and the
+assertion run.
 
 Assertions: {"kind": "verify"}; {"kind": "equal", "expected": v,
 "actual": "@Voltage", "delta": d}; {"kind": "error", "codes": [5003],
@@ -38,6 +48,7 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import datetime, timezone
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
@@ -55,7 +66,7 @@ _IS_ERR = re.compile(r"^error (in|out)", re.I)
 class Term:
     idx: int
     out: bool
-    rule: int          # 1 required, 2 recommended, 3 optional
+    rule: int          # 1 required, 2 recommended, 3 optional, 4 dynamic dispatch, 0 unknown
     label: str
     type: str          # AIXML type, or CLASS
     default: str = ""
@@ -63,12 +74,14 @@ class Term:
     kids: list[str] = field(default_factory=list)   # cluster element labels, in order
     elem_kids: bool = False
     node: Any = None       # methods._Node of the type, for selecting elements
+    cls: str = ""          # qualified class name ("Lib.lvlib:Motor.lvclass"), "" if unknown
 
 
 @dataclass
 class VI:
     name: str          # as LabVIEW calls it: "Driver.lvclass:Read Voltage.vi"
     terms: list[Term]
+    path: str = ""
 
     @property
     def target(self) -> str:
@@ -122,8 +135,8 @@ def parse_terminals(report: str) -> VI:
         label = head[4]
         root = M._tree(rows)
         node = root.kids.get(label) or next(iter(root.kids.values()), None)
-        t = Term(idx=int(head[1]), out=head[2] == "out", rule=int(head[3] or 2), label=label,
-                 type="")
+        t = Term(idx=int(head[1]), out=head[2] == "out", rule=int(head[3] or 0), label=label,
+                 type="", cls=head[5].strip(":") if len(head) > 5 else "")
         if node is None or node.type == CLASS:
             t.type = CLASS
         else:
@@ -140,14 +153,17 @@ def parse_terminals(report: str) -> VI:
 
 # --- AIXML literals ---------------------------------------------------------
 
-def _esc_str(s: str) -> str:
-    out = []
-    for ch in s:
-        if ord(ch) < 32 or ch in ",\\":
-            out.append("\\%02X" % ord(ch))
-        else:
-            out.append(ch)
-    return "".join(out)
+_esc_str = M.esc_str
+
+
+def _net_label(label: str) -> str:
+    """A terminal label in inputs= / outputs=, where ',' and ':' separate."""
+    return _esc_str(label).replace(":", "\\3A")
+
+
+def _case_net(name: str) -> str:
+    """The net of a case field on the Unbundle By Name of the test case."""
+    return "4110.Parameters." + re.sub(r"[,:]", "_", name)
 
 
 def _split_type(t: str) -> tuple[str, str]:
@@ -179,9 +195,12 @@ def literal(aix_type: str, v: Any) -> str:
     if base == "cluster":
         kids = [p.rsplit(".", 1) for p in _top_split(inner)]
         if isinstance(v, dict):
-            missing = [n for _, n in kids if n not in v]
-            if missing:
-                raise ValueError(f"cluster value lacks {missing}")
+            names = [n for _, n in kids]
+            missing, unknown = [n for n in names if n not in v], [n for n in v if n not in names]
+            if missing or unknown:
+                raise ValueError("; ".join(
+                    ([f"cluster value lacks {missing}"] if missing else [])
+                    + ([f"no field {unknown}; fields: {', '.join(names)}"] if unknown else [])))
             vals = [literal(t, v[n]) for t, n in kids]
         elif isinstance(v, (list, tuple)) and len(v) == len(kids):
             vals = [literal(t, x) for (t, _), x in zip(kids, v)]
@@ -209,6 +228,10 @@ def literal(aix_type: str, v: Any) -> str:
         return _esc_str(v if isinstance(v, str) else json.dumps(v))
     if base == "path":
         return _esc_str(str(v))
+    if base == "timestamp":
+        if v in ("", None):
+            return ""
+        raise ValueError("a time stamp constant is built from its seconds, not written as text")
     if base == "bool":
         return "true" if v in (True, "true", "TRUE", 1) else "false"
     if base in ("double", "single", "extended"):
@@ -216,6 +239,41 @@ def literal(aix_type: str, v: Any) -> str:
     if re.match(r"^u?int\d+$", base):
         return str(int(v))
     raise ValueError(f"no constant for type {aix_type!r}")
+
+
+_EPOCH = datetime(1904, 1, 1, tzinfo=timezone.utc)
+
+
+def seconds(v: Any) -> float:
+    """A JSON time stamp -> LabVIEW seconds (since 1904-01-01 UTC): a number is
+    taken as it is, a string is ISO 8601 with a time zone."""
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        return float(v)
+    try:
+        t = datetime.fromisoformat(re.sub(r"[zZ]$", "+00:00", str(v)))
+    except ValueError:
+        t = None
+    if t is None or t.tzinfo is None:
+        raise ValueError(f"time stamp {v!r}: give ISO 8601 with a time zone "
+                         '("2026-01-31T12:00:00Z") or LabVIEW seconds')
+    return (t - _EPOCH).total_seconds()
+
+
+def _is_ref(v: Any) -> bool:
+    return isinstance(v, str) and len(v) > 1 and v.startswith("@")
+
+
+def _is_class(v: Any) -> bool:
+    return isinstance(v, dict) and set(v) == {"class"}
+
+
+def _typedefs(node: Any) -> tuple:
+    """The typedef names in a type, in order: two types with the same layout
+    but other typedefs are not equal to a malleable Pass If Equal."""
+    if node is None:
+        return ()
+    kids = [k for c in node.kids.values() for k in _typedefs(c)]
+    return ((node.typedef,) if node.typedef else ()) + tuple(kids) + _typedefs(node.elem)
 
 
 # --- JSON request bodies ----------------------------------------------------
@@ -229,6 +287,13 @@ _WS = "[ \t\r\n]*"
 
 def _is_json(v: Any) -> bool:
     return isinstance(v, dict) and set(v) == {"json"}
+
+
+MATCH_KEYS = {"json", "contains", "exact"}   # how an expected string input is matched
+
+
+def _is_match(v: Any) -> bool:
+    return isinstance(v, dict) and len(v) == 1 and set(v) <= MATCH_KEYS
 
 
 def _mp_escape(s: str) -> str:
@@ -294,8 +359,24 @@ def json_pattern(v: Any) -> str:
 
 # --- the builder ------------------------------------------------------------
 
+_PATH = re.compile(r"\.|\[\d+\]")     # what may follow an output label: ".field" or "[2]"
+
+
+def _blank(node: Any) -> Any:
+    """The JSON value of a type's default, for a field that is wired over."""
+    if node.elem is not None:
+        return []
+    if node.kids:
+        return {k: _blank(c) for k, c in node.kids.items()}
+    return "" if node.type in ("String", "Path", "Timestamp") else 0
+
+
 class Builder:
-    def __init__(self, read: Callable[[str], VI], fields_text: str | None, vilib: Path):
+    def __init__(self, read: Callable[[str], VI], fields_text: str | None, vilib: Path,
+                 is_a: Callable[[str, str], bool] | None = None):
+        """is_a(child, parent): does the class child inherit from parent (class
+        file names)? Without it only the same class counts."""
+        self.is_a = is_a or (lambda child, parent: False)
         self.read = read
         self.fields_text = fields_text
         self.vilib = vilib
@@ -303,6 +384,7 @@ class Builder:
         self.uid = 1000
         self.loaded: list[str] = []      # VI paths the provider must have loaded
         self.case_fields: set[str] = set()
+        self.cleared: set[str] = set()   # error nets right after a Clear Errors
 
     def _new(self) -> int:
         self.uid += 10
@@ -330,35 +412,178 @@ class Builder:
                     raise ValueError(f"@{ref}: {SIZE} counts a step output (an array or a "
                                      "string), not a case field")
                 return self._size(base, bt, ref, ctx)
+            if ref in ctx["mocks"]:
+                return ctx["mocks"][ref]
             if ref == "mock":
-                if not ctx.get("mock"):
-                    raise ValueError("@mock used but the spec has no mock")
-                return ctx["mock"]
+                raise ValueError("@mock used but the spec has no mock"
+                                 + (f"; its mocks: {', '.join('@' + m for m in ctx['mocks'])}"
+                                    if ctx["mocks"] else ""))
             m = re.match(r"^(\d+)\.(.+)$", ref)
             if m:
-                key = (int(m.group(1)), m.group(2))
-                if key not in ctx["outs"]:
-                    raise ValueError(f"@{ref}: step {key[0]} has no output {key[1]!r} (yet)")
-                return ctx["outs"][key]
-            for (i, lab), net in reversed(list(ctx["outs"].items())):
-                if lab == ref:
-                    return net
-            for (i, lab), net in reversed(list(ctx["outs"].items())):
-                if ref.startswith(lab) and ref[len(lab):len(lab) + 1] in (".", "["):
-                    return self._select(net, ctx["types"][net], ref[len(lab):], ctx)
+                return self._output(ref, m.group(2), ctx, int(m.group(1)))
+            net = self._output(ref, ref, ctx, None)
+            if net is not None:
+                return net
             if self.fields_text is not None:
                 self.case_fields.add(ref)
-                return f"4110.Parameters.{ref}"
+                return _case_net(ref)
             raise ValueError(f"@{ref}: no step output with that label, and the class is "
                              "not parameterized")
+        if _is_class(v):
+            return self._object(label, v["class"], term, ctx)
         if term.type == CLASS:
-            raise ValueError(f"{label}: a class input takes a wire (@mock or @<output>), "
-                             "not a constant")
+            raise ValueError(f"{label}: a class input takes a wire (@mock or @<output>) or "
+                             '{"class": "<path>.lvclass"} for the default object, not a constant')
+        if term.node is not None and self._composed(v, term.node):
+            return self._compose(v, term.node, label, ctx)
+        if term.type == "timestamp" and v not in ("", None):
+            return self._timestamp(label, v)
         uid = self._new()
         self.lines.append(f'  <Constant _name="{_a(label)}" outputs="value:{uid}.value" '
                           f'type="{_a(term.type)}" uid="{uid}" uid_parent="root" '
                           f'value="{_a(literal(term.type, v))}"/>')
         return f"{uid}.value"
+
+    def _output(self, ref: str, path: str, ctx: dict, step: int | None) -> str | None:
+        """The net of a step output, or of an element of it ("Out.field",
+        "Out[2]"). step None: the latest step that has it. The longest output
+        label that fits wins, so a label may itself hold a dot or a bracket."""
+        hits = [(len(lab), i, lab, net) for (i, lab), net in ctx["outs"].items()
+                if (step is None or i == step)
+                and (path == lab or path.startswith(lab) and _PATH.match(path[len(lab):]))]
+        if not hits:
+            if step is None:
+                return None
+            raise ValueError(f"@{ref}: step {step} has no output {path!r} (yet)")
+        n, _, _, net = max(hits)
+        return self._select(net, ctx["types"][net], path[n:], ctx) if path[n:] else net
+
+    def _object(self, label: str, path: str, term: Term, ctx: dict) -> str:
+        """The default object of a class: a class constant."""
+        p = Path(path)
+        if p.suffix.lower() != ".lvclass" or not p.is_absolute() or not self.is_file(p):
+            raise ValueError(f'{label}: {{"class": ...}} needs the full path of a .lvclass file, '
+                             f"got {path!r}")
+        if term.type != CLASS:
+            raise ValueError(f"{label} is {term.type or 'not a class'}, not a class")
+        if term.cls and not self._fits(p.name, term.cls):
+            raise ValueError(f"{label} is a {term.cls}; {p.name} is not that class or a child of it")
+        uid = self._new()
+        self.lines.append(f'  <Constant _name="{_a(label)}" outputs="value:{uid}.value" '
+                          f'type="ref{{UDClassInst}}" class="{_a(_net_label(str(p)))}" '
+                          f'uid="{uid}" uid_parent="root" value=""/>')
+        net = f"{uid}.value"
+        ctx["cls"][net] = p.name
+        ctx["types"].setdefault(net, Term(0, True, 2, label, CLASS, cls=p.name))
+        return net
+
+    @staticmethod
+    def is_file(p: Path) -> bool:
+        return p.is_file()
+
+    def _timestamp(self, label: str, v: Any) -> str:
+        """A time stamp from its seconds: some code generators drop the value
+        of a time stamp constant."""
+        n = self._const(f"{label} (seconds since 1904-01-01 UTC)", "double", repr(seconds(v)))
+        uid = self._new()
+        self.lines.append(f'  <Node _name="To Time Stamp" inputs="number:{n}" '
+                          f'outputs="Time Stamp:{uid}.v" uid="{uid}" uid_parent="root"/>')
+        return f"{uid}.v"
+
+    def _composed(self, v: Any, node: Any) -> bool:
+        """Does the value of a cluster or array need nodes: a wire, an object or
+        a time stamp somewhere inside?"""
+        if _is_ref(v) or _is_class(v):
+            return True
+        if node.type == "Timestamp":
+            return v not in ("", None)
+        if node.elem is not None:
+            return isinstance(v, (list, tuple)) and any(self._composed(x, node.elem) for x in v)
+        if node.kids:
+            if isinstance(v, dict):
+                return any(self._composed(v[k], c) for k, c in node.kids.items() if k in v)
+            if isinstance(v, (list, tuple)) and len(v) == len(node.kids):
+                return any(self._composed(x, c) for x, c in zip(v, node.kids.values()))
+        return False
+
+    def _compose(self, v: Any, node: Any, label: str, ctx: dict) -> str:
+        """A cluster or array with wires in it. A cluster is a constant with the
+        wired fields bundled in by name; with a class inside there is no such
+        constant, so every field is bundled. An array is built from its elements."""
+        term = Term(0, False, 2, label, "", node=node)
+        try:
+            term.type, term.default = M._type(node)
+        except ValueError:
+            term.type = CLASS if node.type == CLASS else ""
+        term.items = list(node.items)
+        if _is_ref(v) or _is_class(v) or not self._composed(v, node) or not (
+                node.kids or node.elem is not None):
+            if not term.type:
+                raise ValueError(f"{label}: no constant for type {node.type!r}; wire it "
+                                 '("@<output>") or give each field')
+            term.node = None
+            return self._value(v, term, ctx)
+        if node.elem is not None:
+            nets = [self._compose(x, node.elem, f"{label} {i}", ctx) for i, x in enumerate(v)]
+            uid = self._new()
+            self.lines.append(f'  <Node _name="Build Array" inputs="'
+                              f'{",".join(f"element:{n}" for n in nets)}" '
+                              f'outputs="appended array:{uid}.v" uid="{uid}" uid_parent="root"/>')
+            return f"{uid}.v"
+        if not isinstance(v, dict):
+            v = dict(zip(node.kids, v))
+        missing, unknown = [k for k in node.kids if k not in v], [k for k in v if k not in node.kids]
+        if missing or unknown:
+            raise ValueError(f"{label}: " + "; ".join(
+                ([f"cluster value lacks {missing}"] if missing else [])
+                + ([f"no field {unknown}; fields: {', '.join(node.kids)}"] if unknown else [])))
+        wired = [k for k in node.kids if self._composed(v[k], node.kids[k])]
+        if term.type:
+            base = {k: (_blank(c) if k in wired else v[k]) for k, c in node.kids.items()}
+            cuid = self._const(label, term.type, literal(term.type, base))
+            nets = [(k, self._compose(v[k], node.kids[k], k, ctx)) for k in wired]
+            uid = self._new()
+            ins = ",".join(f"{_net_label(k)}:{n}" for k, n in nets)
+            self.lines.append(f'  <Node _name="Bundle By Name" fields="'
+                              f'{_a(",".join(_net_label(k) for k in wired))}" '
+                              f'inputs="{_a(ins)},input cluster:{cuid}" '
+                              f'outputs="output cluster:{uid}.v" uid="{uid}" uid_parent="root"/>')
+            return f"{uid}.v"
+        nets = [(k, self._compose(v[k], c, k, ctx)) for k, c in node.kids.items()]
+        uid = self._new()
+        ins = ",".join(f"element:{n}" for _, n in nets)
+        self.lines.append(f'  <Node _name="Bundle" inputs="{ins}" '
+                          f'outputs="output cluster:{uid}.v" uid="{uid}" uid_parent="root"/>')
+        return f"{uid}.v"
+
+    def _clear(self, err: str | None) -> str | None:
+        """Drop an expected error but keep the order: Clear Errors on the wire."""
+        if not err or err in self.cleared:
+            return err
+        uid = self._new()
+        self.cleared.add(f"{uid}.e")
+        self.lines.append(f'  <Call target="Clear Errors.vi" inputs="error in (no error):{err}" '
+                          f'outputs="error out:{uid}.e" uid="{uid}" uid_parent="root"/>')
+        return f"{uid}.e"
+
+    def _fits(self, have: str, want: str) -> bool:
+        """Can an object of class have be wired to a terminal of class want?"""
+        h, w = have.split(":")[-1].lower(), want.split(":")[-1].lower()
+        return h == w or w == "labview object" or self.is_a(h, w)
+
+    def _chained(self, t: Term, vi: VI, chain: str, ctx: dict) -> str | None:
+        """The object an unnamed class input takes: the latest of its chain
+        whose class fits. When a class is unknown the latest one, as long as
+        the VI has only one class input to fill."""
+        nets = ctx["chain"].get(chain) or []
+        if not nets:
+            return None
+        if t.cls and all(ctx["cls"].get(n) for n in nets):
+            same = t.cls.split(":")[-1].lower()
+            fit = [n for n in nets if ctx["cls"][n].split(":")[-1].lower() == same]
+            fit = fit or [n for n in nets if self._fits(ctx["cls"][n], t.cls)]
+            return fit[-1] if fit else None
+        return nets[-1]
 
     def _size(self, net: str, t: Term, ref: str, ctx: dict) -> str:
         """The number of elements of an array, or of bytes of a string."""
@@ -415,7 +640,7 @@ class Builder:
         """Net of the pattern text of case field name: its value, escaped. In a
         JSON body a string goes in quotes and a number also matches 2.0 for 2."""
         typ = self._field_type(name)
-        net = f"4110.Parameters.{name}"
+        net = _case_net(name)
         if typ == "String":
             esc = self._mp_escape_net(net)
             if not json_text:
@@ -462,21 +687,31 @@ class Builder:
         return {"net": self._concat(nets)}
 
     def _as_patterns(self, vi: VI, given: dict) -> dict:
-        """Inputs of an expected call under Matching String Inputs: JSON values as
-        patterns, other strings as exact patterns (case fields escaped at run time)."""
+        """Inputs of an expected call under Matching String Inputs: {"json": v} by
+        content, {"contains": s} anywhere in the text, {"exact": s} and a plain
+        string as the whole text (case fields escaped at run time)."""
         out = {}
         for label, v in given.items():
             t = vi.term(label, out=False)
-            if _is_json(v):
-                if t.type != "string":
-                    raise ValueError(f'{vi.name}: {label!r} is {t.type}, {{"json": ...}} needs a string')
+            how = next(iter(v)) if _is_match(v) else None
+            if how and t.type != "string":
+                raise ValueError(f'{vi.name}: {label!r} is {t.type}, {{"{how}": ...}} needs a string')
+            if how == "json":
                 out[label] = self._pattern(json_pieces(v, self._is_field), f"{label} (JSON pattern)")
             elif t.type == "string":
                 val, lab = (v["value"], v.get("label")) if isinstance(v, dict) and "value" in v else (v, None)
-                if isinstance(val, str) and val.startswith("@"):
-                    pieces = ["^", ("text", val[1:]), "$"]
+                val = v[how] if how else val
+                if not isinstance(val, str):
+                    raise ValueError(f"{vi.name}: {label!r} needs text, not {val!r}")
+                piece = ("text", val[1:]) if _is_ref(val) else _mp_escape(val)
+                if how == "contains":
+                    if not val:
+                        raise ValueError(f"{vi.name}: {label!r}: an empty contains matches every call")
+                    pieces, lab = [piece], lab or f"{label} (contains)"
+                elif isinstance(piece, str):
+                    pieces = ["^" + piece + "$"]
                 else:
-                    pieces = ["^" + _mp_escape(val) + "$"]
+                    pieces = ["^", piece, "$"]
                 out[label] = self._pattern(pieces, lab or f"{label} (exact pattern)")
             else:
                 out[label] = v
@@ -484,17 +719,30 @@ class Builder:
 
     def _select(self, net: str, term: Term, path: str, ctx: dict) -> str:
         """An element of a cluster or array output: ".field", "[i]", chained."""
-        node, where = term.node, term.label
-        for name, idx in re.findall(r"\.([^.\[\]]+)|\[(\d+)\]", path):
+        node, where, rest = term.node, term.label, path
+        while rest:
             if node is None:
                 raise ValueError(f"@{term.label}{path}: {where} has no elements")
+            m = re.match(r"\[(\d+)\]", rest)
+            idx, name = (m.group(1) if m else ""), ""
+            if m:
+                rest = rest[m.end():]
+            elif rest.startswith("."):
+                # A label may hold dots and brackets ("Z [mm]"): the longest one that fits.
+                fit = [k for k in node.kids if rest[1:].startswith(k)
+                       and (len(rest) == len(k) + 1 or _PATH.match(rest[len(k) + 1:]))]
+                name = max(fit, key=len) if fit else re.split(r"\.|\[\d+\]", rest[1:])[0]
+                rest = rest[len(name) + 1:]
+            if not m and not name:
+                raise ValueError(f"@{term.label}{path}: expected .<field> or [<index>] at {rest!r}")
             uid = self._new()
             if name:
                 if name not in node.kids:
                     raise ValueError(f"@{term.label}{path}: {where} has no field {name!r}; "
                                      f"fields: {', '.join(node.kids)}")
-                self.lines.append(f'  <Node _name="Unbundle By Name" fields="{_a(name)}" '
-                                  f'inputs="input cluster:{net}" outputs="{_a(name)}:{uid}.v" '
+                nl = _a(_net_label(name))
+                self.lines.append(f'  <Node _name="Unbundle By Name" fields="{nl}" '
+                                  f'inputs="input cluster:{net}" outputs="{nl}:{uid}.v" '
                                   f'uid="{uid}" uid_parent="root"/>')
                 node, where = node.kids[name], f"{where}.{name}"
             else:
@@ -517,6 +765,10 @@ class Builder:
         ctx["types"][net] = t
         return net
 
+    def _note_object(self, chain: str, net: str, cls: str, ctx: dict) -> None:
+        ctx["chain"].setdefault(chain, []).append(net)
+        ctx["cls"][net] = cls
+
     def _call(self, vi: VI, given: dict, ctx: dict, chain: str, err: str | None,
               extra_in: dict | None = None, instance: str = "", target: str = "",
               step: int | None = None) -> tuple[int, str | None]:
@@ -524,41 +776,53 @@ class Builder:
         uid = self._new()
         ins, outs = [], []
         given = dict(given or {})
-        bad = [t.label for t in vi.terms if any(c in t.label for c in ",:")]
-        if bad:
-            raise ValueError(f"{vi.name}: terminal {bad[0]!r} has a comma or colon, which "
-                             "AIXML cannot wire by name")
+        dispatch = ""      # class of the object on the dynamic dispatch input
         for t in vi.ins():
+            lab = _net_label(t.label)
             if t.label in given:
-                ins.append(f"{t.label}:{self._value(given.pop(t.label), t, ctx)}")
+                net = self._value(given.pop(t.label), t, ctx)
             elif extra_in and t.label in extra_in:
-                ins.append(f"{t.label}:{extra_in[t.label]}")
-            elif t.type == CLASS and ctx.get(chain):
-                ins.append(f"{t.label}:{ctx[chain]}")
+                net = extra_in[t.label]
+            elif t.type == CLASS and (net := self._chained(t, vi, chain, ctx)):
+                pass
             elif t is vi.err_in() and err:
-                ins.append(f"{t.label}:{err}")
+                net = err
+            elif t.rule == 1 and t.type != CLASS:
+                raise ValueError(f"{vi.name}: required input {t.label!r} is not given")
+            elif t.type == CLASS and t.cls and t.rule in (1, 4):
+                raise ValueError(
+                    f"{vi.name}: class input {t.label!r} ({t.cls}) is not "
+                    "given and no earlier call makes an object that fits it; give "
+                    '"@<output>", or {"class": "<path>.lvclass"} for the default object')
             else:
-                if t.rule == 1 and t.type != CLASS:
-                    raise ValueError(f"{vi.name}: required input {t.label!r} is not given")
-                ins.append(f"{t.label}:")
+                net = ""
+            if net or t.rule != 0:
+                ins.append(f"{lab}:{net}")
+            if net and t.type == CLASS and t.rule == 4:
+                dispatch = ctx["cls"].get(net, "")
         if given:
             raise ValueError(f"{vi.name} has no input {', '.join(map(repr, given))}; "
                              f"inputs: {', '.join(t.label for t in vi.ins())}")
         err_net = err
         for t in vi.outs():
             net = f"{uid}.o{t.idx}"
-            outs.append(f"{t.label}:{net}")
+            outs.append(f"{_net_label(t.label)}:{net}")
             if t.type == CLASS:
-                ctx[chain] = net
+                # A dynamic dispatch output has the class of the dispatched object.
+                kind = dispatch if t.rule == 4 and dispatch else t.cls
+                if chain.startswith("mock:"):
+                    kind = ctx["mock_cls"][chain] if vi.name.lower().startswith("lmock") else kind
+                self._note_object(chain, net, kind, ctx)
             elif t is vi.err_out():
                 err_net = net
             if step is not None:
                 ctx["outs"][(step, t.label)] = net
                 ctx["types"][net] = t
         inst = f' instance="{_a(instance)}" adapt="true"' if instance else ""
+        # An empty inputs="" makes some converters fail with error 1.
+        wires = "".join(f'{k}="{_a(",".join(v))}" ' for k, v in (("inputs", ins), ("outputs", outs)) if v)
         self.lines.append(f'  <Call target="{_a(target or vi.target)}"{inst} '
-                          f'inputs="{_a(",".join(ins))}" outputs="{_a(",".join(outs))}" '
-                          f'uid="{uid}" uid_parent="root"/>')
+                          f'{wires}uid="{uid}" uid_parent="root"/>')
         return uid, err_net
 
     def _assertion(self, a: dict, ctx: dict, err: str | None) -> str:
@@ -572,25 +836,27 @@ class Builder:
         target = M.ASSERTIONS[kind][0]
         self.lines.append(f'  <Constant _name="Description" outputs="value:4120.value" '
                           f'type="string" uid="4120" uid_parent="root" value="{_a(_esc_str(desc))}"/>')
-        ins = ["LUnit Test Case In:4100.value", "Description:4120.value",
-               f"error in (no error):{err or ''}"]
+        ins = ["LUnit Test Case In:4100.value", "Description:4120.value"]
         if kind == "verify":
-            if not ctx.get("mock"):
-                raise ValueError("verify needs a mock")
-            ins.append(f"Mock:{ctx['mock']}")
+            ins.append(f"Mock:{ctx['mocks'][self._verified(a, ctx)]}")
         elif kind == "equal":
             actual = a.get("actual")
             if not (isinstance(actual, str) and actual.startswith("@")):
                 raise ValueError('equal needs "actual": "@<output label>" (or "@<step>.<label>")')
             anet = self._value(actual, Term(0, False, 2, "Actual", "string"), ctx)
             at = ctx["types"].get(anet)
-            if at is None and anet.startswith("4110."):
+            if at is None:
                 raise ValueError("actual must be an output of a step, not a case field")
             exp = a.get("expected")
             if exp is None:
                 raise ValueError('equal needs "expected"')
-            et = Term(0, False, 2, f"Expected {at.label}", at.type, items=at.items)
-            ins += [f"Actual:{anet}", f"Expected:{self._value(exp, et, ctx)}"]
+            et = Term(0, False, 2, f"Expected {at.label}", at.type, items=at.items, node=at.node)
+            enet = self._value(exp, et, ctx)
+            if at.type == CLASS:
+                anet, err = self._as_class(anet, enet, at, ctx, err)
+            else:
+                enet = self._as_typedef(enet, anet, at, exp, ctx)
+            ins += [f"Actual:{anet}", f"Expected:{enet}"]
             if "delta" in a:
                 ins.append(f"Delta:{self._value(a['delta'], Term(0, False, 2, 'Tolerance', 'double'), ctx)}")
         else:  # error
@@ -601,10 +867,105 @@ class Builder:
             ins.append("Error Codes:" + self._value(
                 {"value": [int(c) for c in codes], "label": "Expected error codes"},
                 Term(0, False, 2, "Error Codes", "array{int32}"), ctx))
+        ins.insert(2, f"error in (no error):{err or ''}")
         self.lines.append(f'  <Call target="{target}" inputs="{_a(",".join(ins))}" '
                           'outputs="LUnit Test Case Out:4190.t,error out:4190.e" uid="4190" '
                           'uid_parent="root"/>')
         return "4190.e"
+
+    def _verified(self, a: dict, ctx: dict) -> str:
+        """The name of the mock that a verify assertion checks."""
+        name, exp = a.get("mock"), ctx["expects"]
+        if not ctx["mocks"]:
+            raise ValueError("verify needs a mock")
+        if name is not None:
+            if name not in ctx["mocks"]:
+                raise ValueError(f"assert.mock: no mock {name!r}; mocks: {', '.join(ctx['mocks'])}")
+            return name
+        if len(ctx["mocks"]) == 1:
+            return next(iter(ctx["mocks"]))
+        if len(exp) != 1:
+            raise ValueError('several mocks: name the one to verify in "assert": {"mock": ...}; '
+                             "a test method checks one mock's expectation")
+        return exp[0]
+
+    def _as_class(self, anet: str, enet: str, at: Term, ctx: dict,
+                  err: str | None) -> tuple[str, str | None]:
+        """Cast the actual object to the expected one's class when the types
+        differ: Pass If Equal takes one type, and the cast checks the class."""
+        want = ctx["cls"].get(enet, "")
+        have = ctx["cls"].get(anet) or at.cls
+        if not want or not have or want.split(":")[-1].lower() == have.split(":")[-1].lower():
+            return anet, err
+        uid = self._new()
+        self.lines.append(f'  <Node _name="To More Specific Class" inputs="reference:{anet},'
+                          f'error in:{err or ""},target class:{enet}" outputs="specific class '
+                          f'reference:{uid}.v,error out:{uid}.e" uid="{uid}" uid_parent="root"/>')
+        return f"{uid}.v", f"{uid}.e"
+
+    def _as_typedef(self, enet: str, anet: str, at: Term, exp: Any, ctx: dict) -> str:
+        """Give the expected value the actual's typedefs. Pass If Equal compares
+        a cluster or array with its typedefs, so a plain constant with the same
+        values fails. The layout is the same, so the flattened data is read back
+        as the actual's type."""
+        node = at.node
+        if node is None or not (node.kids or node.elem is not None) or not _typedefs(node):
+            return enet
+        ref = exp["value"] if isinstance(exp, dict) and set(exp) <= {"value", "label"} and "value" in exp else exp
+        if _is_ref(ref):
+            src = ctx["types"].get(enet)
+            snode = src.node if src else None
+            if src is None and self.fields_text is not None:
+                snode = case_node(ref[1:], self.fields_text)
+            if _typedefs(snode) == _typedefs(node):
+                return enet
+        u1, u2 = self._new(), self._new()
+        self.lines.append(f'  <Node _name="Flatten To String" inputs="anything:{enet}" '
+                          f'outputs="data string:{u1}.s" uid="{u1}" uid_parent="root"/>')
+        self.lines.append(f'  <Node _name="Unflatten From String" inputs="binary string:{u1}.s,'
+                          f'type:{anet}" outputs="value:{u2}.v" uid="{u2}" uid_parent="root"/>')
+        return f"{u2}.v"
+
+    def _mock(self, name: str, mock: dict, ctx: dict, err: str | None) -> str | None:
+        """Create a mock, set its expectation and the values it returns."""
+        chain = f"mock:{name}"
+        mcls = Path(mock.get("class", ""))
+        if mcls.suffix.lower() != ".lvclass":
+            raise ValueError(f"{name}: class: the mock's .lvclass path")
+        ctx["mock_cls"][chain] = mcls.name
+        create = self._vi(str(mcls.parent / "Create.vi"))
+        _, err = self._call(create, mock.get("in") or {}, ctx, chain, err)
+        exp = mock.get("expect")
+        if exp:
+            ctx["expects"].append(name)
+            times = exp.get("times", "One")
+            match = exp.get("match", "Identical Inputs")
+            mv = self._vi(str(mcls.parent / exp["vi"]))
+            exp_in = dict(exp.get("in") or {})
+            how = next((next(iter(v)) for v in exp_in.values() if _is_match(v)), None)
+            if how:
+                if match not in ("Identical Inputs", "Matching String Inputs"):
+                    raise ValueError(f'expect: {{"{how}": ...}} needs match "Matching '
+                                     f'String Inputs", not {match!r}')
+                match = "Matching String Inputs"
+                exp_in = self._as_patterns(mv, exp_in)
+            inst_path = self.vilib / "Astemes" / "LMock" / f"{times} {match}.vi"
+            if not inst_path.is_file():
+                raise ValueError(f"no LMock expectation {times} {match} ({inst_path})")
+            ev = self._vi(str(inst_path))
+            _, err = self._call(ev, exp.get("args") or {}, ctx, chain, err,
+                                target=f"LMock.lvlib\\3A{times}.vi",
+                                instance=f"LMock {times}.lvlib\\3A{times} {match}.vi")
+            _, err = self._call(mv, exp_in, ctx, chain, err)
+        for w in mock.get("when") or []:
+            wname = w["vi"] if w["vi"].lower().startswith("when ") else "When " + w["vi"]
+            wv = self._vi(str(mcls.parent / wname))
+            given = w.get("in") or {}
+            _, err = self._call(wv, given, ctx, chain, err)
+            if any(_IS_ERR.match(k) and not k.lower().startswith("error in") for k in given):
+                ctx["error_reply"] = True
+        ctx["mocks"][name] = ctx["chain"][chain][-1]
+        return err
 
     def build(self, spec: dict) -> str:
         name = spec.get("name", "").strip()
@@ -616,39 +977,20 @@ class Builder:
         steps = spec.get("steps") or []
         if not steps:
             raise ValueError("steps: at least one call of the code under test")
-        ctx: dict = {"outs": {}, "types": {}}
+        # chain: name -> object nets, oldest first; cls: object net -> class name
+        ctx: dict = {"outs": {}, "types": {}, "mocks": {}, "chain": {}, "cls": {},
+                     "mock_cls": {}, "expects": [], "error_reply": False}
         err: str | None = None      # a test method has no error in
-        mock = spec.get("mock")
-        if mock:
-            mcls = Path(mock["class"])
-            if mcls.suffix.lower() != ".lvclass":
-                raise ValueError("mock.class: the mock's .lvclass path")
-            create = self._vi(str(mcls.parent / "Create.vi"))
-            _, err = self._call(create, {}, ctx, "mock", err)
-            exp = mock.get("expect")
-            if exp:
-                times = exp.get("times", "One")
-                match = exp.get("match", "Identical Inputs")
-                mv = self._vi(str(mcls.parent / exp["vi"]))
-                exp_in = dict(exp.get("in") or {})
-                if any(_is_json(v) for v in exp_in.values()):
-                    if match not in ("Identical Inputs", "Matching String Inputs"):
-                        raise ValueError(f'expect: {{"json": ...}} needs match "Matching '
-                                         f'String Inputs", not {match!r}')
-                    match = "Matching String Inputs"
-                    exp_in = self._as_patterns(mv, exp_in)
-                inst_path = self.vilib / "Astemes" / "LMock" / f"{times} {match}.vi"
-                if not inst_path.is_file():
-                    raise ValueError(f"no LMock expectation {times} {match} ({inst_path})")
-                ev = self._vi(str(inst_path))
-                _, err = self._call(ev, exp.get("args") or {}, ctx, "mock", err,
-                                    target=f"LMock.lvlib\\3A{times}.vi",
-                                    instance=f"LMock {times}.lvlib\\3A{times} {match}.vi")
-                _, err = self._call(mv, exp_in, ctx, "mock", err)
-            for w in mock.get("when") or []:
-                wname = w["vi"] if w["vi"].lower().startswith("when ") else "When " + w["vi"]
-                wv = self._vi(str(mcls.parent / wname))
-                _, err = self._call(wv, w.get("in") or {}, ctx, "mock", err)
+        if spec.get("mock") and spec.get("mocks"):
+            raise ValueError('give "mock" or "mocks", not both')
+        mocks = spec.get("mocks") or ({"mock": spec["mock"]} if spec.get("mock") else {})
+        for mname, mock in mocks.items():
+            if not re.match(r"^[A-Za-z]", mname) or re.search(r"[.\[\]#]", mname):
+                raise ValueError(f"mock name {mname!r}: start with a letter; no dots, brackets or #")
+            try:
+                err = self._mock(mname, mock, ctx, err)
+            except ValueError as e:
+                raise ValueError(f"mock {mname!r}: {e}" if spec.get("mocks") else str(e)) from None
         kind = a.get("kind", "equal")
         after = a.get("after")
         if kind == "error" and after is None:
@@ -663,6 +1005,14 @@ class Builder:
                 ctx["assert_err"] = err
                 err = self._assertion(a, ctx, None)
                 done = True
+            elif s.get("expect_error"):
+                err = self._clear(err)
+        # Read what the error says, or check the calls after an error the mock
+        # returned: the error is the data under test and must not skip the check.
+        actual = str(a.get("actual", ""))
+        if not done and err and (kind == "verify" and ctx["error_reply"]
+                                 or kind == "equal" and self._reads_error(actual, ctx)):
+            err = self._clear(err)
         if not done:
             err = self._assertion(a, ctx, err)
         head = self._head(name, spec.get("description", ""))
@@ -673,21 +1023,41 @@ class Builder:
                 "</VI>", PANE]
         return "\n".join(head + self.lines + tail) + "\n"
 
+    def _reads_error(self, actual: str, ctx: dict) -> bool:
+        path = re.sub(r"^\d+\.", "", actual[1:])
+        labels = {lab for (_, lab), net in ctx["outs"].items()
+                  if ctx["types"][net].type == ERR and _IS_ERR.match(lab)}
+        return any(path == lab or path.startswith(lab + ".") for lab in labels)
+
     def _head(self, name: str, description: str) -> list[str]:
         sk = M.skeleton(name, description, self.fields_text).split("\n")
         keep = [l for l in sk if 'uid="4100"' in l or l.startswith("<VI ")]
         if self.fields_text is not None and self.case_fields:
             check_case_fields(self.case_fields, self.fields_text)
-            fl = ",".join(f"Parameters.{f}" for f in sorted(self.case_fields))
-            outs = ",".join(f"Parameters.{f}:4110.Parameters.{f}" for f in sorted(self.case_fields))
+            used = sorted(self.case_fields)
+            fl = ",".join(_net_label(f"Parameters.{f}") for f in used)
+            outs = ",".join(f"{_net_label('Parameters.' + f)}:{_case_net(f)}" for f in used)
             keep.append(f'  <Node _name="Unbundle By Name" fields="{_a(fl)}" '
                         f'inputs="input cluster:4100.value" outputs="{_a(outs)}" uid="4110" '
                         'uid_parent="root"/>')
         return keep
 
 
+def case_node(name: str, fields_text: str) -> Any:
+    """The type of a case field, or of a field inside a cluster field
+    ("State.Power"); None if there is none."""
+    def find(node: Any, rest: str) -> Any:
+        if rest in node.kids:
+            return node.kids[rest]
+        for k in sorted(node.kids, key=len, reverse=True):
+            if rest.startswith(k + ".") and (hit := find(node.kids[k], rest[len(k) + 1:])):
+                return hit
+        return None
+    return find(M.parameters(fields_text), name)
+
+
 def check_case_fields(used: set[str], fields_text: str) -> None:
-    known = set(M.parameters(fields_text).kids)
-    bad = sorted(used - known)
+    known = M.parameters(fields_text).kids
+    bad = sorted(f for f in used if case_node(f, fields_text) is None)
     if bad:
         raise ValueError(f"@{bad[0]}: not a field of the case; fields: {', '.join(sorted(known))}")

@@ -83,7 +83,8 @@ Set these environment variables only when a default does not fit:
 | Variable | Default | Use |
 | --- | --- | --- |
 | `LUNIT_MCP_PROJECT` | none | Start the server in this project on the first call |
-| `LUNIT_MCP_PORT` | `58431` | TCP port between the MCP server and LabVIEW. Docker Desktop and Hyper-V can reserve port ranges that include it; the start then fails in `TCP Create Listener` (error 54 or 60). `netsh int ipv4 show excludedportrange protocol=tcp` lists them; pick a port outside. |
+| `LUNIT_MCP_PORT` | `58431` | TCP port between the MCP server and LabVIEW. Docker Desktop, WSL and Hyper-V can reserve port ranges that include it; the start then stops and says so. `netsh int ipv4 show excludedportrange protocol=tcp` lists them; pick a port below 49152. |
+| `LUNIT_MCP_IDLE_STOP_S` | `300` | Seconds without a call after which the server VI stops and lets go of the project; the next call starts it again. `0` keeps it running |
 | `LUNIT_MCP_LABVIEW` | LabVIEW 2026 32-bit if installed, else 64-bit | A different LabVIEW |
 | `LUNIT_MCP_VIPM` | `vipm` on `PATH`, else `C:\Program Files\JKI\VI Package Manager\support\vipm.exe` | The VIPM CLI for `lunit_setup_install` |
 | `LUNIT_MCP_LABVIEWCLI` | `C:\Program Files (x86)\National Instruments\Shared\LabVIEW CLI\LabVIEWCLI.exe` | A different LabVIEWCLI |

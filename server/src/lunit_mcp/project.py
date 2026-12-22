@@ -106,6 +106,14 @@ def dynamic_methods(lvclass: Path) -> list[str]:
             if '"NI.ClassItem.IsStaticMethod" Type="Bool">false<' in body]
 
 
+def is_interface(lvclass: Path) -> bool:
+    try:
+        text = lvclass.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+    return '"NI.LVClass.IsInterface" Type="Bool">true<' in text
+
+
 MOCK_PARENT = "Mock.lvclass"  # every LMock mock inherits LMock's Mock.lvclass
 
 

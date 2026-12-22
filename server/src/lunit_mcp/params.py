@@ -33,7 +33,7 @@ class Fields:
                 path, typ, td, items = (line.split("\t") + ["", "", ""])[:4]
                 rows.append((path, typ, td, [x for x in items.split(_ITEM_SEP) if x]))
         heads = [r[0].split(".")[0] for r in rows]
-        self.shape_b = SCENARIO in heads and any(p.startswith(PARAMS + ".") for p, *_ in rows)
+        self.shape_b = set(heads) == {SCENARIO, PARAMS} and any(p.startswith(PARAMS + ".") for p, *_ in rows)
         self.labels: list[str] = []
         self.types: dict[str, str] = {}
         for path, typ, _td, _items in rows:
@@ -151,6 +151,9 @@ def check_add(fields: Fields, label: str) -> None:
     _check_label(label)
     if label in fields.labels:
         raise ValueError(f"field {label!r} already exists")
+    if label == PARAMS:
+        raise ValueError(f"field label {PARAMS!r} is reserved: with Scenario it marks the other "
+                         "layout of a test case; use a more specific label")
     if fields.shape_b and label == SCENARIO:
         raise ValueError("Scenario is the name column of this test, not a parameter")
 

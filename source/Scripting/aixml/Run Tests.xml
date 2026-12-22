@@ -8,3 +8,4 @@
   <Indicator _name="Output" conIdx="2" connection="recommended" inputs="value:30.out" type="string" uid="4260" uid_parent="root" value="" />
   <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:30.err" type="cluster{bool.status,int32.code,string.source}" uid="42" uid_parent="root" value="[false,0,]" />
 </VI>
+<?lvmcp pane="4815"?>

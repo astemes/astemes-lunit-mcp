@@ -28,8 +28,8 @@ Every generated method, from a spec or a skeleton, has:
   Parameterized test: a cluster that mirrors the private data,
   `cluster{<Parameters.ctl>.Parameters}`, built from `Describe
   Parameters.vi`, so `Unbundle By Name` can be authored. A field whose name
-  holds a comma or a brace, or a type without an AIXML spelling (timestamp,
-  variant, refnum), is refused. `lunit_add_test_method` retypes the
+  holds a comma or a brace, or a type without an AIXML spelling (variant,
+  refnum), is refused. `lunit_add_test_method` retypes the
   stand-ins to the class.
 - **The case is read with `Unbundle By Name` on the class wire**, not with
   `Read Parameters.vi`: a method is a class member, so it may unbundle the
@@ -92,7 +92,17 @@ On BROKEN the tool calls `broken` → `Broken Wires.vi` and adds one line per
 broken wire, `broken wire: <source> -> <sinks>`, with the names of the
 terminals the wire joins (at most 10 lines). For example a test method with
 the error cluster wired into the driver's `Serial` input answers
-`broken wire: error out -> error in (no error), Serial`.
+`broken wire: error out -> error in (no error), Serial`. When no wire is
+broken, it lists the broken VIs in memory with LabVIEW's own error text, for
+example a broken callee or one out of the test class's access scope.
+
+`Report`:
+
+```
+state<TAB><Execution:State>
+<one line per broken wire>
+\x1e<VI name><TAB><error; error; ...>      one per broken VI in the application instance
+```
 
 1. `TRef Traverse for References.vi` finds every object of class `Wire` on
    the block diagram, nested structures included.
@@ -100,13 +110,16 @@ the error cluster wired into the driver's `Serial` input answers
    `Is Broken?`.
 3. For a broken wire, `Terminals[]` gives each terminal's `Name` and
    `Is Source?`. The source is marked with a leading `>`.
-4. Reads only; nothing is saved.
-
-When no wire is broken, the report says a subVI is missing or broken (most
-often a callee that was not loaded when the VI was converted).
+4. `{LV.Application} Get Broken VI List` on the VI's own application
+   instance, and `{LV.VI} Get Errors` on each VI in it.
+5. Reads only; nothing is saved.
 
 The terminal names do not say which node they belong to (`error out` of
-which call); LabVIEW's own error list is not reachable from VI Server.
+which call).
+
+`lunit_run_tests` uses the same list when LUnit writes no report or its
+runner answers error 1003: one broken member of any loaded test class can
+stop every run in the project.
 
 ## `lunit_remove_test_method(test_class, method)`
 
@@ -115,9 +128,11 @@ each class member whose item name matches the pattern, saves the class and
 deletes the files. The tool passes `^<name>$` with Match Pattern's special
 characters escaped, and only for names starting with `Test`.
 
-Generating a method again at the same path while the project is open in the
-IDE answers 1357, because the first generate left the VI in memory. Close
-the project with the provider, load it again with the project pair, then
-generate. Opening the callees loose instead leaves the server unable to
-finish methods (56002) or run tests (1003) until LabVIEW restarts. The skill
-gives these steps.
+`method` may be a list. After the removal the tool reloads the server's
+project, so that LabVIEW drops the VI. When the project is also open in the
+IDE, the VI stays in memory, Save All would write it back to the class
+folder, and generating it again at the same path answers 1357. The tool then
+says so: close the project with the provider, load it again with the project
+pair, then generate. Opening the callees loose instead leaves the server
+unable to finish methods (56002) or run tests (1003) until LabVIEW restarts.
+The skill gives these steps.

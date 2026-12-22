@@ -12,9 +12,13 @@ from __future__ import annotations
 
 import json
 import math
+import re
+import sys
 from typing import Any
 
 SCENARIO, PARAMS = "Scenario", "Parameters"
+# The system code page: LabVIEW keeps strings as bytes in it.
+CODE_PAGE = "mbcs" if sys.platform == "win32" else "cp1252"
 
 
 def loads(text: str) -> list[dict[str, Any]]:
@@ -27,7 +31,10 @@ def loads(text: str) -> list[dict[str, Any]]:
 
 def dumps(cases: list[dict[str, Any]]) -> str:
     # repr-based float output round-trips exactly; NaN/Infinity stay bare.
-    return json.dumps(cases, ensure_ascii=False, separators=(",", ":"))
+    text = json.dumps(cases, ensure_ascii=False, separators=(",", ":"))
+    # JSONtext reads \u escapes with uppercase hex digits only.
+    return re.sub(r"\\(?:u([0-9a-f]{4})|.)",
+                  lambda m: "\\u" + m.group(1).upper() if m.group(1) else m.group(0), text)
 
 
 def is_shape_b(case: dict[str, Any]) -> bool:
@@ -55,37 +62,113 @@ def to_native(new: dict[str, Any], like: list[dict[str, Any]],
     return {SCENARIO: new.get(SCENARIO, ""), PARAMS: rest}
 
 
-def check_names(cases: list[dict[str, Any]]) -> None:
-    """Refuse a Scenario with ':'. LUnit splits a test name at ':' and shows
-    the rest as a child node in the result tree, which breaks the UI."""
+def check_names(cases: list[dict[str, Any]], old: list[dict[str, Any]] | None = None) -> None:
+    """Refuse a new Scenario with ':'. LUnit splits a test name at ':' and shows
+    the rest as a child node in the result tree, which breaks the UI. A name
+    that is already stored (old) is left alone."""
+    stored = {str(flat(c).get(SCENARIO, "")) for c in old or []}
     bad = [label(i, c) for i, c in enumerate(cases)
-           if ":" in str(flat(c).get(SCENARIO, ""))]
+           if ":" in (n := str(flat(c).get(SCENARIO, ""))) and n not in stored]
     if bad:
         raise ValueError("Scenario must not contain ':' (LUnit shows the text after it "
                          "as a child node in the result tree); use ',' or '-'. Cases: "
                          + ", ".join(bad))
 
 
-def merge(old: dict[str, Any], fields: dict[str, Any]) -> dict[str, Any]:
-    """Change only the named fields of a native case. Fields are flat."""
-    if is_shape_b(old):
-        params = dict(old[PARAMS])
-        scenario = old[SCENARIO]
-        for k, v in fields.items():
-            if k == SCENARIO:
-                scenario = v
-            elif k == PARAMS and isinstance(v, dict):
-                params.update(v)
-            else:
-                if k not in params:
-                    raise KeyError(f"no field {k!r}; fields: {', '.join(params)}")
-                params[k] = v
-        return {SCENARIO: scenario, PARAMS: params}
+def _merge_value(old: Any, new: Any, path: str) -> Any:
+    """A nested cluster keeps the fields that new does not name."""
+    if not (isinstance(old, dict) and isinstance(new, dict)):
+        return new
     out = dict(old)
-    for k, v in fields.items():
-        if k not in out:
-            raise KeyError(f"no field {k!r}; fields: {', '.join(out)}")
-        out[k] = v
+    for k, v in new.items():
+        if k not in old:
+            raise KeyError(f"no field {path + k!r}; fields: {', '.join(old)}")
+        out[k] = _merge_value(old[k], v, f"{path}{k}.")
+    return out
+
+
+def merge(old: dict[str, Any], fields: dict[str, Any]) -> dict[str, Any]:
+    """Change only the named fields of a native case. Fields are flat; a
+    nested cluster may be given in part."""
+    if is_shape_b(old):
+        fields = dict(fields)
+        scenario = fields.pop(SCENARIO, old[SCENARIO])
+        if set(fields) == {PARAMS} and PARAMS not in old[PARAMS]:
+            fields = fields[PARAMS]
+        return {SCENARIO: scenario, PARAMS: _merge_value(old[PARAMS], fields, "")}
+    return _merge_value(old, fields, "")
+
+
+def same(a: list[dict[str, Any]], b: list[dict[str, Any]]) -> bool:
+    """Do two lists hold the same cases? 1 equals 1.0 and NaN equals NaN."""
+    def eq(x: Any, y: Any) -> bool:
+        if isinstance(x, dict) and isinstance(y, dict):
+            return set(x) == set(y) and all(eq(x[k], y[k]) for k in x)
+        if isinstance(x, list) and isinstance(y, list):
+            return len(x) == len(y) and all(map(eq, x, y))
+        if isinstance(x, float) and isinstance(y, float) and math.isnan(x):
+            return math.isnan(y)
+        if isinstance(x, (int, float)) and isinstance(y, (int, float)):
+            return x == y or math.isclose(x, y, rel_tol=1e-6)   # an SGL field rounds
+        return x == y
+    return eq(a, b)
+
+
+def _from_hex(v: dict[str, Any], path: str) -> str:
+    """Bytes -> the text that LabVIEW stores as those bytes. JSONtext converts
+    between UTF-8 and the system's code page, one byte per character."""
+    try:
+        raw = bytes.fromhex(re.sub(r"\s", "", str(v["hex"])))
+    except ValueError:
+        raise ValueError(f"{path}: hex needs pairs of hex digits") from None
+    out = []
+    for b in raw:
+        try:
+            out.append(bytes([b]).decode(CODE_PAGE))
+        except UnicodeDecodeError:
+            out.append(chr(b))
+    return "".join(out)
+
+
+def check(cases: list[dict[str, Any]], fields_text: str) -> list[dict[str, Any]]:
+    """Compare native cases with Parameters.ctl (Describe Parameters.vi) and
+    name every missing or unknown field with its path, before LabVIEW sees
+    them. Returns the cases with {"hex": ...} string values as bytes."""
+    root = tree(fields_text)
+    problems: list[str] = []
+
+    def walk(v: Any, n: _Node, path: str) -> Any:
+        if n.elem is not None:
+            if not isinstance(v, list):
+                problems.append(f"{path}: needs a JSON array")
+                return v
+            return [walk(x, n.elem, f"{path}[{i}]") for i, x in enumerate(v)]
+        if n.kids:
+            if not isinstance(v, dict):
+                problems.append(f"{path or 'case'}: needs an object with {', '.join(n.kids)}")
+                return v
+            pre = f"{path}." if path else ""
+            missing = [pre + k for k in n.kids if k not in v]
+            unknown = [pre + k for k in v if k not in n.kids]
+            if missing:
+                problems.append("missing " + ", ".join(missing))
+            if unknown:
+                problems.append("unknown " + ", ".join(unknown))
+            return {k: walk(x, n.kids[k], pre + k) if k in n.kids else x for k, x in v.items()}
+        if n.type == "String" and isinstance(v, dict) and set(v) == {"hex"}:
+            return _from_hex(v, path)
+        return v
+
+    out, bad = [], []
+    for i, case in enumerate(cases):
+        problems.clear()
+        out.append(walk(case, root, ""))
+        if problems:
+            bad.append(f"{label(i, case)}: " + "; ".join(problems))
+    if bad:
+        more = f" (and {len(bad) - 5} more cases)" if len(bad) > 5 else ""
+        raise ValueError("cases do not match Parameters.ctl, nothing was written: "
+                         + " | ".join(bad[:5]) + more)
     return out
 
 
@@ -100,6 +183,8 @@ def value_text(v: Any) -> str:
         return json.dumps(v, ensure_ascii=False, separators=(",", ":"))
     if isinstance(v, bool):
         return "true" if v else "false"
+    if isinstance(v, str) and any(ord(ch) < 32 for ch in v):
+        return json.dumps(v, ensure_ascii=False)     # control characters visible
     return str(v)
 
 
@@ -112,10 +197,14 @@ def params_text(case: dict[str, Any]) -> str:
 def case_line(i: int, case: dict[str, Any], name: str | None = None) -> str:
     """`#i "name": k=v, ...`. name is what LUnit shows (from Parameters.vi);
     without it, shape B falls back to the Scenario field."""
+    stored = case.get(SCENARIO)
     if name is None and is_shape_b(case):
-        name = case.get(SCENARIO)
+        name = stored
+    more = ""
+    if name is not None and isinstance(stored, str) and stored != name:
+        more = f" (Scenario {json.dumps(stored, ensure_ascii=False)})"
     head = f"#{i} {json.dumps(name, ensure_ascii=False)}" if name is not None else f"#{i}"
-    return f"{head}: {params_text(case)}"
+    return f"{head}{more}: {params_text(case)}"
 
 
 def parse_names(text: str) -> list[str]:
@@ -208,16 +297,21 @@ def _lines(prefix: str, n: _Node, out: list[str]) -> None:
             out.append(f"{name}: {_type_text(c)}")
 
 
-def describe(fields_text: str) -> str:
-    """Format Describe Parameters.vi output (path TAB type TAB typedef TAB
-    items, one line per field, items each preceded by 0x1F) for an agent."""
+def tree(fields_text: str) -> _Node:
     root = _Node()
     for line in fields_text.replace("\r", "").split("\n"):
         if not line.strip():
             continue
         path, typ, td, items = (line.split("\t") + ["", "", ""])[:4]
         _insert(root, path, typ, td, [x for x in items.split(_ITEM_SEP) if x])
-    shape_b = SCENARIO in root.kids and PARAMS in root.kids and bool(root.kids[PARAMS].kids)
+    return root
+
+
+def describe(fields_text: str) -> str:
+    """Format Describe Parameters.vi output (path TAB type TAB typedef TAB
+    items, one line per field, items each preceded by 0x1F) for an agent."""
+    root = tree(fields_text)
+    shape_b = set(root.kids) == {SCENARIO, PARAMS} and bool(root.kids[PARAMS].kids)
     out = ["shape B: Scenario + Parameters (cases are flat: Scenario and the fields below)"
            if shape_b else
            "shape A: Parameters only; cases are flat (the fields below). Build Parameters.vi "

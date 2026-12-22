@@ -202,3 +202,4 @@
   <Node _name="Close Reference" inputs="reference:113.vi,error in (no error):530.err" outputs="error out:531.err" uid="531" uid_parent="root"/>
   <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:531.err" type="cluster{bool.status,int32.code,string.source}" uid="600" uid_parent="root" value="[false,0,]"/>
 </VI>
+<?lvmcp pane="4815"?>

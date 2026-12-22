@@ -33,6 +33,11 @@ loop or a case structure. Everything else goes through
     `Test Case Out`.
 - **Parameterized.** Read the fields from the `Unbundle By Name` outputs
   (`4110.Parameters.<field>`).
+- **Constants of a typedef.** AIXML has no typedef for a constant, and `Pass
+  If Equal.vim` compares types. Take the expected value from a case field of
+  that typedef.
+- **Helper VIs** have `error in` and `error out`, are private members of the
+  test class, and sit on the error wire like any step.
 - **No `FreeLabel` elements.**
 - **Escapes.** `\3A` is `:` in a `target`, `\2C` is `,` and `\0A` is a line
   break. Write files with a file tool, not a shell heredoc, because the

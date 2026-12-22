@@ -131,16 +131,44 @@ def _lookup(idx: dict[str, Path], qual: str) -> Path | None:
 _ASSERT = (("pass if equal.vim", "equal"), ("pass if specific error.vi", "error"),
            ("lmock verifier.lvclass:verify.vi", "verify"))
 _SELECT = {"Unbundle By Name", "Index Array", "Array Size", "String Length"}
+# Nodes the builder places around a value: spec.Builder puts them back.
+_BUILT = {"Bundle By Name", "Bundle", "Build Array", "To Time Stamp", "Flatten To String",
+          "Unflatten From String", "To More Specific Class"}
 
 
 def for_project(xml_text: str, lvproj: Path, read: Callable[[str], VI]) -> Spec:
     idx = vi_index(lvproj)
     mocks = {c.name.lower(): c for c in P.classes(lvproj) if I._is_mock(c)}
-    return from_aixml(xml_text, read, lambda q: _lookup(idx, q), mocks)
+
+    def similar(qual: str, labels: set[str]) -> list[str]:
+        """VIs that a renamed or moved callee may be now: same class (or loose,
+        as it was) and with every terminal the call wires."""
+        owner = qual.split(":")[-2].lower() + ":" if ":" in qual else ""
+        out = []
+        for key, path in idx.items():
+            if (key.startswith(owner) if owner else ":" not in key):
+                try:
+                    have = {t.label for t in read(str(path)).terms}
+                except (RuntimeError, ValueError):
+                    continue
+                if labels <= have:
+                    out.append(str(path))
+        return sorted(out)
+
+    def find(qual: str) -> Path | None:
+        """A callee of the project, else a loose VI that the project does not
+        list, if one file of its name lies below the project."""
+        if (hit := _lookup(idx, qual)) or ":" in qual:
+            return hit
+        files = [p for p in lvproj.parent.rglob(qual) if p.is_file()]
+        return files[0] if len(files) == 1 else None
+
+    return from_aixml(xml_text, read, find, mocks, similar)
 
 
 def from_aixml(xml_text: str, read: Callable[[str], VI], resolve: Callable[[str], Path | None],
-               mocks: dict[str, Path]) -> Spec:
+               mocks: dict[str, Path],
+               similar: Callable[[str, set[str]], list[str]] | None = None) -> Spec:
     """read(path) gives a VI's terminals (Read Terminals.vi), to tell the
     object chain, which the builder wires by itself, from data."""
     root = ET.fromstring(xml_text)
@@ -158,7 +186,7 @@ def from_aixml(xml_text: str, read: Callable[[str], VI], resolve: Callable[[str]
     for el in root.iter():
         if el.tag in ("Structure",):
             notes.append(f"a {el.get('_name', 'structure')}: not expressible as a spec")
-        if el.tag == "Node" and el.get("_name") not in _SELECT | {"Unbundle By Name"}:
+        if el.tag == "Node" and el.get("_name") not in _SELECT | _BUILT:
             notes.append(f"node {el.get('_name')!r}: not expressible as a spec")
     if any(n.startswith(("a ", "node ")) for n in notes):
         return Spec({}, notes + ["edit the AIXML instead (subskills/hand-written-aixml.md)"])
@@ -175,7 +203,8 @@ def from_aixml(xml_text: str, read: Callable[[str], VI], resolve: Callable[[str]
 
     calls = [c for c in root if c.tag == "Call"]
     kinds: list[str] = []
-    mock_cls: Path | None = None
+    calls_out = {net for c in calls for _, net in _pairs(c.get("outputs")) if net}
+    used_mocks: dict[str, Path] = {}                  # mock class file name -> path
     for c in calls:
         q = _qual(c.get("target", "")).lower()
         if any(q.endswith(t) for t, _ in _ASSERT):
@@ -184,20 +213,27 @@ def from_aixml(xml_text: str, read: Callable[[str], VI], resolve: Callable[[str]
             kinds.append("expect")
         elif q.split(":")[-2:-1] and q.split(":")[-2] in mocks:
             kinds.append("mock")
-            mock_cls = mocks[q.split(":")[-2]]
+            used_mocks[q.split(":")[-2]] = mocks[q.split(":")[-2]]
+        elif q.split(":")[-1] == "clear errors.vi" and all(
+                net in calls_out and lab.lower().startswith("error in")
+                for lab, net in _pairs(c.get("inputs")) if net):
+            kinds.append("clear")
         else:
             kinds.append("step")
 
+    class_ref: dict[str, str] = {}                    # class output net -> "@<step>.<label>"
     step_of: dict[str, tuple[int, str]] = {}          # net -> (step index, output label)
     chain_nets: set[str] = set()                      # class outputs of steps
-    mock_nets: set[str] = set()
+    mock_nets: dict[str, str] = {}                    # net -> mock name
+    one = len(used_mocks) <= 1
+    mock_name = {k: "mock" if one else v.stem for k, v in used_mocks.items()}
     out_labels: dict[str, int] = {}
 
     def ref(net: str, want_class: bool) -> Any:
         if net in fields:
             return fields[net]
         if net in mock_nets:
-            return "@mock" if want_class else None
+            return f"@{mock_nets[net]}" if want_class else None
         if net in step_of:
             i, lab = step_of[net]
             return f"@{lab}" if out_labels.get(lab) == 1 else f"@{i}.{lab}"
@@ -205,7 +241,11 @@ def from_aixml(xml_text: str, read: Callable[[str], VI], resolve: Callable[[str]
         if el is None:
             return None
         if el.tag == "Constant":
+            if el.get("class"):
+                return {"class": unescape(el.get("class", ""))}
             return ("const", el)
+        if el.tag == "Node" and el.get("_name") in _BUILT:
+            return built(el)
         if el.tag == "Node" and el.get("_name") in _SELECT:
             src = next((v for k, v in _pairs(el.get("inputs")) if k in ("input cluster", "array", "string")), "")
             base = ref(src, False)
@@ -220,6 +260,32 @@ def from_aixml(xml_text: str, read: Callable[[str], VI], resolve: Callable[[str]
             return f"{base}#size"
         return None
 
+    def plain(net: str) -> Any:
+        """The spec value on a net, without a label."""
+        r = ref(net, True)
+        return value(r[1].get("type", ""), r[1].get("value", "")) if isinstance(r, tuple) else r
+
+    def built(el: ET.Element) -> Any:
+        """The spec value that spec.Builder made a value-building node for."""
+        node, ins = el.get("_name"), _pairs(el.get("inputs"))
+        first = {k: v for k, v in reversed(ins)}
+        if node == "To Time Stamp":
+            return plain(first.get("number", ""))
+        if node == "Flatten To String":
+            return plain(first.get("anything", ""))
+        if node == "Unflatten From String":
+            return plain(first.get("binary string", ""))
+        if node == "To More Specific Class":
+            return plain(first.get("reference", ""))
+        if node == "Build Array":
+            return [plain(v) for k, v in ins if k == "element"]
+        if node == "Bundle By Name":
+            base = plain(first.get("input cluster", ""))
+            if isinstance(base, dict):
+                base.update({k: plain(v) for k, v in ins if k != "input cluster"})
+                return base
+        return None      # a plain Bundle does not name its fields
+
     def const_value(el: ET.Element, term_label: str) -> Any:
         v = value(el.get("type", ""), el.get("value", ""))
         lab = el.get("_name") or term_label
@@ -228,8 +294,13 @@ def from_aixml(xml_text: str, read: Callable[[str], VI], resolve: Callable[[str]
     def inputs(c: ET.Element, skip: set[str]) -> dict:
         given = {}
         for lab, net in _pairs(c.get("inputs")):
-            if not net or lab in skip or lab.lower().startswith("error in"):
+            if not net or lab in skip:
                 continue
+            if lab.lower().startswith("error in"):
+                el = prod.get(net, (None, ""))[0]    # the chain, or an error the spec gives
+                if (el is None or el.tag not in ("Constant", "Node")
+                        or el.get("value") == "[false,0,]"):
+                    continue
             r = ref(net, True)
             if r is None:
                 continue
@@ -243,42 +314,54 @@ def from_aixml(xml_text: str, read: Callable[[str], VI], resolve: Callable[[str]
         return given
 
     spec: dict = {"name": name, "description": desc}
-    mock: dict = {}
+    mock_spec: dict[str, dict] = {k: {"class": str(v)} for k, v in used_mocks.items()}
     steps: list[dict] = []
     assertion: dict = {}
     pending_expect: dict | None = None
+    last_expected = ""
     for c, kind in zip(calls, kinds):
         q = _qual(c.get("target", ""))
         outs = _pairs(c.get("outputs"))
         if kind == "mock":
-            vi = q.split(":")[-1]
+            vi, owner = q.split(":")[-1], q.split(":")[-2].lower()
+            mock, me = mock_spec[owner], mock_name[owner]
             for _, net in outs:
-                mock_nets.add(net)
+                mock_nets[net] = me
             if vi.lower() == "create.vi":
                 continue
-            given = {k: v for k, v in inputs(c, set()).items() if v != "@mock"}
+            given = {k: v for k, v in inputs(c, set()).items() if v != f"@{me}"}
             if pending_expect is not None:
                 pending_expect.update({"vi": vi, "in": given})
                 mock["expect"] = pending_expect
+                last_expected = me
                 pending_expect = None
             elif vi.lower().startswith("when "):
                 mock.setdefault("when", []).append({"vi": vi[5:], "in": given})
             else:
                 notes.append(f"{q}: a mock call that is not an expectation; left out")
         elif kind == "expect":
+            me = next((mock_nets[n] for _, n in _pairs(c.get("inputs")) if n in mock_nets), "mock")
             for _, net in outs:
-                mock_nets.add(net)
+                mock_nets[net] = me
             inst = _qual(c.get("instance", "")).split(":")[-1][:-3]
             times = q.split(":")[-1][:-3]
             match = inst[len(times):].strip()
             pending_expect = {"times": times, "match": match}
-            args = {k: v for k, v in inputs(c, set()).items() if v != "@mock"}
+            args = {k: v for k, v in inputs(c, set()).items() if v != f"@{me}"}
             if args:
                 pending_expect["args"] = args
+        elif kind == "clear":
+            # An expected error: the builder clears it again after this step.
+            if steps:
+                steps[-1]["expect_error"] = True
         elif kind == "step":
             path = resolve(q)
             if path is None:
-                notes.append(f"{q}: not found in the project; give its path")
+                labels = {k for k, v in _pairs(c.get("inputs")) + outs if v}
+                near = similar(q, labels) if similar else []
+                notes.append(f"{q}: not found in the project; give its path"
+                             + (". VIs with the terminals the call wires, if it was renamed: "
+                                + ", ".join(near[:5]) if near else ""))
             i = len(steps)
             vi_t = read(str(path)) if path else None
             class_in = {t.label for t in vi_t.class_ins()} if vi_t else set()
@@ -292,20 +375,25 @@ def from_aixml(xml_text: str, read: Callable[[str], VI], resolve: Callable[[str]
             for lab, net in outs:
                 if lab in class_out:
                     chain_nets.add(net)
+                    class_ref[net] = f"@{i}.{lab}"
                     continue
                 step_of[net] = (i, lab)
                 out_labels[lab] = out_labels.get(lab, 0) + 1
         else:
             kind_name = next(k for t, k in _ASSERT if q.lower().endswith(t))
+            if assertion:
+                notes.append("a second assertion: a spec holds one, the last is kept; add the "
+                             "other to the written AIXML by hand")
             assertion = {"kind": kind_name}
             ins = dict(_pairs(c.get("inputs")))
             d = prod.get(ins.get("Description", ""), (None, ""))[0]
             assertion["description"] = unescape(d.get("value", "")) if d is not None else ""
             if not assertion["description"]:
-                notes.append("the assertion has no Description: write one (it is printed on a failure)")
+                notes.append("the assertion has no Description, and the spec needs one: write what is checked, the expected value and its source")
             if kind_name == "equal":
-                a = ref(ins.get("Actual", ""), False)
-                e = ref(ins.get("Expected", ""), False)
+                actual = ins.get("Actual", "")
+                a = class_ref.get(actual) or ref(actual, False)
+                e = ref(ins.get("Expected", ""), True)
                 assertion["actual"] = a if isinstance(a, str) else None
                 assertion["expected"] = (value(e[1].get("type", ""), e[1].get("value", ""))
                                          if isinstance(e, tuple) else e)
@@ -321,9 +409,12 @@ def from_aixml(xml_text: str, read: Callable[[str], VI], resolve: Callable[[str]
                 src = step_of.get(ins.get("Assert error", ""))
                 if src is not None:
                     assertion["after"] = src[0]
-    if mock_cls is not None:
-        mock = {"class": str(mock_cls), **mock}
-        spec["mock"] = mock
+    if mock_spec and one:
+        spec["mock"] = next(iter(mock_spec.values()))
+    elif mock_spec:
+        spec["mocks"] = {mock_name[k]: v for k, v in mock_spec.items()}
+        if assertion.get("kind") == "verify" and last_expected:
+            assertion["mock"] = last_expected
     spec["steps"] = steps
     spec["assert"] = assertion
     if not assertion:

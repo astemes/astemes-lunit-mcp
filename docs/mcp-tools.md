@@ -11,6 +11,8 @@ an agent uses the tools: the skill, `skills/labview-lunit/SKILL.md`.
   reading them back and comparing (`Write Parameters.vi`).
 - Refuse when the server runs in another project than the call's.
 - Refuse to write to a VI or control with unsaved changes.
+- Refuse a VI, class or typedef that the test class may not use (private,
+  protected, community without a friend).
 - Return the resulting state after every write, short: a one-line summary,
   the changed case, or the lines that matter.
 - Paths are absolute: `.lvproj`, `.lvlib`, `.lvclass` or `.vi`.
@@ -37,12 +39,12 @@ an agent uses the tools: the skill, `skills/labview-lunit/SKILL.md`.
 
 | Tool | Does |
 | --- | --- |
-| `lunit_terminals(vi)` | A VI's connector pane, one line per terminal: direction, label (`*` required), AIXML type ([method-spec.md](method-spec.md)) |
+| `lunit_terminals(vi)` | A VI's connector pane, one line per terminal: direction, label (`*` required), AIXML type or class, typedef ([method-spec.md](method-spec.md)) |
 | `lunit_write_test_methods(test_class, specs)` | Whole AIXML of one or more test methods from short JSON specs; nothing written if one is wrong ([method-spec.md](method-spec.md)) |
 | `lunit_test_method_skeleton(test_class, method_name, description, assertion)` | The AIXML start of a method for hand-written bodies ([test-methods.md](test-methods.md)) |
 | `lunit_add_test_methods(test_class, vi_paths, run)` | Finishes generated methods (class terminals, native error out, membership, icon, panel) and runs the class ([test-methods.md](test-methods.md)) |
 | `lunit_add_test_method(test_class, vi_path, icon_text)` | The same for one VI |
-| `lunit_remove_test_method(test_class, method)` | Removes a test method from the class and deletes its file |
+| `lunit_remove_test_method(test_class, method)` | Removes a test method, or a list of them, from the class and deletes the files |
 | `lunit_spec_from_aixml(aixml)` | The method spec back from a method's exported AIXML, to repair it ([method-spec.md](method-spec.md#spec-from-aixml)) |
 
 ## Test cases and fields (parameterized)
@@ -54,7 +56,7 @@ All in [parameter-tools.md](parameter-tools.md).
 | `lunit_describe_parameters(test_class)` | Fields: name, type, enum items, shape |
 | `lunit_get_test_cases(test_class)` | One line per case: `#i "name": field=value, ...`, the name as LUnit shows it, repeats marked |
 | `lunit_add_test_case(test_class, case, insert_at)` | Adds a flat case (`{"Scenario": .., "<field>": ..}`) |
-| `lunit_update_test_case(test_class, index, fields)` | Changes named fields of one case |
+| `lunit_update_test_case(test_class, index, fields)` | Changes named fields of one case, of a list of cases or of `"all"` |
 | `lunit_remove_test_case(test_class, index)` | Removes one case |
 | `lunit_set_test_cases(test_class, cases)` | Replaces all cases |
 | `lunit_add_parameter(test_class, label, type, default, items)` | Adds a field to `Parameters.ctl` (basic type, enum, `.ctl` typedef, `like:<field>`); cases keep their values, the new field gets a default |
@@ -67,7 +69,7 @@ All in [parameter-tools.md](parameter-tools.md).
 | --- | --- |
 | `lunit_check_side_effects(vi, limit)` | The side effects a VI under test reaches, and the seams where a mock can go ([side-effects.md](side-effects.md)) |
 | `lunit_propose_injection(project, vi, limit)` | Read-only proposal for an interface, where to inject it and its default implementation ([side-effects.md](side-effects.md#propose-an-injection)) |
-| `lmock_create_mock(project, interface, mock_name, folder, project_folder)` | LMock mock of a class or interface, added to the project ([mocks.md](mocks.md)) |
+| `lmock_create_mock(project, interface, mock_name, folder, project_folder)` | LMock mock of an interface, added to the project ([mocks.md](mocks.md)) |
 | `lmock_update_mock(project, mock)` | Regenerates a mock after its interface changed, in place ([mocks.md](mocks.md)) |
 
 ## Runs and changes

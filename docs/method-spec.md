@@ -14,7 +14,8 @@ reference.
 
 ```
 <qualified VI name, e.g. Driver.lvclass:Read Voltage.vi>
-\x1eT<TAB><terminal index><TAB><in|out><TAB><wiring rule><TAB><label>
+\x1eP<TAB><connector pane pattern>
+\x1eT<TAB><terminal index><TAB><in|out><TAB><wiring rule><TAB><label><TAB><class>
 <Describe Type.vi rows for that control's value>
 ...
 ```
@@ -24,15 +25,20 @@ reference.
   uses (Pass If Specific Error.vi: error out 0, LUnit Test Case Out 3, Error
   Codes 6, Description 7, error in 8, Assert error 10, LUnit Test Case In 11).
 - The wiring rule is printed as LabVIEW returns it (1 required,
-  2 recommended, 3 optional).
-- A class terminal's type row reads `LabVIEW Class Instance`.
+  2 recommended, 3 optional, 4 dynamic dispatch, which is required for an
+  input), or 0 when LabVIEW does not give it: `Wiring Rule:Get` answers error
+  1073 for a VI that is reserved for running or locked (library VIs), and a
+  report without the rule is worth more than none.
+- A class terminal's type row reads `LabVIEW Class Instance`; `<class>` is
+  the qualified class name with `:` after each part (`Driver.lvclass:`).
 
 `Describe Type.vi` is `Describe Parameters.vi` for any value (a variant)
 instead of a class's private data. Each row is path TAB type TAB typedef TAB
 enum items, joined by 0x1F.
 
 `lunit_terminals(vi)` gives the agent the short form: the name, then
-`in|out <label>[*]: <AIXML type>`. Results are cached by file time.
+`in|out <label>[*]: <AIXML type or class> [(typedef <name>)]`. Results are
+cached by file time.
 
 ## `lunit_write_test_methods(test_class, specs)`
 
@@ -58,21 +64,31 @@ from `terminals`.
   (`LMock.lvlib:<times>.vi`, instance `LMock <times>.lvlib:<times> <match>.vi`,
   `adapt="true"`), then the expected call, then each `When` VI. The class
   wire runs through all of them.
-- **Subject chain.** The steps in order. The class output of each step feeds
-  the class input of the next one that is not given.
+- **Subject chain.** The steps in order. A class input that is not given
+  takes the latest object whose class is the terminal's class or a child of
+  it. The project's `.lvclass` files say what inherits what. When no such
+  object exists and the input is required, the spec is refused.
 - **Error chain.** The first call's `error in...` input is left unwired;
   from there the chain runs through every call's `error in...` input to the
   method's `error out`. A `When` VI's input `error out` is the error the
   mocked call returns, not the chain; give it in `in` to test an error
   reply.
+- **Expected errors.** `"expect_error": true` on a step places `Clear
+  Errors.vi` after it, so the steps after it run. One is also placed before
+  the assertion where an error on the chain would skip it: before `Verify.vi`
+  when a mock returns an error reply, and before `Pass If Equal` when
+  `actual` reads an `error out`.
+- **Several mocks.** `"mocks": {"<name>": {"class", "expect", "when"}, ...}`
+  in place of `"mock"`. Each has its own chain and is passed on as
+  `@<name>`; `"assert": {"mock": "<name>"}` says which one `Verify.vi` checks.
 
 ### Values
 
 - a JSON literal, typed from the terminal;
 - `{"value", "label"}`, a labelled constant;
 - `@mock`;
-- `@<case field>` (parameterized classes get an `Unbundle By Name` of only
-  the fields used);
+- `@<case field>`, or `@<case field>.<field>` in a nested cluster
+  (parameterized classes get an `Unbundle By Name` of only the fields used);
 - `@<output label>`, the latest step with that output, or
   `@<step>.<output label>`;
 - `@<output label>.<field>[<index>]...`: one element of a cluster or array
@@ -82,7 +98,30 @@ from `terminals`.
   array (`Array Size`) or of bytes of a string (`String Length`), an I32, for
   the `actual` of an `equal`;
 - `{"hex": "89504E..."}`: binary data in a string; each byte becomes an
-  AIXML `\XX` escape.
+  AIXML `\XX` escape;
+- `{"class": "<path>.lvclass"}`: the class's default object, a class
+  constant (the start for a class with no constructor);
+- a time stamp as ISO 8601 text with a time zone, or as LabVIEW seconds: a
+  DBL constant through `To Time Stamp`, because a provider may drop the value
+  of a time stamp constant;
+- a cluster or array with any `@...`, `{"class"}` or time stamp inside: a
+  constant for the literal part with `Bundle By Name` for the rest, `Bundle`
+  when the cluster holds a class, and `Build Array`.
+
+A label may hold a dot or a bracket: `@Output [mm].Value` is matched against
+the labels that exist, longest first.
+
+An `expected` constant takes the type of `actual`, typedefs included: where
+the two differ only in a typedef, a flatten and unflatten with `actual` as
+the type converts it, because `Pass If Equal.vim` compares types too. An
+`actual` typed as a parent class is cast to the class of `expected` with `To
+More Specific Class`.
+
+### Text matching
+
+In `expect.in`, `{"contains": "<text>"}` matches a string input that holds
+the text, and `{"exact": "<text>"}` one that is the text; both escape the
+pattern characters and use `Matching String Inputs`.
 
 ### JSON bodies
 
@@ -120,8 +159,17 @@ hand (`skills/labview-lunit/subskills/hand-written-aixml.md`).
 ### Refusals before writing
 
 An unknown input; a constant on a class input; a missing required input; an
-unknown case field; no assertion description; a name that does not start
-with Test; a method that already exists; a path that is too long.
+unknown case field; a missing or unknown field of a cluster; no assertion
+description; a name that does not start with Test; a path that is too long; a
+VI that the test class may not call.
+
+The last one is read from the files (`scope.py`): a private, protected or
+community item (community passes when the test class, or a library that holds
+it, is a friend) of a class or library, the folder it sits in, and the class
+in its library. LabVIEW breaks such a caller without a broken wire.
+
+A method that already exists is no refusal: the AIXML is written and the
+answer says to remove the old method before the convert.
 
 ### Answer and next steps
 
@@ -157,21 +205,28 @@ What it reads:
 - Mock calls: `Create.vi` is the mock, `When X.vi` gives `when`, an LMock
   expectation (`One Identical Inputs.vi` ...) plus the next mock call gives
   `expect` with `times` and `match`.
-- Steps are resolved to paths from the project's classes and loose VIs.
+- Steps are resolved to paths from the project's classes and loose VIs,
+  then from the one file of that name below the project's folder.
 - Constants become JSON values; a constant whose label differs from the
   terminal keeps it as `{"value", "label"}`. A When VI's `error out` default
   (no error) is left out.
 - Unbundle of the case cluster gives `@Field`; Unbundle By Name, Index
   Array, Array Size and String Length after a step output give
   `@Out.a[1].b` and `#size`.
+- The nodes the builder places around a value (Bundle By Name, Build Array,
+  To Time Stamp, the typedef conversion, the class cast), class constants,
+  several mocks, and `Clear Errors.vi` on the error chain (`expect_error`)
+  give the value or key they came from.
 - Assertions: Pass If Equal (actual, expected, delta), Pass If Specific
   Error (codes, after), Verify. A missing Description gives a note: write
-  one.
+  one. A second assertion gives a note, because a spec holds one.
 
 What it refuses: a structure or any other node (a pattern built at run time
 for a JSON field, a loop, a case structure) gives no spec and a note: edit
 the AIXML instead. A call that is not in the project gives a note and keeps
-the qualified name. When the called VI was renamed, it does not suggest the
-new name; `lunit_find_affected` lists the missing callee.
+the qualified name. The note lists the VIs of the same class that have every
+terminal the call wires: the candidates when the VI was renamed. A plain
+`Bundle` (a cluster that holds a class) is not read back, because it does not
+name its fields.
 
 Offline round trips spec → AIXML → spec are in `server/tests/test_respec.py`.

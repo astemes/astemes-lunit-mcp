@@ -82,3 +82,4 @@
   <Indicator _name="Texts" conIdx="2" connection="recommended" inputs="value:218.texts" type="array{string}" uid="701" uid_parent="root" value="[]"/>
   <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:221.err" type="cluster{bool.status,int32.code,string.source}" uid="702" uid_parent="root" value="[false,0,]"/>
 </VI>
+<?lvmcp pane="4815"?>

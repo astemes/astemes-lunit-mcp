@@ -97,3 +97,4 @@
   <Indicator _name="Written JSON" conIdx="3" connection="recommended" inputs="value:441.value" type="string" uid="600" uid_parent="root" value=""/>
   <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:500.err" type="cluster{bool.status,int32.code,string.source}" uid="602" uid_parent="root" value="[false,0,]"/>
 </VI>
+<?lvmcp pane="4815"?>

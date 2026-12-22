@@ -22,3 +22,4 @@
   <Indicator _name="Last JSON" conIdx="1" connection="recommended" inputs="value:300.last" type="string" uid="602" uid_parent="root" value=""/>
   <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:300.err" type="cluster{bool.status,int32.code,string.source}" uid="603" uid_parent="root" value="[false,0,]"/>
 </VI>
+<?lvmcp pane="4815"?>

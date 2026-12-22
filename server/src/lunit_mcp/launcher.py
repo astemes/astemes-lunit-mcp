@@ -14,15 +14,17 @@ Command line:  lunit-mcp-server start <project.lvproj> [--port N]
 from __future__ import annotations
 
 import argparse
+import errno
 import os
 import re
+import socket
 import subprocess
 import sys
 import tempfile
 import time
 from pathlib import Path
 
-from .labview import DEFAULT_PORT, LabVIEW, LabVIEWError, NotRunning
+from .labview import DEFAULT_PORT, ConnectionLost, LabVIEW, LabVIEWError, NotRunning
 
 REPO = Path(__file__).resolve().parents[3]
 START_VI = Path(os.environ.get(
@@ -59,10 +61,33 @@ def status(port: int = DEFAULT_PORT) -> str | None:
     lv = LabVIEW(port=port, timeout=5)
     try:
         return lv.call("ping")
-    except (NotRunning, OSError, LabVIEWError):
+    except (NotRunning, ConnectionLost, OSError, LabVIEWError):
         return None
     finally:
         lv.close()
+
+
+def port_problem(port: int, wait_s: float = 3.0) -> str | None:
+    """Why LabVIEW could not listen on the port, or None. A listener that has
+    just stopped gets wait_s to let go of it."""
+    t0 = time.monotonic()
+    while True:
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+                s.bind(("127.0.0.1", port))
+            return None
+        except OSError as e:
+            code = getattr(e, "winerror", None) or e.errno
+            if code in (10013, errno.EACCES):
+                why = ("Windows has reserved it or another program holds it (Hyper-V, WSL and Docker reserve ranges; "
+                       "`netsh int ipv4 show excludedportrange protocol=tcp` lists them)")
+            elif time.monotonic() - t0 < wait_s:
+                time.sleep(0.25)
+                continue
+            else:
+                why = "another program uses it and it is not the LUnit MCP server"
+            return (f"port {port} is not available: {why}. Set LUNIT_MCP_PORT to a free port "
+                    "below 49152 for this MCP server and start it again")
 
 
 def start(project: str, port: int = DEFAULT_PORT, wait_s: float = 120.0,
@@ -78,6 +103,8 @@ def start(project: str, port: int = DEFAULT_PORT, wait_s: float = 120.0,
     cli = Path(os.environ.get("LUNIT_MCP_LABVIEWCLI", DEFAULT_CLI))
     if not cli.is_file():
         raise RuntimeError(f"LabVIEWCLI not found at {cli}; set LUNIT_MCP_LABVIEWCLI")
+    if (problem := port_problem(port)):
+        raise RuntimeError(problem)
     lv = _labview_exe()
     log = Path(tempfile.gettempdir()) / f"lunit-mcp-cli-{port}.log"
     cmd = [str(cli), "-OperationName", "RunVI", "-VIPath", str(START_VI),

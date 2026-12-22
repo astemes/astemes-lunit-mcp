@@ -40,8 +40,9 @@ a method added to an interface) and tests broke or may have broken.
    assertion Description gets one that names the source of its expected
    value (the write refuses an empty one); say so in your report.
    **A renamed or moved VI:** `lunit_spec_from_aixml` reports the old path
-   as not found. Point the call at the new VI; `lunit_find_affected` with
-   the old path names every method to repair.
+   as not found and lists the VIs of the same class with the same terminals.
+   Point the call at the new VI; `lunit_find_affected` with the old path
+   names every method to repair.
    **A changed expected value** is never part of a repair. If the new
    specification itself gives a different value (for example a new
    rounding), change it, name the sentence of the spec it comes from, and

@@ -15,6 +15,7 @@ import tempfile
 import threading
 import time
 import uuid
+import zlib
 from pathlib import Path
 from typing import Any
 
@@ -832,8 +833,7 @@ def lunit_write_test_methods(test_class: str, specs: list[dict[str, Any]]) -> st
         seen.add(vi.name.lower())
         built.append((vi, xml))
         loaded += b.loaded
-    # A folder per class: two classes may have a method of the same name.
-    outdir = Path(tempfile.gettempdir()) / "lunit-mcp" / "methods" / cls.stem
+    outdir = _aixml_folder(cls)
     outdir.mkdir(parents=True, exist_ok=True)
     lines = []
     for vi, xml in built:
@@ -869,6 +869,13 @@ def _inheritance():
             known[child] = I.ancestors(files.get(child))
         return parent in known[child]
     return is_a
+
+
+def _aixml_folder(cls: Path) -> Path:
+    """The folder for a class's generated AIXML. The path of the class is part
+    of the name, because two projects may have a class of the same name."""
+    tag = f"{zlib.crc32(str(cls).lower().encode()):08x}"
+    return Path(tempfile.gettempdir()) / "lunit-mcp" / "methods" / f"{cls.stem} {tag}"
 
 
 def _is_helper(name: str) -> bool:

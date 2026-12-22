@@ -277,6 +277,12 @@ def helper_class(tmp_path, monkeypatch):
     return cls
 
 
+def test_classes_of_one_name_do_not_share_generated_files():
+    a, b = P.Path("C:/a/T/T.lvclass"), P.Path("C:/b/T/T.lvclass")
+    assert V._aixml_folder(a) != V._aixml_folder(b)
+    assert V._aixml_folder(a) == V._aixml_folder(P.Path("c:/A/T/T.lvclass"))
+
+
 def test_a_helper_is_reported_as_private(helper_class, monkeypatch):
     rep = "retyped\t0\nerror out\t1\nicon\tok\nstate\t1\noverride\t0\nhelper\t1\n"
     monkeypatch.setattr(V, "_call", lambda *a: rep)

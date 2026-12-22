@@ -201,7 +201,7 @@ answer says to remove the old method before the convert.
 ### Answer and next steps
 
 It checks every spec before it writes any, and writes each AIXML to
-`%TEMP%\lunit-mcp\methods\<class>\<method>.xml`. It replies with one line per method
+`%TEMP%\lunit-mcp\methods\<class> <checksum of its path>\<method>.xml`. It replies with one line per method
 (`<AIXML> -> <VI path>`) and one VI per project class to load first: the
 provider resolves project VIs only when they are loaded
 ([codegen-provider.md](codegen-provider.md)).

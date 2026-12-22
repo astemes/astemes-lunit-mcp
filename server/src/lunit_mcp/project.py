@@ -64,6 +64,10 @@ _MEMBER = re.compile(r'<Item Name="([^"]+)" Type="VI"')
 _TEST_NAME = re.compile(r"_*test.*\.vi$", re.I | re.S)
 
 
+# The methods LUnit runs around each test method, by the file name of the parent's method.
+FIXTURES = ("Setup.vi", "Teardown.vi")
+
+
 def is_test_method(name: str) -> bool:
     """LUnit runs the member VIs whose name starts with "test", in any case and
     after any number of underscores."""

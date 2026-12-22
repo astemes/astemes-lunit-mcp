@@ -58,6 +58,10 @@ Read one when its situation comes up, not before:
      document leaves a format open, and say so in the report.
 2. **No hardware, I/O, network, files, dialogs or waits in a test.**
    - Effects behind a seam get an LMock mock.
+   - Where the user allows a real file or another shared state, the
+     precondition goes in the class's `Setup` and the clean-up in its
+     `Teardown` ([references/method-spec.md](references/method-spec.md)),
+     never in the order of the tests.
    - Effects inside the code itself mean you stop and ask the user
      (subskills/dependencies.md). This is the only reason to stop and ask;
      other questions go in the report.

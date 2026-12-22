@@ -42,6 +42,10 @@ Assertions: {"kind": "verify"}; {"kind": "equal", "expected": v,
 "after": n}. Each takes "description". "error" goes right after step n
 (default: the last step that is not Destroy/Close), and the later steps
 take their error in from the assertion.
+
+Fixtures: a spec named "Setup" or "Teardown" is the class's override of that
+method, which LUnit runs before or after each test method. It has steps, no
+mock and no assertion.
 """
 
 from __future__ import annotations
@@ -56,6 +60,7 @@ from collections.abc import Callable
 
 from . import methods as M
 from .methods import ERR, OUT, PANE, _a
+from .project import FIXTURES
 
 CLASS = "LabVIEW Class Instance"
 SIZE = "#size"     # "@Data#size": the number of elements of an array, or bytes of a string
@@ -415,6 +420,12 @@ _KEYS = {
 }
 
 
+def fixture(name: Any) -> bool:
+    """Is this the name of a class's Setup or Teardown? The spelling counts: the
+    override has the file name of the parent's method."""
+    return str(name or "").strip().removesuffix(".vi") + ".vi" in FIXTURES
+
+
 def _check_part(part: Any, kind: str, where: str) -> None:
     if not isinstance(part, dict):
         raise ValueError(f"{where}: needs an object, not {part!r}")
@@ -438,6 +449,9 @@ def _check_list(part: Any, kind: str, where: str) -> None:
 def check_shape(spec: Any) -> None:
     """Refuse a spec with unknown keys or parts of the wrong kind."""
     _check_part(spec, "spec", "spec")
+    if fixture(spec.get("name")) and (bad := [k for k in ("mock", "mocks", "assert") if spec.get(k)]):
+        raise ValueError(f"{spec['name']} takes steps only, no {' or '.join(bad)}: a mock or an "
+                         "assertion belongs in the test method")
     if spec.get("mock") and spec.get("mocks"):
         raise ValueError('give "mock" or "mocks", not both')
     mocks = spec.get("mocks") or {}
@@ -1070,8 +1084,9 @@ class Builder:
     def build(self, spec: dict) -> str:
         check_shape(spec)
         name = str(spec.get("name") or "").strip()
-        if not re.match(r"^_*test", name, re.I):
-            raise ValueError("name must start with Test")
+        fix = fixture(name)
+        if not fix and not re.match(r"^_*test", name, re.I):
+            raise ValueError("name must start with Test, or be Setup or Teardown")
         if not name.lower().endswith(".vi"):
             name += ".vi"
         a = spec.get("assert") or {}
@@ -1079,7 +1094,8 @@ class Builder:
         # chain: name -> object nets, oldest first; cls: object net -> class name
         ctx: dict = {"outs": {}, "types": {}, "mocks": {}, "chain": {}, "cls": {},
                      "mock_cls": {}, "expects": [], "error_reply": False}
-        err: str | None = None      # a test method has no error in
+        # A test method has no error in; a fixture has the pane of the method it overrides.
+        err: str | None = "4101.value" if fix else None
         mocks = spec.get("mocks") or ({"mock": spec["mock"]} if spec.get("mock") else {})
         for mname, mock in mocks.items():
             if not re.match(r"^[A-Za-z]", mname) or re.search(r"[.\[\]#]", mname):
@@ -1110,11 +1126,21 @@ class Builder:
         if not done and err and (kind == "verify" and ctx["error_reply"]
                                  or kind == "equal" and self._reads_error(actual, ctx)):
             err = self._clear(err)
-        if not done:
+        if not done and not fix:
             err = self._assertion(a, ctx, err)
         head = self._head(name, spec.get("description", ""))
+        if fix:
+            head.append(f'  <Control _name="{ERR_IN}" conIdx="8" connection="recommended" '
+                        f'outputs="value:4101.value" type="{ERR}" uid="4101" uid_parent="root" '
+                        'value="[false,0,]"/>')
+        # The class wire of a fixture goes straight through, so its stand-ins have one type.
+        out, typ, val = "4190.t", "path", ""
+        if fix:
+            out = "4100.value"
+            if self.fields_text is not None:
+                typ, val, _ = M.stand_in(self.fields_text)
         tail = [f'  <Indicator _name="{OUT}" conIdx="3" connection="recommended" '
-                'inputs="value:4190.t" type="path" uid="4191" uid_parent="root" value=""/>',
+                f'inputs="value:{out}" type="{_a(typ)}" uid="4191" uid_parent="root" value="{_a(val)}"/>',
                 f'  <Indicator _name="error out" conIdx="0" connection="recommended" '
                 f'inputs="value:{err}" type="{ERR}" uid="4192" uid_parent="root" value="[false,0,]"/>',
                 "</VI>", PANE]

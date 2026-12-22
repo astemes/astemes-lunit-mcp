@@ -40,7 +40,7 @@ an agent uses the tools: the skill, `skills/labview-lunit/SKILL.md`.
 | Tool | Does |
 | --- | --- |
 | `lunit_terminals(vi)` | A VI's connector pane, one line per terminal: direction, label (`*` required), AIXML type or class, typedef ([method-spec.md](method-spec.md)) |
-| `lunit_write_test_methods(test_class, specs)` | Whole AIXML of one or more test methods from short JSON specs; nothing written if one is wrong ([method-spec.md](method-spec.md)) |
+| `lunit_write_test_methods(test_class, specs)` | Whole AIXML of one or more test methods, or of a class's Setup and Teardown, from short JSON specs; nothing written if one is wrong ([method-spec.md](method-spec.md)) |
 | `lunit_test_method_skeleton(test_class, method_name, description, assertion)` | The AIXML start of a method for hand-written bodies ([test-methods.md](test-methods.md)) |
 | `lunit_add_test_methods(test_class, vi_paths, run)` | Finishes generated methods (class terminals, native error out, membership, icon, panel) and runs the class ([test-methods.md](test-methods.md)) |
 | `lunit_add_test_method(test_class, vi_path, icon_text)` | The same for one VI |

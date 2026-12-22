@@ -1,4 +1,4 @@
-<VI _name="Finish Test Method.vi" description="Finishes a generated LUnit test method VI. Retypes the front panel terminals labelled Test Case In and Test Case Out to the test class, replaces the one labelled error out with LabVIEW's native error out (vi.lib errclust.llb Error Out 3D.ctl), makes the VI a member of the class, saves the VI and the class, sets the text icon with the class banner (Quick Drop Ctrl+K), arranges the front panel (Quick Drop Ctrl+F) and saves again. The order matters: the banner shows only once the VI is a saved member. Report: one line per step, then the execution state (0 = broken).">
+<VI _name="Finish Test Method.vi" description="Finishes a generated LUnit test method VI. Retypes the front panel terminals labelled Test Case In and Test Case Out to the test class, replaces the one labelled error out with LabVIEW's native error out (vi.lib errclust.llb Error Out 3D.ctl), makes the VI a member of the class, sets the class terminals (connector pane indexes 11 and 3) of a method named Setup.vi or Teardown.vi to dynamic dispatch so that it overrides the parent, saves the VI and the class, sets the text icon with the class banner (Quick Drop Ctrl+K), arranges the front panel (Quick Drop Ctrl+F) and saves again. The order matters: the banner shows only once the VI is a saved member. Report: one line per step, then the execution state (0 = broken).">
   <Control _name="Class Path" conIdx="11" connection="required" outputs="value:100.value" type="path" uid="100" uid_parent="root" value=""/>
   <Control _name="VI Path" conIdx="10" connection="required" outputs="value:101.value" type="path" uid="101" uid_parent="root" value=""/>
   <Control _name="Icon Text" conIdx="9" connection="recommended" outputs="value:102.value" type="string" uid="102" uid_parent="root" value=""/>
@@ -16,6 +16,13 @@
   <Constant _name="Error Out Name" outputs="value:114.value" type="string" uid="114" uid_parent="root" value="error out"/>
   <Constant _name="Error Out Control" outputs="value:115.value" type="path" uid="115" uid_parent="root" value="errclust.llb\5CError Out 3D.ctl"/>
   <Constant _name="error out label" outputs="value:116.value" type="string" uid="116" uid_parent="root" value="error out"/>
+  <Constant _name="Setup" outputs="value:130.value" type="string" uid="130" uid_parent="root" value="Setup.vi"/>
+  <Constant _name="Teardown" outputs="value:131.value" type="string" uid="131" uid_parent="root" value="Teardown.vi"/>
+  <Constant _name="Class terminals" outputs="value:132.value" type="array{int32}" uid="132" uid_parent="root" value="[11,3]"/>
+  <Constant _name="Dynamic dispatch" outputs="value:133.value" type="int32" uid="133" uid_parent="root" value="4"/>
+  <Constant _name="override label" outputs="value:134.value" type="string" uid="134" uid_parent="root" value="override"/>
+  <Constant _name="yes" outputs="value:135.value" type="string" uid="135" uid_parent="root" value="1"/>
+  <Constant _name="no" outputs="value:136.value" type="string" uid="136" uid_parent="root" value="0"/>
   <Node _name="VI Library" outputs="path:117.lib" uid="117" uid_parent="root"/>
   <Node _name="Build Path" inputs="base path:117.lib,name or relative path:115.value" outputs="appended path:118.ctl" uid="118" uid_parent="root"/>
   <Node _name="Open VI Reference" inputs="vi path:101.value,error in (no error):103.value" outputs="vi reference:120.vi,error out:120.err" uid="120" uid_parent="root"/>
@@ -76,7 +83,44 @@
   <Node _name="Unbundle By Name" fields="code" inputs="input cluster:303.err" outputs="code:304.code" uid="304" uid_parent="root"/>
   <Node _name="Equal?" inputs="x:304.code,y:108.value" outputs="x = y?:305.member" uid="305" uid_parent="root"/>
   <Node _name="Select" inputs="t:109.value,s:305.member,f:303.err" outputs="s? t\3Af:306.err" uid="306" uid_parent="root"/>
-  <Node _name="Invoke Node" target="Save.Instrument" type="{LV.VI}" inputs="reference:120.vi,error in (no error):306.err,Path to saved file:,Save a Copy:,Without Diagram:" outputs="reference out:,error out:307.err" uid="307" uid_parent="root"/>
+  <Node _name="Equal?" inputs="x:301.name,y:130.value" outputs="x = y?:400.s" uid="400" uid_parent="root"/>
+  <Node _name="Equal?" inputs="x:301.name,y:131.value" outputs="x = y?:401.t" uid="401" uid_parent="root"/>
+  <Node _name="Or" inputs="x:400.s,y:401.t" outputs="x .or. y?:402.ov" uid="402" uid_parent="root"/>
+  <Node _name="Select" inputs="t:135.value,s:402.ov,f:136.value" outputs="s? t\3Af:403.n" uid="403" uid_parent="root"/>
+  <Structure _name="Case Structure" selectin="402.ov" uid="410" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:120.vi" uid="411" uid_parent="410"/>
+    <Tunnel _id="In2" inputs="value:132.value" uid="412" uid_parent="410"/>
+    <Tunnel _id="In3" inputs="value:133.value" uid="413" uid_parent="410"/>
+    <Tunnel _id="In4" inputs="value:306.err" uid="414" uid_parent="410"/>
+    <CaseFrame selector="True" selectout="" uid="420" uid_parent="410">
+      <Tunnel _id="In1" outputs="value:421.vi" uid="421" uid_parent="420"/>
+      <Tunnel _id="In2" outputs="value:422.idx" uid="422" uid_parent="420"/>
+      <Tunnel _id="In3" outputs="value:423.rule" uid="423" uid_parent="420"/>
+      <Tunnel _id="In4" outputs="value:424.e" uid="424" uid_parent="420"/>
+      <Node _name="Property Node" fields="read+Connector Pane\3AReference" type="{LV.VI}" inputs="reference:421.vi,error in (no error):424.e" outputs="Connector Pane\3AReference:425.cp,reference out:,error out:425.err" uid="425" uid_parent="420"/>
+      <Structure _name="For Loop" count="" maxin="" maxout="" uid="430" uid_parent="420">
+        <Tunnel _id="In1" inputs="value:422.idx" mode="index" outputs="value:431.i" uid="431" uid_parent="430"/>
+        <Tunnel _id="In2" inputs="value:425.cp" outputs="value:432.cp" uid="432" uid_parent="430"/>
+        <Tunnel _id="In3" inputs="value:423.rule" outputs="value:433.rule" uid="433" uid_parent="430"/>
+        <ShiftReg uid="434" uid_parent="430">
+          <Left inputs="value:425.err" outputs="value:435.e" uid="435" uid_parent="434"/>
+          <Right inputs="value:437.err" outputs="value:436.err" uid="436" uid_parent="434"/>
+        </ShiftReg>
+        <Node _name="Invoke Node" target="SetWireRule" type="{LV.ConnectorPane}" inputs="reference:432.cp,error in (no error):435.e,TermIdx:431.i,Rule:433.rule" outputs="reference out:,error out:437.err" uid="437" uid_parent="430"/>
+      </Structure>
+      <Node _name="Close Reference" inputs="reference:425.cp,error in (no error):436.err" outputs="error out:438.err" uid="438" uid_parent="420"/>
+      <Tunnel _id="Out1" inputs="value:438.err" uid="439" uid_parent="420"/>
+    </CaseFrame>
+    <CaseFrame selector="False" selectout="" uid="440" uid_parent="410">
+      <Tunnel _id="In1" outputs="value:" uid="441" uid_parent="440"/>
+      <Tunnel _id="In2" outputs="value:" uid="442" uid_parent="440"/>
+      <Tunnel _id="In3" outputs="value:" uid="443" uid_parent="440"/>
+      <Tunnel _id="In4" outputs="value:444.e" uid="444" uid_parent="440"/>
+      <Tunnel _id="Out1" inputs="value:444.e" uid="445" uid_parent="440"/>
+    </CaseFrame>
+    <Tunnel _id="Out1" outputs="value:450.err" uid="450" uid_parent="410"/>
+  </Structure>
+  <Node _name="Invoke Node" target="Save.Instrument" type="{LV.VI}" inputs="reference:120.vi,error in (no error):450.err,Path to saved file:,Save a Copy:,Without Diagram:" outputs="reference out:,error out:307.err" uid="307" uid_parent="root"/>
   <Node _name="Invoke Node" target="Save" type="{LV.LVClassLibrary}" inputs="reference:302.cls,error in (no error):307.err" outputs="reference out:,error out:308.err" uid="308" uid_parent="root"/>
   <Node _name="Invoke Node" target="FP.Open" type="{LV.VI}" inputs="reference:120.vi,error in (no error):308.err,Activate:110.value,State:" outputs="reference out:,error out:309.err" uid="309" uid_parent="root"/>
   <Call target="Text-Based VI Icon.lvlib\3ASet Icon.vi" inputs="VI:120.vi,user-supplied text (&quot;&quot; - use VI file name):102.value,error in:309.err" outputs="Error Message:310.msg,error out:310.err" uid="310" uid_parent="root"/>
@@ -89,7 +133,7 @@
   <Node _name="Close Reference" inputs="reference:120.vi,error in (no error):316.err" outputs="error out:317.err" uid="317" uid_parent="root"/>
   <Node _name="Number To Decimal String" inputs="number:300.n" outputs="decimal integer string:320.n" uid="320" uid_parent="root"/>
   <Node _name="Number To Decimal String" inputs="number:315.i" outputs="decimal integer string:321.s" uid="321" uid_parent="root"/>
-  <Node _name="Concatenate Strings" inputs="string:111.value,string:106.value,string:320.n,string:107.value,string:116.value,string:106.value,string:341.s,string:107.value,string:113.value,string:106.value,string:310.msg,string:107.value,string:112.value,string:106.value,string:321.s,string:107.value" outputs="concatenated string:330.r" uid="330" uid_parent="root"/>
+  <Node _name="Concatenate Strings" inputs="string:111.value,string:106.value,string:320.n,string:107.value,string:116.value,string:106.value,string:341.s,string:107.value,string:113.value,string:106.value,string:310.msg,string:107.value,string:112.value,string:106.value,string:321.s,string:107.value,string:134.value,string:106.value,string:403.n,string:107.value" outputs="concatenated string:330.r" uid="330" uid_parent="root"/>
   <Indicator _name="Report" conIdx="3" connection="recommended" inputs="value:330.r" type="string" uid="600" uid_parent="root" value=""/>
   <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:317.err" type="cluster{bool.status,int32.code,string.source}" uid="601" uid_parent="root" value="[false,0,]"/>
 </VI>

@@ -797,7 +797,9 @@ def lunit_write_test_methods(test_class: str, specs: list[dict[str, Any]]) -> st
     assertion), "equal" (expected, actual, optional delta), "error" (codes;
     checked after the last step that is not Destroy/Close, or after step
     "after"). times: One, Exactly, At Least, One or More, Never; match:
-    Identical Inputs, Ignore Inputs, Matching String Inputs, Tolerant Inputs."""
+    Identical Inputs, Ignore Inputs, Matching String Inputs, Tolerant Inputs.
+    A spec named "Setup" or "Teardown" (steps only) is what LUnit runs before
+    or after each test method: a file the tests need, a backup to restore."""
     if isinstance(specs, dict):
         specs = [specs]
     if not specs:
@@ -878,6 +880,10 @@ def _finish(cls: Path, vi_path: str, icon_text: str = "") -> tuple[bool, str]:
     if retyped < 2:
         line += (f"; WARNING retyped {retyped} of 2 class terminals (name the stand-ins "
                  f'"{M.IN}" and "{M.OUT}")')
+    if vi.name in P.FIXTURES and r.get("override") != "1":
+        ok = False
+        line += ("; WARNING not made an override: the installed Finish Test Method.vi predates "
+                 "fixtures; update the LUnit MCP scripting VIs")
     if (w := M.error_out_warning(r)):
         line += f"; WARNING {w}"
     if r.get("icon") and r["icon"] != "ok":
@@ -976,7 +982,7 @@ def lunit_remove_test_method(test_class: str, method: str | list[str]) -> str:
     """Remove a test method, or a list of them, from its class and delete the
     file: for a temporary method (the negative check of a mock test) or to
     start a method again. method: the VI name ("Test X.vi") or path; it must
-    start with "Test". After this, a VI of the same name can be generated at
+    start with "Test", or be Setup.vi or Teardown.vi. After this, a VI of the same name can be generated at
     the same path again."""
     cls = _class_path(test_class)
     names = []
@@ -984,8 +990,9 @@ def lunit_remove_test_method(test_class: str, method: str | list[str]) -> str:
         name = Path(_path(m)).name
         if not name.lower().endswith(".vi"):
             name += ".vi"
-        if not re.match(r"_*test", name, re.I):
-            raise ValueError(f"{name}: only test methods (names starting with Test) are removed")
+        if not re.match(r"_*test", name, re.I) and name not in P.FIXTURES:
+            raise ValueError(f"{name}: only test methods (names starting with Test), Setup and "
+                             "Teardown are removed")
         if not (cls.parent / name).is_file():
             raise ValueError(f"no {name} in {cls.parent}")
         names.append(name)

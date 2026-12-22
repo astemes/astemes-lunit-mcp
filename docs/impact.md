@@ -27,6 +27,9 @@ one call, which test methods and mocks the change reaches.
   - a subVI LabVIEW cannot find (renamed, moved or deleted). It is matched
     to a changed VI by file name, and listed as `(missing)` even when it is
     not in `changed`.
+- A class's `Setup.vi` and `Teardown.vi` are checked in the same way. They run
+  around every test method, so they are listed with their class but not
+  counted as test methods.
 - **Mocks to regenerate:** classes that inherit from a changed class and
   from LMock's `Mock.lvclass` (every LMock mock does). They come first in
   the answer: a mock that lags its interface breaks every test that uses it.

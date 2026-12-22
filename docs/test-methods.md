@@ -66,6 +66,10 @@ class (`run=True`). One line per VI.
    and wire.
 2. `LVClass.Open`, `AddItemFromMemory` (error 1004, already a member, is
    cleared).
+   Then, for a VI named `Setup.vi` or `Teardown.vi`, `SetWireRule` 4 (dynamic
+   dispatch) on the terminals with index 11 and 3. The rule is set after the
+   VI is a member, and it makes the VI an override of LUnit's method
+   ([method-spec.md](method-spec.md#setup-and-teardown)).
 3. `Save.Instrument` on the VI, then `Save` on the class. Membership comes
    before the VI save, or the library breaks.
 4. `FP.Open` (not activated), then `Text-Based VI Icon.lvlib:Set Icon.vi`
@@ -74,7 +78,8 @@ class (`run=True`). One line per VI.
 5. `Arrange VIWin - Arrange FP.vi` (Quick Drop Ctrl+F on the panel).
 6. `Save.Instrument`, `FP.Close`.
 7. Report `retyped N` (class terminals), `error out N` (native error out
-   placed), `icon <message>`, `state S` (`Execution:State`; 0 is broken).
+   placed), `icon <message>`, `state S` (`Execution:State`; 0 is broken),
+   `override N` (1 for Setup and Teardown).
 
 Both Quick Drop VIs exist in LabVIEW 2020 at the same paths
 (`resource\dialog\QuickDrop\plugins\_Arrange VIWin SubVIs\` and
@@ -126,7 +131,8 @@ stop every run in the project.
 `remove_members` → `Remove Class Members.vi` (Class Path, Pattern) deletes
 each class member whose item name matches the pattern, saves the class and
 deletes the files. The tool passes `^<name>$` with Match Pattern's special
-characters escaped, and only for names starting with `Test`.
+characters escaped, and only for names starting with `Test`, `Setup.vi` and
+`Teardown.vi`.
 
 `method` may be a list. After the removal the tool reloads the server's
 project, so that LabVIEW drops the VI. When the project is also open in the

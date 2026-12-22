@@ -51,6 +51,23 @@ VIs) are named relative to the mock class folder.
 The check goes after the last step that is not Destroy or Close. To place
 it elsewhere, give `"after": <step index>`.
 
+## Setup and Teardown (steps only)
+
+```json
+{"name": "Setup", "description": "Writes the settings file that each test reads.",
+ "steps": [{"vi": ".../Write Settings.vi", "in": {"Path": "C:/p/Tests/tmp/settings.ini"}}]}
+```
+
+LUnit runs `Setup` before and `Teardown` after **each** test method, and once
+per case in a parameterized class (`"@<case field>"` works). Use them for a
+precondition outside the code: a file the user allowed a test to touch, a
+backup to restore. No mock, no assertion, and no value reaches the test
+method: a mock or an object under test is made in the method itself. A
+failed `Setup` fails every test of the class with `SETUP ERROR`. In a
+`Teardown`, give `"expect_error": true` to a step that may fail, so that the
+steps after it run. Write them, convert them and add them together with the
+test methods.
+
 ## Values in `"in"`
 
 | Write | Means |

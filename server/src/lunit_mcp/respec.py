@@ -20,13 +20,14 @@ from collections.abc import Callable
 
 from . import impact as I
 from . import project as P
-from .spec import VI, _split_type, _top_split
+from .spec import VI, _split_type, _top_split, fixture
 
-_ESC = re.compile(r"\\([0-9A-Fa-f]{2})")
+_ESC = re.compile(r"\\(\\|[0-9A-Fa-f]{2})")
 
 
 def unescape(s: str) -> str:
-    return _ESC.sub(lambda m: chr(int(m.group(1), 16)), s)
+    """AIXML text -> plain text. A backslash is \\5C, or doubled in an export."""
+    return _ESC.sub(lambda m: "\\" if m[1] == "\\" else chr(int(m[1], 16)), s)
 
 
 def _split_list(s: str) -> list[str]:
@@ -418,8 +419,10 @@ def from_aixml(xml_text: str, read: Callable[[str], VI], resolve: Callable[[str]
         if assertion.get("kind") == "verify" and last_expected:
             assertion["mock"] = last_expected
     spec["steps"] = steps
-    spec["assert"] = assertion
-    if not assertion:
+    if assertion:
+        spec["assert"] = assertion
+    elif not fixture(spec["name"]):
+        spec["assert"] = {}
         notes.append("no assertion found")
     return Spec(spec, notes)
 

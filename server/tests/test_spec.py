@@ -481,3 +481,31 @@ def test_brackets_in_a_text_inside_a_cluster_round_trip():
     assert R.value(typ, text) == v
     with pytest.raises(ValueError, match="one empty text"):
         S.literal("array{string}", [""])
+
+
+def test_setup_is_an_override_with_steps_only():
+    spec = {"name": "Setup", "description": "d", "steps": [{"vi": D + "Create.vi", "in": {"Serial": "@mock"}}]}
+    with pytest.raises(ValueError, match="Setup takes steps only, no mock or assert"):
+        build(dict(spec, mock=VERIFY["mock"], **{"assert": VERIFY["assert"]}))
+    _, xml = build({"name": "Setup", "steps": [{"vi": MK + "Create.vi"}]})
+    root = ET.fromstring(xml.split("<?lvmcp")[0])
+    panes = {(e.tag, e.get("conIdx")): e for e in root if e.get("conIdx")}
+    assert set(panes) == {("Control", "11"), ("Control", "8"), ("Indicator", "3"), ("Indicator", "0")}
+    assert panes["Indicator", "3"].get("inputs") == "value:4100.value"
+    assert "error in (no error):4101.value" in root.find("Call").get("inputs")
+    assert "Pass If" not in xml
+
+
+def test_a_fixture_reads_the_case_and_keeps_one_type_on_the_class_wire():
+    _, xml = build({"name": "Setup", "steps": [{"vi": MK + "When Read.vi", "in": {
+        "Mock in": {"net": "1.v"}, "read buffer": "@Reply"}}]}, "Reply\tString\t\t\n")
+    root = ET.fromstring(xml.split("<?lvmcp")[0])
+    a, b = (next(e for e in root if e.get("conIdx") == i) for i in ("11", "3"))
+    assert (a.get("type"), a.get("value")) == (b.get("type"), b.get("value"))
+    assert "read buffer:4110.Parameters.Reply" in xml
+
+
+@pytest.mark.parametrize("name", ["setup", "SetUp.vi", "Set Up"])
+def test_a_fixture_name_must_be_spelled_as_lunit_does(name):
+    with pytest.raises(ValueError, match="or be Setup or Teardown"):
+        build({"name": name, "steps": [{"vi": MK + "Create.vi"}]})

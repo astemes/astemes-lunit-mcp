@@ -90,3 +90,13 @@ def test_a_runtime_json_pattern_is_reported_not_guessed():
 ])
 def test_values(typ, text, want):
     assert R.value(typ, text) == want
+
+
+def test_a_doubled_backslash_in_an_export_is_one():
+    assert R.unescape("C:\\\\s\\\\24 x\\2C\\5Cy") == "C:\\s\\24 x,\\y"
+
+
+def test_a_fixture_round_trips_without_an_assertion():
+    spec = {"name": "Setup", "description": "d", "steps": [{"vi": D + "Create.vi"}]}
+    r = roundtrip(spec)
+    assert "assert" not in r.spec and r.notes == [] and r.spec["name"] == "Setup"

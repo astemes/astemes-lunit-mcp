@@ -54,6 +54,7 @@ class Impact:
     mocks: list[tuple[Path, str]] = field(default_factory=list)   # (mock class, parent name)
     children: list[tuple[Path, str]] = field(default_factory=list)  # other classes that inherit
     tests: dict[Path, list[Path]] = field(default_factory=dict)  # test class -> methods
+    fixtures: dict[Path, list[Path]] = field(default_factory=dict)  # test class -> Setup, Teardown
     hits: list[Hit] = field(default_factory=list)
     read: int = 0
     unread: list[tuple[Path, str]] = field(default_factory=list)  # VIs LabVIEW could not read
@@ -213,7 +214,8 @@ def find(lvproj: Path, chs: list[Change], nodes_of: Callable[[Path], str],
     for tc in tests:
         meths = test_methods(tc)
         rep.tests[tc] = meths
-        for meth in meths:
+        rep.fixtures[tc] = [v for v in P.member_vis(tc) if v.name in P.FIXTURES]
+        for meth in meths + rep.fixtures[tc]:
             # breadth-first from the method; the first match on each path is reported
             queue: list[tuple[Path, list[str]]] = [(meth, [])]
             seen: set[str] = {_key(meth)}
@@ -256,10 +258,10 @@ def format_report(rep: Impact, broken: Callable[[Path], list[str]] | None = None
                          + (f": does not override {', '.join(miss)}" if miss else ""))
     by_class: dict[Path, dict[Path, list[Hit]]] = {}
     for h in rep.hits:
-        cls = next(c for c, ms in rep.tests.items() if h.method in ms)
+        cls = next(c for c, ms in rep.tests.items() if h.method in ms + rep.fixtures[c])
         by_class.setdefault(cls, {}).setdefault(h.method, []).append(h)
     total = sum(len(ms) for ms in rep.tests.values())
-    n = sum(len(ms) for ms in by_class.values())
+    n = sum(m in rep.tests[c] for c, ms in by_class.items() for m in ms)
     lines.append(f"affected test methods: {n} of {total} in {len(rep.tests)} test classes"
                  + (" (stopped at the limit; some VIs were not read)" if rep.truncated else ""))
     for cls in sorted(by_class, key=lambda p: p.name.lower()):
@@ -273,7 +275,8 @@ def format_report(rep: Impact, broken: Callable[[Path], list[str]] | None = None
                    or h.via[-1].lower().endswith(":" + h.change.name.lower())
                    else f" ({h.change.name})")
                 for h in by_class[cls][meth])
-            lines.append(f"    {meth.name}: {reach}")
+            around = " (runs around every test method of the class)" if meth.name in P.FIXTURES else ""
+            lines.append(f"    {meth.name}{around}: {reach}")
             if broken:
                 for b in broken(meth):
                     lines.append(f"      {b}")
@@ -282,7 +285,7 @@ def format_report(rep: Impact, broken: Callable[[Path], list[str]] | None = None
         lines += [f"  {v}: {why}" for v, why in rep.unread[:10]]
         if len(rep.unread) > 10:
             lines.append(f"  ... {len(rep.unread) - 10} more")
-    if not n:
+    if not rep.hits:
         lines.append("  none: no test calls the changed code"
                      + (", directly or through the project VIs below it" if rep.transitive
                         else " directly"))

@@ -156,6 +156,26 @@ One per spec:
 A second assertion of the same behaviour is added to the written AIXML by
 hand (`skills/labview-lunit/subskills/hand-written-aixml.md`).
 
+### Setup and Teardown
+
+A spec named `Setup` or `Teardown` (that spelling: the override has the file
+name of the parent's method) writes the class's override of LUnit's method,
+which runs before or after each test method. It has `steps` and a
+`description`; a mock or an assertion in it is refused, because its result
+could not reach the test method.
+
+- It has the pane of the method it overrides, so there is an `error in`
+  (conIdx 8), wired to the first step.
+- The class wire goes straight through. A fixture cannot hand a value to the
+  test method; it changes the world around it (a file, a folder). In a
+  parameterized class it reads the case with `@<case field>`, and LUnit runs
+  it for each case.
+- `Finish Test Method.vi` makes the class terminals dynamic dispatch
+  ([test-methods.md](test-methods.md)).
+- An error in Setup stops the test: the run says `SETUP ERROR` with the VI
+  that failed, for every method of the class. An error of a step skips the
+  steps after it, so a clean-up step that may fail needs `"expect_error"`.
+
 ### Refusals before writing
 
 A key the spec does not have (a misspelled `in` would give a test that checks

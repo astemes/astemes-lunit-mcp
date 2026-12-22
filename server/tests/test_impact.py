@@ -132,3 +132,14 @@ def test_removal_refuses_a_class_with_children(proj):
         encoding="utf-8")
     with pytest.raises(ValueError, match="inherit from Driver Test.lvclass"):
         I.removal(lv, t / "Tests/Driver Test.lvclass")
+
+
+def test_a_fixture_that_reaches_the_change_is_listed(proj):
+    lv, nodes_of, t = proj
+
+    def nodes(vi):
+        return f"SubVI\t\t{t / 'Driver/Parse.vi'}\n" if vi.name == "Setup.vi" else ""
+    out = I.format_report(I.find(lv, I.changes([str(t / "Driver/Parse.vi")]), nodes))
+    assert "affected test methods: 0 of 2" in out
+    assert "Setup.vi (runs around every test method of the class): Driver.lvclass:Parse.vi" in out
+    assert "none:" not in out

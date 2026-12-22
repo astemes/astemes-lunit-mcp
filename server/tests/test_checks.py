@@ -283,6 +283,15 @@ def test_classes_of_one_name_do_not_share_generated_files():
     assert V._aixml_folder(a) == V._aixml_folder(P.Path("c:/A/T/T.lvclass"))
 
 
+def test_an_icon_shows_what_sets_the_method_apart():
+    names = ["Test Set Voltage Sends Command.vi", "Test Set Voltage Returns Error.vi", "Setup.vi", "Make File.vi"]
+    assert V._icon_text(names[0], names) == "Sends Command"
+    assert V._icon_text(names[0], names[:1]) == "Set Voltage Sends Command"
+    assert V._icon_text("Test Set Voltage.vi", names) == "Set Voltage"
+    assert V._icon_text("test_me.vi", names) == ""
+    assert V._icon_text("Setup.vi", names) == ""
+
+
 def test_a_helper_is_reported_as_private(helper_class, monkeypatch):
     rep = "retyped\t0\nerror out\t1\nicon\tok\nstate\t1\noverride\t0\nhelper\t1\n"
     monkeypatch.setattr(V, "_call", lambda *a: rep)

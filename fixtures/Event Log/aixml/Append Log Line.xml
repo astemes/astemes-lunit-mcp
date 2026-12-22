@@ -1,0 +1,18 @@
+<VI _name="Append Log Line.vi" description="Appends one line to a log file.">
+  <Control _name="error in (no error)" conIdx="8" connection="recommended" outputs="value:1.v" type="cluster{bool.status,int32.code,string.source}" uid="1" uid_parent="root" value="[false,0,]"/>
+  <Control _name="Log File" conIdx="11" connection="required" outputs="value:2.v" type="path" uid="2" uid_parent="root" value=""/>
+  <Control _name="Line" conIdx="10" connection="required" outputs="value:3.v" type="string" uid="3" uid_parent="root" value=""/>
+  <Constant _name="open or create" type="uint16{open,replace,create,open or create,replace or create,replace or create with confirmation}" uid="4" uid_parent="root" value="3" outputs="value:4.v"/>
+  <Constant _name="end" type="uint16{start,end,current}" uid="5" uid_parent="root" value="1" outputs="value:5.v"/>
+  <Constant _name="LF" type="string" uid="6" uid_parent="root" value="\0A" outputs="value:6.v"/>
+  <Constant _name="none" type="string" uid="7" uid_parent="root" value="" outputs="value:7.v"/>
+  <Node _name="Open/Create/Replace File" uid="10" uid_parent="root" outputs="error out:10.e,cancelled:,refnum out:10.r" inputs="disable buffering (F):,prompt:,error in:1.v,access (0\3Aread/write):,operation (0\3Aopen):4.v,file path (use dialog):2.v"/>
+  <Node _name="Set File Position" uid="11" uid_parent="root" outputs="error out:11.e,refnum out:11.r" inputs="refnum:10.r,from (0\3Astart):5.v,offset (in bytes) (0):,error in:10.e"/>
+  <Node _name="Concatenate Strings" uid="12" uid_parent="root" inputs="string:3.v,string:6.v" outputs="concatenated string:12.s"/>
+  <Node _name="Empty String/Path?" uid="13" uid_parent="root" inputs="string/path:3.v" outputs="empty?:13.b"/>
+  <Node _name="Select" uid="14" uid_parent="root" inputs="t:7.v,s:13.b,f:12.s" outputs="s? t\3Af:14.s"/>
+  <Node _name="Write to Text File" uid="15" uid_parent="root" inputs="file (use dialog):11.r,text:14.s,error in:11.e,prompt (Choose or enter file path):" outputs="refnum out:15.r,error out:15.e,cancelled:"/>
+  <Node _name="Close File" uid="16" uid_parent="root" inputs="error in:15.e,refnum:15.r" outputs="error out:16.e,path:"/>
+  <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:16.e" type="cluster{bool.status,int32.code,string.source}" uid="20" uid_parent="root" value="[false,0,]"/>
+</VI>
+<?lvmcp pane="4815"?>

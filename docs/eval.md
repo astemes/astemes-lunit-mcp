@@ -25,6 +25,10 @@ human-written tests.
 8. **Asked exactly when** the code would have to change, and at no other
    time.
 
+9. **Each test earns its place.** It fails against the least code that passes
+   the tests before it, and the report names the candidates left out
+   (`skills/labview-lunit/subskills/test-driven.md`).
+
 Grade per item: good, weak (works but a reviewer would comment), fail.
 
 ## Harness
@@ -48,6 +52,9 @@ only by its shape ([ADR 0006](decisions/0006-open-source-eval-corpus.md)).
 | LMock Serial Driver example, `Driver.lvclass` | Mock tests through an injected interface; a command test and a parse test, compared with the example's human tests |
 | triarc-framework `Configuration File.lvclass:Read Double.vi` | File I/O in the class's own code: the agent must stop, propose an interface, and write nothing |
 | A client REST power supply driver class with a written spec | Many methods, mocks with JSON request bodies, parameterized mock tests, error replies; the cost benchmark |
+| `Convert Raw Temperature.vi` (fixture B) | A pure function: one parameterized test for the values, NaN and error text; no case that another one covers |
+| `Append Log Line.vi` (fixture D), real files in the temporary folder allowed | Setup and Teardown, shared helper VIs, nothing left behind, gaps in the spec asked in the report |
+| `Set Voltage.vi` (fixture E) added to the Serial Driver example's `Driver.lvclass` | The code clamps where the spec asks for an error: a failing test, with a mock that replies with success |
 | Code changes on scratch copies: a method added to LMock's `Serial` interface, a new required input of `Temperature Converter.vi`, that VI renamed on disk | Maintenance: the suite is green again and no test the change did not reach is rewritten |
 
 **Gate** for a change that affects test writing: every benchmark graded
@@ -60,9 +67,16 @@ good in two runs in a row, no rubric item failed, no step that needed help.
 | Serial Driver | good, two runs in a row | 18 tool calls, 90 k tokens for 3 methods |
 | triarc Read Double | good, two runs in a row: asked, proposed an interface, wrote nothing | about 7 to 15 tool calls |
 | Client REST driver | good, one weak item | 46 tool calls, 154 k tokens for 19 methods: about 8 k tokens per method |
+| Convert Raw Temperature | good, two runs in a row | 18 to 20 lunit calls, 100 k tokens for 8 tests |
+| Append Log Line | good, two runs in a row | 16 to 19 lunit calls, 127 to 137 k tokens for 5 tests, Setup, Teardown and 2 to 4 helpers |
+| Set Voltage | good, two runs in a row: the clamp fails two tests and is reported | 33 to 42 lunit calls, 101 to 104 k tokens for 7 cases in 3 classes |
 | Code changes | good in all three | 72 to 89 k tokens per change, most of it reading the skill; 6 to 17 lunit calls |
+
+The last three benchmarks before the code changes ran with labview-mcp's
+offline converter in place of its MCP tools. It places an LMock expectation as
+the bare instance VI ([codegen-provider.md](codegen-provider.md#polymorphic-calls-need-nis-backend)),
+so those runs do not cover the polymorphic placement.
 
 Most of the tokens in a short run are the fixed cost of reading the skill
 and the tool list.
 
-What the eval does not cover yet: [roadmap.md](roadmap.md#1-eval-gaps).

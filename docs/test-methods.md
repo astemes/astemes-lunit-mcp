@@ -77,6 +77,9 @@ class (`run=True`). One line per VI.
 4. `FP.Open` (not activated), then `Text-Based VI Icon.lvlib:Set Icon.vi`
    (Quick Drop Ctrl+K). The banner comes from the owning class, which is why
    this comes after step 3.
+   An icon holds about three words and the names of a class's methods begin
+   alike, so `lunit_add_test_methods` passes as Icon Text the words that tell
+   the method from the others. A helper, Setup and Teardown show their name.
 5. `Arrange VIWin - Arrange FP.vi` (Quick Drop Ctrl+F on the panel).
 6. `Save.Instrument`, `FP.Close`.
 7. Report `retyped N` (class terminals), `error out N` (native error out

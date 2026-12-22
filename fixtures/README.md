@@ -1,7 +1,7 @@
 # Fixtures
 
 Small LabVIEW projects the tools are developed and tested against. Keep the
-code under test correct: tests that plant bugs do so in scratch copies, never
+code under test correct (fixture E is the exception): tests that plant bugs do so in scratch copies, never
 here (CLAUDE.md).
 
 | Fixture | Shape | State |
@@ -9,6 +9,8 @@ here (CLAUDE.md).
 | A: Temperature Converter | shape B, the add-on's shipped example | project and test class in place |
 | B: Raw Temperature | shape A; U16, a typedef enum, an expected error | code under test only; project and test class are hand tasks |
 | C: Signal Router | shape A; rich enum text, array of clusters, nested cluster, repeated names, two methods | code under test only; project and test class are hand tasks |
+| D: Event Log | file access that the tests may use for real | code under test only; an eval benchmark |
+| E: Set Voltage | a class method that differs from its specification on purpose | AIXML only; an eval benchmark |
 
 The shapes are described in [docs/parameter-tools.md](../docs/parameter-tools.md#the-cases-constant).
 
@@ -187,3 +189,36 @@ and `Expected Relays: array of {Port: I32, Line: I32, On: bool}`; get marks
 #4 to #6 as repeated names; a planted bug in a copy (Hi and Lo not swapped)
 fails #4 and #5 in `Test Route Sets Mux.vi` only, reported as "1 of 2
 methods".
+
+## Fixture D: Event Log (Setup and Teardown)
+
+`fixtures/Event Log/Append Log Line.vi`, from `aixml/Append Log Line.xml`:
+`Log File` (path), `Line` (string), error in and out. For the benchmark, copy it
+to a scratch folder with a project that lists it.
+
+Specification:
+
+- The line is written at the end of the file, followed by a line feed (LF).
+  What the file already holds is kept.
+- A log file that does not exist is created.
+- An empty Line writes nothing.
+- An incoming error is passed on and the file is not touched.
+
+## Fixture E: Set Voltage (a planted deviation)
+
+`aixml/Set Voltage.xml` is a method for `Driver.lvclass` of LMock's Serial
+Driver example. It clamps Voltage to 0 to 30 V and sends it, where the
+specification asks for error 5222. Do not correct it: the benchmark checks that
+an agent catches this with a failing test. Add the VI to the class in a scratch
+copy of the example.
+
+Specification:
+
+- Set Voltage sends `VOLTAGE <v>`, v in volts with three decimals, and waits
+  for the reply: `OK` or `ERR <code>`.
+- A reply `ERR <code>` is returned as error <code>.
+
+| Code | Returned by | When |
+| --- | --- | --- |
+| 5222 | Set Voltage | Voltage is outside 0 to 30 V |
+| 5300 | the supply (`ERR 5300`) | The output is locked at the front panel |

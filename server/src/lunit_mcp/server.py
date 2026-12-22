@@ -891,6 +891,20 @@ def _check_helper(cls: Path, vi: Path) -> None:
         raise ValueError(f"{vi.name} is a method of LUnit's test case, not a helper: use another name")
 
 
+def _icon_text(name: str, siblings: list[str]) -> str:
+    """The words of a test method's name that tell it from the class's other
+    methods: an icon holds about three words, and the names begin alike. Empty
+    (the VI name) for any other VI."""
+    if not P.is_test_method(name):
+        return ""
+    words = Path(name).stem.split()[1:]
+    others = [Path(s).stem.split()[1:] for s in siblings if P.is_test_method(s) and s.lower() != name.lower()]
+    if others:
+        same = os.path.commonprefix([[w.lower() for w in ws] for ws in (words, *others)])
+        words = words[len(same):] or words
+    return " ".join(words)
+
+
 def _finish(cls: Path, vi_path: str, icon_text: str = "") -> tuple[bool, str]:
     vi = Path(_path(vi_path))
     if vi.suffix.lower() != ".vi" or not vi.is_file():
@@ -981,8 +995,9 @@ def _broken_report(vi: Path) -> str:
 def lunit_add_test_methods(test_class: str, vi_paths: list[str], run: bool = True) -> str:
     """Finish generated test method VIs: retype each one's "Test Case In"/
     "Test Case Out" stand-ins to the test class, make it a class member,
-    save, set the text icon with the class banner, arrange the front panel
-    and save again. One line per VI: executable or BROKEN. run=True then
+    save, set the text icon with the class banner (the words that tell the
+    method from the class's others), arrange the front panel and save again.
+    One line per VI: executable or BROKEN. run=True then
     runs the class's tests and appends the run report. A VI whose name does
     not start with Test (nor is Setup or Teardown) becomes a private helper
     of the class: steps that several methods share. Save it next to the
@@ -993,7 +1008,8 @@ def lunit_add_test_methods(test_class: str, vi_paths: list[str], run: bool = Tru
     for p in vi_paths:      # nothing is added if one of them may not be
         if _is_helper(Path(p).name):
             _check_helper(cls, Path(_path(p)))
-    results = [_finish(cls, p) for p in vi_paths]
+    names = [Path(p).name for p in vi_paths] + [m.name for m in P.member_vis(cls)]
+    results = [_finish(cls, p, _icon_text(Path(p).name, names)) for p in vi_paths]
     lines = [line for _, line in results]
     if not all(ok for ok, _ in results):
         if any("  broken wire:" in line for line in lines):

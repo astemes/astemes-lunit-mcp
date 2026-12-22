@@ -1,0 +1,32 @@
+<VI _name="Driver.lvclass:Set Voltage.vi" description="Sets the output voltage of the supply.">
+  <Control _name="error in (no error)" type="cluster{bool.status,int32.code,string.source}" description="The &lt;B&gt;error in&lt;/B&gt; cluster can accept error information wired from VIs previously called.  Use this information to decide if any functionality should be bypassed in the event of errors from other VIs.\0A\0AThe pop-up option &lt;B&gt;Explain Error&lt;/B&gt; (or Explain Warning) gives more information about the error displayed." uid="10" uid_parent="root" value="[false,0,]" conIdx="8" connection="recommended" outputs="value:10.value" />
+  <Indicator _name="error out" type="cluster{bool.status,int32.code,string.source}" description="The &lt;B&gt;error out&lt;/B&gt; cluster passes error or warning information out of a VI to be used by other VIs.\0A\0AThe pop-up option &lt;B&gt;Explain Error&lt;/B&gt; (or Explain Warning) gives more information about the error displayed." uid="54" uid_parent="root" value="[false,0,]" conIdx="0" connection="recommended" inputs="value:718.e" />
+  <Control _name="Driver In" type="ref{UDClassInst}" uid="184" uid_parent="root" value="" conIdx="11" connection="required" outputs="value:184.value" />
+  <Indicator _name="Driver Out" type="ref{UDClassInst}" uid="11" uid_parent="root" value="" conIdx="3" connection="recommended" inputs="value:184.value" />
+  <Control _name="Voltage" type="double" uid="6" uid_parent="root" value="0" conIdx="10" connection="required" outputs="value:6.value" />
+  <Constant _name="byte count" type="uint32" uid="443" uid_parent="root" value="256" outputs="value:443.value" />
+  <Node _name="Unbundle By Name" uid="120" uid_parent="root" fields="Serial" inputs="input cluster:184.value" outputs="Serial:120.Serial" />
+  <Constant _name="Max V" outputs="value:700.v" type="double" uid="700" uid_parent="root" value="30"/>
+  <Constant _name="Min V" outputs="value:701.v" type="double" uid="701" uid_parent="root" value="0"/>
+  <Constant _name="command" outputs="value:702.v" type="string" uid="702" uid_parent="root" value="VOLTAGE %.3f"/>
+  <Constant _name="error reply" outputs="value:703.v" type="string" uid="703" uid_parent="root" value="ERR %d"/>
+  <Constant _name="no code" outputs="value:704.v" type="int32" uid="704" uid_parent="root" value="0"/>
+  <Constant _name="source" outputs="value:705.v" type="string" uid="705" uid_parent="root" value="Set Voltage.vi: error reply from the supply"/>
+  <Node _name="In Range and Coerce" inputs="upper limit:700.v,x:6.value,lower limit:701.v" outputs="coerced(x):710.c,In Range?:" uid="710" uid_parent="root"/>
+  <Node _name="Format Into String" inputs="initial string:,error in:,input 1:710.c,format string:702.v" outputs="resulting string:711.s,error out:" uid="711" uid_parent="root"/>
+  <Node _name="Scan From String" uid="712" uid_parent="root" inputs="format string:703.v,input string:382.read buffer,initial scan location:,error in:,default value 1:704.v" outputs="remaining string:,offset past scan:,error out:,output 1:712.n"/>
+  <Node _name="Not Equal To 0?" inputs="x:712.n" outputs="x != 0?:713.b" uid="713" uid_parent="root"/>
+  <Constant _name="No Error" outputs="value:714.v" type="cluster{bool.status,int32.code,string.source}" uid="714" uid_parent="root" value="[false,0,]"/>
+  <Constant _name="empty" outputs="value:716.v" type="string" uid="716" uid_parent="root" value=""/>
+  <Node _name="Select" inputs="t:705.v,s:713.b,f:716.v" outputs="s? t\3Af:717.s" uid="717" uid_parent="root"/>
+  <Node _name="Bundle By Name" fields="status,code,source" inputs="status:713.b,code:712.n,source:717.s,input cluster:714.v" outputs="output cluster:715.e" uid="715" uid_parent="root"/>
+  <Node _name="Merge Errors" inputs="error in:382.error out,error in:715.e" outputs="error out:718.e" uid="718" uid_parent="root"/>
+  <Call uid="261" uid_parent="root" target="Serial.lvclass:Write.vi" outputs="error out:261.error out,return count:,Serial out:261.Serial out" inputs="error in (no error):10.value,write buffer:711.s,Serial in:120.Serial" />
+  <Call uid="382" uid_parent="root" target="Serial.lvclass:Read.vi" inputs="error in (no error):261.error out,byte count:443.value,Serial in:261.Serial out" outputs="error out:382.error out,read buffer:382.read buffer,Serial out:" />
+</VI>
+<?lvmcp pane="4815"?>
+<?lvmcp booleans latched="" switch="error in (no error).status"?>
+<?lvmcp exec IsReentrant="0" PooledReentrancy="0" IsSubroutine="0" Priority="1" PrefExecSyst="-1" SaveParallel="0" InStBit4="1"?>
+<?lvmcp window left="271" top="253" width="640" height="480"?>
+<?lvmcp classes uid="11" names="Driver.lvclass"?>
+<?lvmcp classes uid="184" names="Driver.lvclass"?>

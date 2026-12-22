@@ -8,39 +8,20 @@ change to how agents write tests also passes the gate in
 [eval.md](eval.md#corpus): a fresh agent, the skill and the MCP only,
 graded, then Anton's review.
 
-**The order.** First what guards every later change (the eval
-gaps), then what stops an agent in the middle of real work (injection,
+**The order.** First what stops an agent in the middle of real work (injection,
 run-time cases), then what widens the use. An item that waits
 for someone else stands last, whatever its value.
 
 | Item | Size | Needs |
 | --- | --- | --- |
-| 1. Eval gaps | small | fresh agents, Anton's review |
-| 2. Dependency injection | large | the provider in LabVIEW 2026, with no other project open |
-| 3. Cases computed at run time | medium | |
-| 4. Coverage gaps | medium | Anton's ranking of the benchmark |
-| 5. Tests before the code | medium | item 2's route for making VIs |
-| 6. Characterization tests | small | |
-| 7. Two providers, two models | medium | Emerson's MCP is released |
+| 1. Dependency injection | large | the provider in LabVIEW 2026, with no other project open |
+| 2. Cases computed at run time | medium | |
+| 3. Coverage gaps | medium | Anton's ranking of the benchmark |
+| 4. Tests before the code | medium | item 1's route for making VIs |
+| 5. Characterization tests | small | |
+| 6. Two providers, two models | medium | Emerson's MCP is released |
 
-## 1. Eval gaps
-
-- **A clear spec deviation must be tested, not asked about.** On the client
-  driver the code clamps a value before it sends it, so the error the spec
-  documents for an out-of-range value never happens. The agent reports it,
-  but its test lets the mock answer with the error and passes whether or not
-  the code clamps. `mock-tests.md` says that a mock may not supply the
-  behaviour under test; a run has to show that agents follow it.
-- **Benchmarks to add:** a pure function with a parameterized test (fixture
-  B's specification); a class whose tests need a Setup and Teardown.
-- **A rubric item for the choice of tests:** each test fails against the
-  least code that passes the ones before it
-  (`skills/labview-lunit/subskills/test-driven.md`).
-
-Done when each new benchmark is graded good in two runs in a row and the
-clamp is caught by a failing test.
-
-## 2. Dependency injection
+## 1. Dependency injection
 
 `lunit_propose_injection` proposes an interface, where to inject it and its
 default implementation ([side-effects.md](side-effects.md#propose-an-injection)).
@@ -88,7 +69,7 @@ Step 1 decides the rest: if the route needs more than a regeneration of the
 VIs the plan names, stop there, and let the subskill give the plan to the
 developer instead of making the change.
 
-## 3. Cases computed at run time
+## 2. Cases computed at run time
 
 A test that must cover what exists when it runs (every child of a class,
 every file of a protocol) needs cases from a VI, not from the constant.
@@ -98,7 +79,7 @@ tools then list the cases (`Scenario Names.vi` runs `Parameters.vi`) and
 refuse to edit them (5300). Done when such a class is made and run without a
 hand step.
 
-## 4. Coverage gaps
+## 3. Coverage gaps
 
 - A tool that lists a class's (or library's) public methods and, for each,
   the tests that reach it. `impact.py` already walks from every test to what
@@ -111,7 +92,7 @@ hand step.
 Done when the agent's proposal on the benchmark matches what Anton would
 pick first.
 
-## 5. Tests before the code
+## 4. Tests before the code
 
 Write tests from a spec before the code exists: the agent makes the missing
 VIs as placeholders with the right connector panes (in the class under test,
@@ -122,7 +103,7 @@ at a time against code the developer writes.
 Done when a small class can be developed test-first with the agent writing
 the tests and the developer the code.
 
-## 6. Characterization tests
+## 5. Characterization tests
 
 A mode the user turns on explicitly: record what the code does today, before
 a refactoring. The expected values come from running the code, so every such
@@ -133,7 +114,7 @@ understood.
 Done when a refactoring of a legacy VI is covered by characterization tests
 that catch a deliberate behaviour change.
 
-## 7. Two providers, two models
+## 6. Two providers, two models
 
 - Support Emerson's official code-generation MCP next to labview-mcp when it
   is released: a second column in the skill's provider table and an eval run
@@ -145,6 +126,10 @@ Done when the benchmarks pass with both providers and both models.
 
 ## Smaller items
 
+- The skill could ask for a value that needs the precision or number format the
+  specification names: agents sometimes test only whole numbers, which a
+  rounding error passes. This changes how tests are chosen, so it passes the
+  gate in [eval.md](eval.md#corpus).
 - The BROKEN report: name the node each broken wire's terminals belong to
   (per terminal `Owner`, cast to `SubVI`, `VI Name`).
 - Array field types (`DBL[]`) in `lunit_create_test` and

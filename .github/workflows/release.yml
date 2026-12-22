@@ -3,7 +3,7 @@ name: Release
 # Push a tag like v1.2.3 on a commit of main. The workflow runs the tests,
 # writes 1.2.3 into every file that carries the version, saves the
 # scripting VIs for LabVIEW 2020 in a LabVIEW 2026 container
-# (docs/save-for-previous.md), commits that to main, moves the tag to the
+# (docs/save-for-previous.md), runs them there, commits that to main, moves the tag to the
 # release commit and creates a GitHub release. Claude Code sees the release
 # once main has the new plugin.json version.
 
@@ -59,6 +59,17 @@ jobs:
 
       - name: Check the saved versions
         run: python3 .github/scripts/lv_version.py --expect "$SAVE_FOR" source/Scripting
+
+      # Two containers: LabVIEWCLI does not reliably connect to LabVIEW in a
+      # container where VIPM has run.
+      - name: Install LUnit, LMock and JSONtext
+        run: |
+          docker run --name packages -v "$GITHUB_WORKSPACE:/workspace:ro" "$LABVIEW_IMAGE" bash /workspace/.github/scripts/install-packages.sh
+          docker commit packages labview-packages
+          docker rm packages
+
+      - name: Run the saved VIs in LabVIEW
+        run: docker run --rm -v "$GITHUB_WORKSPACE:/workspace:ro" labview-packages bash /workspace/.github/scripts/smoke-test.sh /workspace
 
       - name: Commit, push main and move the tag
         env:

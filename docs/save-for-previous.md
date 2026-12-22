@@ -44,7 +44,35 @@ reads each file's `vers` block and fails the release if any file is not
 saved for 20.0. The image must be the LabVIEW 2026 release the VIs were
 saved with, or newer.
 
-LUnit, LMock and JSONtext are not in the container. The VIs that call them
+LUnit, LMock and JSONtext are not in that container. The VIs that call them
 still save and keep their links: the saved set starts and answers `ping` in
 LabVIEW 2020 with the packages installed, and the server VI's static
 hierarchy, including the vi.lib packages, is executable there.
+
+## Check of the saved VIs
+
+The release then runs the saved VIs, and stops before the commit and the tag
+when one of them is broken.
+
+1. `.github/scripts/install-packages.sh` installs VIPM and the packages in a
+   second container, without a person, and the container is committed to an
+   image. LabVIEWCLI does not reliably connect to LabVIEW in a container
+   where VIPM's headless LabVIEW has run, so the check gets a fresh one.
+2. `.github/scripts/smoke-test.sh` starts the server on a copy of fixture A.
+   `smoke_test.py` then asks for `ping`, checks that every scripting VI is
+   executable, reads the cases, runs the tests, makes one case wrong, sees one
+   test fail, and puts it back.
+
+The container holds LabVIEW 2026, so the check finds a broken VI, but not a
+feature that LabVIEW 2020 lacks. That needs a run in LabVIEW 2020 by hand.
+The tools that open the project in the IDE and the mock tools are not part of
+the check.
+
+To run the check locally, with Docker on its Linux engine:
+
+```
+docker run --name packages -v "${PWD}:/workspace:ro" nationalinstruments/labview:2026q3-linux bash /workspace/.github/scripts/install-packages.sh
+docker commit packages labview-packages
+docker rm packages
+docker run --rm -v "${PWD}:/workspace:ro" labview-packages bash /workspace/.github/scripts/smoke-test.sh /workspace
+```

@@ -8,40 +8,22 @@ change to how agents write tests also passes the gate in
 [eval.md](eval.md#corpus): a fresh agent, the skill and the MCP only,
 graded, then Anton's review.
 
-**The order.** First what guards every later change (the release check, the
-eval gaps), then what stops an agent in the middle of real work (injection,
+**The order.** First what guards every later change (the eval
+gaps), then what stops an agent in the middle of real work (injection,
 run-time cases), then what widens the use. An item that waits
 for someone else stands last, whatever its value.
 
 | Item | Size | Needs |
 | --- | --- | --- |
-| 1. LabVIEW check in the release | small | Docker, or a run on GitHub |
-| 2. Eval gaps | small | fresh agents, Anton's review |
-| 3. Dependency injection | large | the provider in LabVIEW 2026, with no other project open |
-| 4. Cases computed at run time | medium | |
-| 5. Coverage gaps | medium | Anton's ranking of the benchmark |
-| 6. Tests before the code | medium | item 3's route for making VIs |
-| 7. Characterization tests | small | |
-| 8. Two providers, two models | medium | Emerson's MCP is released |
+| 1. Eval gaps | small | fresh agents, Anton's review |
+| 2. Dependency injection | large | the provider in LabVIEW 2026, with no other project open |
+| 3. Cases computed at run time | medium | |
+| 4. Coverage gaps | medium | Anton's ranking of the benchmark |
+| 5. Tests before the code | medium | item 2's route for making VIs |
+| 6. Characterization tests | small | |
+| 7. Two providers, two models | medium | Emerson's MCP is released |
 
-## 1. LabVIEW check in the release
-
-The release saves the VIs for LabVIEW 2020 in a container and checks only
-their version number ([save-for-previous.md](save-for-previous.md)). A VI that
-is broken would ship. The container holds LabVIEW 2026, so a check there finds
-a broken VI, but not a feature that LabVIEW 2020 lacks; that part stays a run in
-LabVIEW 2020 by hand.
-
-1. Find out whether LUnit, LMock and JSONtext can be installed in the Linux
-   container without a person. If not, this check stays a hand step before
-   the tag, written in CONTRIBUTING.md.
-2. After the save: start the server on fixture A, `ping`, read its cases, run
-   its tests.
-
-Done when a release with a deliberately broken scripting VI stops before the
-tag moves.
-
-## 2. Eval gaps
+## 1. Eval gaps
 
 - **A clear spec deviation must be tested, not asked about.** On the client
   driver the code clamps a value before it sends it, so the error the spec
@@ -58,7 +40,7 @@ tag moves.
 Done when each new benchmark is graded good in two runs in a row and the
 clamp is caught by a failing test.
 
-## 3. Dependency injection
+## 2. Dependency injection
 
 `lunit_propose_injection` proposes an interface, where to inject it and its
 default implementation ([side-effects.md](side-effects.md#propose-an-injection)).
@@ -106,7 +88,7 @@ Step 1 decides the rest: if the route needs more than a regeneration of the
 VIs the plan names, stop there, and let the subskill give the plan to the
 developer instead of making the change.
 
-## 4. Cases computed at run time
+## 3. Cases computed at run time
 
 A test that must cover what exists when it runs (every child of a class,
 every file of a protocol) needs cases from a VI, not from the constant.
@@ -116,7 +98,7 @@ tools then list the cases (`Scenario Names.vi` runs `Parameters.vi`) and
 refuse to edit them (5300). Done when such a class is made and run without a
 hand step.
 
-## 5. Coverage gaps
+## 4. Coverage gaps
 
 - A tool that lists a class's (or library's) public methods and, for each,
   the tests that reach it. `impact.py` already walks from every test to what
@@ -129,7 +111,7 @@ hand step.
 Done when the agent's proposal on the benchmark matches what Anton would
 pick first.
 
-## 6. Tests before the code
+## 5. Tests before the code
 
 Write tests from a spec before the code exists: the agent makes the missing
 VIs as placeholders with the right connector panes (in the class under test,
@@ -140,7 +122,7 @@ at a time against code the developer writes.
 Done when a small class can be developed test-first with the agent writing
 the tests and the developer the code.
 
-## 7. Characterization tests
+## 6. Characterization tests
 
 A mode the user turns on explicitly: record what the code does today, before
 a refactoring. The expected values come from running the code, so every such
@@ -151,7 +133,7 @@ understood.
 Done when a refactoring of a legacy VI is covered by characterization tests
 that catch a deliberate behaviour change.
 
-## 8. Two providers, two models
+## 7. Two providers, two models
 
 - Support Emerson's official code-generation MCP next to labview-mcp when it
   is released: a second column in the skill's provider table and an eval run

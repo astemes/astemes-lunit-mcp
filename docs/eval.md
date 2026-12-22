@@ -65,4 +65,4 @@ good in two runs in a row, no rubric item failed, no step that needed help.
 Most of the tokens in a short run are the fixed cost of reading the skill
 and the tool list.
 
-What the eval does not cover yet: [roadmap.md](roadmap.md#2-eval-gaps).
+What the eval does not cover yet: [roadmap.md](roadmap.md#1-eval-gaps).

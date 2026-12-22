@@ -1,7 +1,7 @@
 <VI _name="Mock Class Updater.lvclass:Disconnect from Library In Project.vi" description="">
   <Control _name="Project" conIdx="10" connection="required" outputs="value:9001.value" type="ref{LV.Project}" uid="9001" uid_parent="root" value=""/>
   <Control _name="error in (no error)" conIdx="8" connection="recommended" description="The &lt;B>error in&lt;/B> cluster can accept error information wired from VIs previously called.  Use this information to decide if any functionality should be bypassed in the event of errors from other VIs.\0A\0AThe pop-up option &lt;B>Explain Error&lt;/B> (or Explain Warning) gives more information about the error displayed." outputs="value:10.value" type="cluster{bool.status,int32.code,string.source}" uid="10" uid_parent="root" value="[false,0,]"/>
-  <Control _name="Mock Class Path" conIdx="11" connection="required" outputs="value:189.value" type="path" uid="189" uid_parent="root" value="C:\\Users\\AntonSundqvist\\Desktop\\New folder\\test.lvclass"/>
+  <Control _name="Mock Class Path" conIdx="11" connection="required" outputs="value:189.value" type="path" uid="189" uid_parent="root" value=""/>
   <Constant outputs="value:779.value" type="ref{LV.Library}" uid="779" uid_parent="root" value=""/>
   <Node _name="Invoke Node" inputs="reference:,error in (no error):10.value,Path:189.value" outputs="reference out:,error out:426.error out,LVClass.Open:426.LVClass.Open" target="LVClass.Open" type="{LV.Application}" uid="426" uid_parent="root"/>
   <Node _name="Property Node" fields="read+Owner" inputs="reference:426.LVClass.Open,error in (no error):426.error out" outputs="Owner:657.Parent,reference out:,error out:657.error out" type="{LV.LVClassLibrary}" uid="657" uid_parent="root"/>
@@ -27,6 +27,6 @@
   <Call inputs="specific error code to clear (0\3A all):,error in (no error):437.error out" outputs="specific error cleared?:,error out:484.error out" target="Clear Errors.vi" uid="484" uid_parent="root"/>
   <Node _name="Merge Errors" inputs="error in:426.error out,error in:484.error out" outputs="error out:642.error out" uid="642" uid_parent="root"/>
   <Indicator _name="error out" conIdx="0" connection="recommended" description="The &lt;B>error out&lt;/B> cluster passes error or warning information out of a VI to be used by other VIs.\0A\0AThe pop-up option &lt;B>Explain Error&lt;/B> (or Explain Warning) gives more information about the error displayed." inputs="value:642.error out" type="cluster{bool.status,int32.code,string.source}" uid="54" uid_parent="root" value="[false,0,]"/>
-  <Indicator _name="Mock Class Path Out" conIdx="3" connection="recommended" inputs="value:189.value" type="path" uid="370" uid_parent="root" value="C:\\Users\\AntonSundqvist\\Desktop\\New folder\\test.lvclass"/>
+  <Indicator _name="Mock Class Path Out" conIdx="3" connection="recommended" inputs="value:189.value" type="path" uid="370" uid_parent="root" value=""/>
   <Indicator _name="Owning Library" conIdx="2" connection="recommended" inputs="value:902.reference out" type="ref{LV.Library}" uid="540" uid_parent="root" value=""/>
 </VI>

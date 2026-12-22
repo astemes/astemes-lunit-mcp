@@ -24,6 +24,7 @@ the docs page named in its row; the case VIs in
 | `Remove Template Methods.vi` | Deletes the template `.vit` methods from a class and the disk (docs/create-test.md) |
 | `Find Project Folder.vi` | Project item of a virtual folder, created if missing (docs/create-test.md) |
 | `Create Mock.vi` | LMock mock of an interface, added to a project folder (docs/mocks.md) |
+| `Update Mock.vi` | Regenerates a mock in a project from its interface with the installed LMock, and saves both (docs/mocks.md) |
 | `Read Diagram Nodes.vi` | Class, label and callee of each block diagram node, inside structures too (docs/side-effects.md) |
 | `Remove Item From Project.vi` | Removes an item (a test class) from a project folder and saves the project; the files stay (docs/create-test.md) |
 | `Remove Class Members.vi` | Deletes the class members whose name matches a pattern, saves the class, deletes the files |
@@ -36,7 +37,7 @@ the docs page named in its row; the case VIs in
 | `Run Tests.vi` | Run LUnit tests on a project, library or class; writes a JUnit report |
 | `LUnit MCP Server.vi` | TCP command server for the Python MCP server (docs/server.md); run it from the project |
 | `Start LUnit MCP Server.vi` | LabVIEWCLI RunVI entry: open a project and run the server VI in it |
-| `Spike 01 Round Trip.vi` | The round-trip check: ten read/write cycles; run only on a scratch copy |
+| `Round Trip Check.vi` | Ten read/write cycles of a test's cases; run only on a scratch copy |
 
 Each VI is generated from the AIXML file of the same name in `aixml/`. Edit
 the AIXML and regenerate; do not edit the VI by hand. A VI that calls another

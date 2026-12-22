@@ -143,9 +143,9 @@ out. Runs the sibling `Parameters.vi` (Run VI, wait), reads its `Parameters`
 output with Ctrl Val.Get into `array of {Name, LabVIEW class}` and keeps the
 names. Running it between writes does not reserve the class.
 
-### `Spike 01 Round Trip.vi`
+### `Round Trip Check.vi`
 
-The round-trip check: reads the cases, writes them back ten times (saving
+Reads the cases, writes them back ten times (saving
 each time), reads again. **Out:** Stable (nothing failed and the last read
 equals the first), First JSON, Last JSON. Run it only on a scratch copy of a
 fixture; it saves `Parameters.vi`.
@@ -175,7 +175,6 @@ them all back with `Write Parameters.vi`, which validates and saves.
   character, so each byte is sent as the character that code page gives it.
 - `\u` escapes are sent with uppercase hex digits; JSONtext does not read
   lowercase ones.
-
 - Inserting or removing a case shifts the index prefix of later scenario
   names; the result says so.
 - A new `Scenario` with `:` is refused: LUnit makes the part after it a child

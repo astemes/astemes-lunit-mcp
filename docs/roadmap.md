@@ -29,7 +29,9 @@ for someone else stands last, whatever its value.
 
 The release saves the VIs for LabVIEW 2020 in a container and checks only
 their version number ([save-for-previous.md](save-for-previous.md)). A VI that
-is broken in LabVIEW 2020 would ship.
+is broken would ship. The container holds LabVIEW 2026, so a check there finds
+a broken VI, but not a feature that LabVIEW 2020 lacks; that part stays a run in
+LabVIEW 2020 by hand.
 
 1. Find out whether LUnit, LMock and JSONtext can be installed in the Linux
    container without a person. If not, this check stays a hand step before

@@ -124,6 +124,35 @@ def is_interface(lvclass: Path) -> bool:
     return '"NI.LVClass.IsInterface" Type="Bool">true<' in text
 
 
+def inherited_methods(lvclass: Path, vilib: Path) -> set[str]:
+    """Lower-case names of the member VIs of every class above this one, also
+    those in vi.lib. A member of the same name is an override."""
+    out: set[str] = set()
+    todo, seen = [lvclass], {lvclass}
+    while todo:
+        f = todo.pop()
+        try:
+            root = ET.parse(f).getroot()
+        except (ET.ParseError, OSError):
+            continue
+        items = list(root.iter("Item"))
+        if f != lvclass:
+            out |= {it.get("Name", "").lower() for it in items if it.get("Type") == "VI"}
+        for it in items:
+            if it.get("Type") != "Parent":
+                continue
+            url = it.get("URL", "")
+            head, _, rest = url.partition(">/")
+            if head.lower() == "/<vilib":
+                up = vilib / rest
+            else:
+                up = None if url.startswith("/<") else _resolve(f, url)
+            if up is not None and up not in seen:
+                seen.add(up)
+                todo.append(up)
+    return out
+
+
 MOCK_PARENT = "Mock.lvclass"  # every LMock mock inherits LMock's Mock.lvclass
 
 

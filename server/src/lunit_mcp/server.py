@@ -867,17 +867,39 @@ def _inheritance():
     return is_a
 
 
+def _is_helper(name: str) -> bool:
+    """A VI of a test class that LUnit does not run by itself."""
+    return not P.is_test_method(name) and name not in P.FIXTURES
+
+
+def _check_helper(cls: Path, vi: Path) -> None:
+    """Refuse a helper that would replace a part of the test class."""
+    if vi.parent != cls.parent:
+        raise ValueError(f"{vi.name}: a helper VI is saved next to its class, in {cls.parent}")
+    if vi.name.lower() in P.inherited_methods(cls, VILIB) | {"build parameters.vi"}:
+        raise ValueError(f"{vi.name} is a method of LUnit's test case, not a helper: use another name")
+
+
 def _finish(cls: Path, vi_path: str, icon_text: str = "") -> tuple[bool, str]:
     vi = Path(_path(vi_path))
     if vi.suffix.lower() != ".vi" or not vi.is_file():
         raise ValueError(f"not a .vi file: {vi}")
     if any(c in icon_text for c in "\r\n\t"):
         raise ValueError("icon_text: one line, no tabs")
+    helper = _is_helper(vi.name)
+    if helper:
+        _check_helper(cls, vi)
     r = M.parse_finish(_call("finish_method", str(cls), str(vi), icon_text))
     retyped = int(r.get("retyped", "0") or 0)
     ok = r.get("state", "") not in ("", "0")
     line = f"{vi.name}: {'executable' if ok else 'BROKEN'}"
-    if retyped < 2:
+    if helper:
+        line += "; a private helper of the class, not run as a test"
+        if r.get("helper") != "1":
+            ok = False
+            line += ("; WARNING not made private: the installed Finish Test Method.vi predates "
+                     "helpers; update the LUnit MCP scripting VIs")
+    elif retyped < 2:
         line += (f"; WARNING retyped {retyped} of 2 class terminals (name the stand-ins "
                  f'"{M.IN}" and "{M.OUT}")')
     if vi.name in P.FIXTURES and r.get("override") != "1":
@@ -950,10 +972,16 @@ def lunit_add_test_methods(test_class: str, vi_paths: list[str], run: bool = Tru
     "Test Case Out" stand-ins to the test class, make it a class member,
     save, set the text icon with the class banner, arrange the front panel
     and save again. One line per VI: executable or BROKEN. run=True then
-    runs the class's tests and appends the run report."""
+    runs the class's tests and appends the run report. A VI whose name does
+    not start with Test (nor is Setup or Teardown) becomes a private helper
+    of the class: steps that several methods share. Save it next to the
+    class, and add it before you write the methods that call it."""
     cls = _class_path(test_class)
     if isinstance(vi_paths, str):
         vi_paths = [vi_paths]
+    for p in vi_paths:      # nothing is added if one of them may not be
+        if _is_helper(Path(p).name):
+            _check_helper(cls, Path(_path(p)))
     results = [_finish(cls, p) for p in vi_paths]
     lines = [line for _, line in results]
     if not all(ok for ok, _ in results):
@@ -982,17 +1010,19 @@ def lunit_remove_test_method(test_class: str, method: str | list[str]) -> str:
     """Remove a test method, or a list of them, from its class and delete the
     file: for a temporary method (the negative check of a mock test) or to
     start a method again. method: the VI name ("Test X.vi") or path; it must
-    start with "Test", or be Setup.vi or Teardown.vi. After this, a VI of the same name can be generated at
-    the same path again."""
+    start with "Test", or be Setup.vi, Teardown.vi or a private helper. After this, a
+    VI of the same name can be generated at the same path again."""
     cls = _class_path(test_class)
     names = []
     for m in [method] if isinstance(method, str) else method:
         name = Path(_path(m)).name
         if not name.lower().endswith(".vi"):
             name += ".vi"
-        if not re.match(r"_*test", name, re.I) and name not in P.FIXTURES:
-            raise ValueError(f"{name}: only test methods (names starting with Test), Setup and "
-                             "Teardown are removed")
+        if _is_helper(name):
+            _check_helper(cls, cls.parent / name)
+            if SC.scope(cls, cls.parent / name) != SC.PRIVATE:
+                raise ValueError(f"{name}: only test methods (names starting with Test), Setup, "
+                                 "Teardown and private helpers of the class are removed")
         if not (cls.parent / name).is_file():
             raise ValueError(f"no {name} in {cls.parent}")
         names.append(name)
@@ -1005,6 +1035,11 @@ def lunit_remove_test_method(test_class: str, method: str | list[str]) -> str:
         if out != [name]:
             raise RuntimeError(f"removed {out or 'nothing'}; expected {name}")
     line = f"removed {', '.join(names)} from {cls.name} and deleted the file{'s' * (len(names) > 1)}"
+    if helpers := [n for n in names if _is_helper(n)]:
+        users = [v.name for v in P.member_vis(cls) if v.is_file()
+                 and any(n.encode("cp1252", "replace") in v.read_bytes() for n in helpers)]
+        if users:
+            line += f"\nstill call it, broken until it is back: {', '.join(users)}"
     return line + _unload(cls, names)
 
 

@@ -70,6 +70,8 @@ class (`run=True`). One line per VI.
    dispatch) on the terminals with index 11 and 3. The rule is set after the
    VI is a member, and it makes the VI an override of LUnit's method
    ([method-spec.md](method-spec.md#setup-and-teardown)).
+   Any other name that does not start with `test` is a
+   [helper](#helper-vis): `Set Source Scope` 2 (private) on its class item.
 3. `Save.Instrument` on the VI, then `Save` on the class. Membership comes
    before the VI save, or the library breaks.
 4. `FP.Open` (not activated), then `Text-Based VI Icon.lvlib:Set Icon.vi`
@@ -79,7 +81,7 @@ class (`run=True`). One line per VI.
 6. `Save.Instrument`, `FP.Close`.
 7. Report `retyped N` (class terminals), `error out N` (native error out
    placed), `icon <message>`, `state S` (`Execution:State`; 0 is broken),
-   `override N` (1 for Setup and Teardown).
+   `override N` (1 for Setup and Teardown), `helper N` (1 for a helper).
 
 Both Quick Drop VIs exist in LabVIEW 2020 at the same paths
 (`resource\dialog\QuickDrop\plugins\_Arrange VIWin SubVIs\` and
@@ -90,6 +92,27 @@ error out was not replaced, and says BROKEN when the state is 0. Run it
 through the server, in the project's application instance: run in the main
 instance, a parameterized class lists an extra unnumbered row for the new
 method.
+
+### Helper VIs
+
+A VI that several test methods call is a private member of the test class. A
+loose VI would land in the project's root when LabVIEW lists it, and other
+code could come to depend on it. `lunit_add_test_methods` takes it like a
+method and makes it private; LUnit does not run it, because its name does not
+start with `test`.
+
+- It has any connector pane and any terminals. A terminal named `Test Case
+  In` or `Test Case Out` is retyped to the class, as in a method.
+- It is saved next to the class file, because `Remove Class Members.vi`
+  deletes files there.
+- A name that LUnit's test case classes use (`Run.vi`, `Parameters.vi`, any
+  other member of an ancestor, in vi.lib too) is refused: it would be an
+  override. `Build Parameters.vi` is refused as well.
+- It is added before the methods that call it are written, because their
+  AIXML names it `<class>.lvclass:<helper>.vi`.
+- `lunit_find_affected` looks through it.
+- `lunit_remove_test_method` removes it, and names the members that still
+  call it.
 
 ### Why a method is broken (`Broken Wires.vi`)
 
@@ -131,8 +154,8 @@ stop every run in the project.
 `remove_members` → `Remove Class Members.vi` (Class Path, Pattern) deletes
 each class member whose item name matches the pattern, saves the class and
 deletes the files. The tool passes `^<name>$` with Match Pattern's special
-characters escaped, and only for names starting with `Test`, `Setup.vi` and
-`Teardown.vi`.
+characters escaped, and only for names starting with `Test`, `Setup.vi`,
+`Teardown.vi` and private helpers.
 
 `method` may be a list. After the removal the tool reloads the server's
 project, so that LabVIEW drops the VI. When the project is also open in the

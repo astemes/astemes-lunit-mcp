@@ -53,6 +53,12 @@ def _find(owner: Path, file: Path) -> tuple[int, list[str]] | None:
     return None if s is None else (s, friends)
 
 
+def scope(cls: Path, file: Path) -> int | None:
+    """The scope of a member file of a class, None if it is no member."""
+    hit = _find(cls, file)
+    return hit[0] if hit else None
+
+
 def owner(file: Path) -> tuple[Path, int, list[str]] | None:
     """The class or library a file is a member of, its scope there and the
     owner's friends."""

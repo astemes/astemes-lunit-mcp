@@ -247,3 +247,55 @@ def test_update_names_a_bad_index(monkeypatch, index):
     monkeypatch.setattr(V, "_read", lambda c: [{"A": 1}])
     with pytest.raises(Exception, match='a number, a list of numbers or "all"'):
         V.lunit_update_test_case("T.lvclass", index, {"A": 2})
+
+
+@pytest.fixture
+def helper_class(tmp_path, monkeypatch):
+    """A test class with a private helper, below a parent in a made-up vi.lib."""
+    vilib = tmp_path / "vi.lib"
+    vilib.mkdir()
+    (vilib / "Base.lvclass").write_text('<Library><Item Name="Run.vi" Type="VI" URL="../Run.vi"/></Library>',
+                                        encoding="utf-8")
+    (vilib / "Test Case.lvclass").write_text(
+        '<Library><Item Name="Base.lvclass" Type="Parent" URL="../Base.lvclass"/>'
+        '<Item Name="Suite.vi" Type="VI" URL="../Suite.vi"/></Library>', encoding="utf-8")
+    cls = tmp_path / "T" / "T.lvclass"
+    cls.parent.mkdir()
+    cls.write_text(
+        '<Library><Item Name="Test Case.lvclass" Type="Parent" URL="/&lt;vilib&gt;/Test Case.lvclass"/>'
+        '<Item Name="Make File.vi" Type="VI" URL="../Make File.vi">'
+        '<Property Name="NI.LibItem.Scope" Type="Int">2</Property></Item>'
+        '<Item Name="Open.vi" Type="VI" URL="../Open.vi"/>'
+        '<Item Name="Test A.vi" Type="VI" URL="../Test A.vi"/></Library>', encoding="utf-8")
+    for n in ("Make File.vi", "Open.vi", "New.vi", "Run.vi"):
+        (cls.parent / n).write_bytes(b"")
+    (cls.parent / "Test A.vi").write_bytes(b"..Make File.vi..")
+    monkeypatch.setattr(V, "VILIB", vilib)
+    monkeypatch.setattr(V, "_path", lambda p: str(p))
+    monkeypatch.setattr(V, "_unload", lambda cls, names: "")
+    return cls
+
+
+def test_a_helper_is_reported_as_private(helper_class, monkeypatch):
+    rep = "retyped\t0\nerror out\t1\nicon\tok\nstate\t1\noverride\t0\nhelper\t1\n"
+    monkeypatch.setattr(V, "_call", lambda *a: rep)
+    out = V.lunit_add_test_methods(str(helper_class), [str(helper_class.parent / "New.vi")], run=False)
+    assert out == "New.vi: executable; a private helper of the class, not run as a test"
+
+
+def test_a_helper_may_not_replace_a_part_of_lunit(helper_class, monkeypatch, tmp_path):
+    called = []
+    monkeypatch.setattr(V, "_call", lambda *a: called.append(a))
+    for vi, why in ((helper_class.parent / "Run.vi", "a method of LUnit's test case"),
+                    (tmp_path / "Loose.vi", "saved next to its class")):
+        with pytest.raises(Exception, match=why):
+            V.lunit_add_test_methods(str(helper_class), [str(helper_class.parent / "Test A.vi"), str(vi)])
+    assert not called
+
+
+def test_removing_a_helper_names_its_callers(helper_class, monkeypatch):
+    monkeypatch.setattr(V, "_call", lambda *a: "Make File.vi\n")
+    out = V.lunit_remove_test_method(str(helper_class), "Make File")
+    assert "still call it, broken until it is back: Test A.vi" in out
+    with pytest.raises(Exception, match="private helpers"):
+        V.lunit_remove_test_method(str(helper_class), "Open.vi")

@@ -33,7 +33,7 @@ the docs page named in its row; the case VIs in
 | `Describe Type.vi` | One line per element of a value's type: path, type, typedef, enum items (docs/method-spec.md) |
 | `Read Terminals.vi` | Connector pane of a VI: qualified name and pattern, then per terminal index, direction, wiring rule, label, class and type (docs/method-spec.md) |
 | `Name Scenarios By Field.vi` | Points a parameterized class's `Build Parameters.vi` at the field that names each case (docs/create-test.md) |
-| `Finish Test Method.vi` | Retype a generated test method's class stand-ins, make it a member (Setup and Teardown as overrides), save, icon, arrange (docs/test-methods.md) |
+| `Finish Test Method.vi` | Retype a generated test method's class stand-ins, make it a member (Setup and Teardown as overrides, helpers private), save, icon, arrange (docs/test-methods.md) |
 | `Run Tests.vi` | Run LUnit tests on a project, library or class; writes a JUnit report |
 | `LUnit MCP Server.vi` | TCP command server for the Python MCP server (docs/server.md); run it from the project |
 | `Start LUnit MCP Server.vi` | LabVIEWCLI RunVI entry: open a project and run the server VI in it |

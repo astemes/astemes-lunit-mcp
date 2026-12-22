@@ -10,7 +10,7 @@ graded, then Anton's review.
 
 **The order.** First what guards every later change (the release check, the
 eval gaps), then what stops an agent in the middle of real work (injection,
-helper VIs, run-time cases), then what widens the use. An item that waits
+run-time cases), then what widens the use. An item that waits
 for someone else stands last, whatever its value.
 
 | Item | Size | Needs |
@@ -18,12 +18,11 @@ for someone else stands last, whatever its value.
 | 1. LabVIEW check in the release | small | Docker, or a run on GitHub |
 | 2. Eval gaps | small | fresh agents, Anton's review |
 | 3. Dependency injection | large | the provider in LabVIEW 2026, with no other project open |
-| 4. Helper VIs of a test class | small | |
-| 5. Cases computed at run time | medium | |
-| 6. Coverage gaps | medium | Anton's ranking of the benchmark |
-| 7. Tests before the code | medium | item 3's route for making VIs |
-| 8. Characterization tests | small | |
-| 9. Two providers, two models | medium | Emerson's MCP is released |
+| 4. Cases computed at run time | medium | |
+| 5. Coverage gaps | medium | Anton's ranking of the benchmark |
+| 6. Tests before the code | medium | item 3's route for making VIs |
+| 7. Characterization tests | small | |
+| 8. Two providers, two models | medium | Emerson's MCP is released |
 
 ## 1. LabVIEW check in the release
 
@@ -107,14 +106,7 @@ Step 1 decides the rest: if the route needs more than a regeneration of the
 VIs the plan names, stop there, and let the subskill give the plan to the
 developer instead of making the change.
 
-## 4. Helper VIs of a test class
-
-A step that several methods share becomes a VI. A loose helper lands in the
-project root. Wanted: `lunit_add_test_methods` takes a helper VI too and makes
-it a private member of the class, without LUnit running it as a test. Done
-when two methods call one private helper and the project root is unchanged.
-
-## 5. Cases computed at run time
+## 4. Cases computed at run time
 
 A test that must cover what exists when it runs (every child of a class,
 every file of a protocol) needs cases from a VI, not from the constant.
@@ -124,7 +116,7 @@ tools then list the cases (`Scenario Names.vi` runs `Parameters.vi`) and
 refuse to edit them (5300). Done when such a class is made and run without a
 hand step.
 
-## 6. Coverage gaps
+## 5. Coverage gaps
 
 - A tool that lists a class's (or library's) public methods and, for each,
   the tests that reach it. `impact.py` already walks from every test to what
@@ -137,7 +129,7 @@ hand step.
 Done when the agent's proposal on the benchmark matches what Anton would
 pick first.
 
-## 7. Tests before the code
+## 6. Tests before the code
 
 Write tests from a spec before the code exists: the agent makes the missing
 VIs as placeholders with the right connector panes (in the class under test,
@@ -148,7 +140,7 @@ at a time against code the developer writes.
 Done when a small class can be developed test-first with the agent writing
 the tests and the developer the code.
 
-## 8. Characterization tests
+## 7. Characterization tests
 
 A mode the user turns on explicitly: record what the code does today, before
 a refactoring. The expected values come from running the code, so every such
@@ -159,7 +151,7 @@ understood.
 Done when a refactoring of a legacy VI is covered by characterization tests
 that catch a deliberate behaviour change.
 
-## 9. Two providers, two models
+## 8. Two providers, two models
 
 - Support Emerson's official code-generation MCP next to labview-mcp when it
   is released: a second column in the skill's provider table and an eval run

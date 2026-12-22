@@ -54,7 +54,7 @@ import json
 import re
 from datetime import datetime, timezone
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any
 from collections.abc import Callable
 
@@ -575,7 +575,7 @@ class Builder:
     def _object(self, label: str, path: str, term: Term, ctx: dict) -> str:
         """The default object of a class: a class constant."""
         p = Path(path)
-        if p.suffix.lower() != ".lvclass" or not p.is_absolute() or not self.is_file(p):
+        if p.suffix.lower() != ".lvclass" or not PureWindowsPath(path).is_absolute() or not self.is_file(p):
             raise ValueError(f'{label}: {{"class": ...}} needs the full path of a .lvclass file, '
                              f"got {path!r}")
         if term.type != CLASS:

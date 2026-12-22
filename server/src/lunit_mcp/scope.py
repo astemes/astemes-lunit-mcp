@@ -9,7 +9,7 @@ before they write (docs/method-spec.md).
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 from . import impact as I
 from . import project as P
@@ -82,7 +82,7 @@ def refusal(file: Path, user: Path) -> str | None:
     """Why the class `user` cannot use file, or None. Also checks the scope of
     the class in its library, and so on upwards."""
     mine = {I._key(user)} | {I._key(o) for o in _owners(user)}
-    names = {Path(k).name for k in mine}
+    names = {PureWindowsPath(k).name for k in mine}
     seen: set[str] = set()
     item = file
     while (o := owner(item)) and I._key(o[0]) not in seen:

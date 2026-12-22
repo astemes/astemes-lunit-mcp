@@ -21,4 +21,7 @@ jobs:
         run: docker build -t lunit-mcp-tests server
 
       - name: Run tests
-        run: docker run --rm lunit-mcp-tests
+        run: docker run --rm -v "$PWD:/repo:ro" -e LUNIT_MCP_REPO=/repo lunit-mcp-tests
+
+      - name: Lint
+        run: docker run --rm -v "$PWD:/repo:ro" -w /repo ghcr.io/astral-sh/ruff:0.17.8 check --no-cache

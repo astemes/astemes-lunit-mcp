@@ -36,7 +36,13 @@ Paths passed to tools are absolute paths to `.lvclass`, `.lvlib` or
 
 ```
 uv run --with pytest pytest -q tests     # no LabVIEW needed
+uvx ruff check ..                        # lint rules: ruff.toml
 ```
+
+`tests/test_repo.py` checks that the docs, the tools, the VIs and their AIXML
+agree. After a change to `pyproject.toml`, uv installs the package again; that
+fails while an MCP client runs this server, because Windows locks
+`lunit-mcp.exe`. Close the clients first.
 
 Requires Python 3.10+ and `mcp` 1.10+ (1.x `FastMCP` and 2.x `MCPServer`
 both work).

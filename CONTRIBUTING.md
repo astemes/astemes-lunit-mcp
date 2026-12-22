@@ -41,15 +41,16 @@ See [server/README.md](server/README.md). The Python tests need no LabVIEW:
 ```
 cd server
 uv run --with pytest pytest -q tests
+uvx ruff check ..
 ```
 
-CI runs the same tests on Linux in Docker (`.github/workflows/tests.yml`)
+CI runs the same checks on Linux in Docker (`.github/workflows/tests.yml`)
 on every push to any branch and every pull request. To run them that way
 locally, with Docker on its Linux engine:
 
 ```
 docker build -t lunit-mcp-tests server
-docker run --rm lunit-mcp-tests
+docker run --rm -v "${PWD}:/repo:ro" -e LUNIT_MCP_REPO=/repo lunit-mcp-tests
 ```
 
 ## Releases

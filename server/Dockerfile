@@ -1,6 +1,7 @@
 # Runs the server's Python tests on Linux. They need no LabVIEW.
 #   docker build -t lunit-mcp-tests server
-#   docker run --rm lunit-mcp-tests
+#   docker run --rm -v "${PWD}:/repo:ro" -e LUNIT_MCP_REPO=/repo lunit-mcp-tests
+# Without the mounted repository, tests/test_repo.py is skipped.
 FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim
 
 ENV UV_LINK_MODE=copy \

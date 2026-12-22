@@ -9,8 +9,11 @@ import pytest
 from lunit_mcp import spec as S
 
 RS = "\x1e"
-ERRROWS = lambda lab: (f"{lab}\tCluster\t\t\n{lab}.status\tBoolean\t\t\n"
-                       f"{lab}.code\tI32\t\t\n{lab}.source\tString\t\t\n")
+
+
+def ERRROWS(lab):
+    return (f"{lab}\tCluster\t\t\n{lab}.status\tBoolean\t\t\n"
+            f"{lab}.code\tI32\t\t\n{lab}.source\tString\t\t\n")
 
 
 def term(idx, d, rule, label, rows):
@@ -427,3 +430,54 @@ def test_runtime_escape_covers_every_special_character():
              if c.get("_name") == "special character"]
     assert finds[0] == r"\5C"          # the backslash first
     assert len(finds) == len(S._MP_SPECIAL)
+
+
+@pytest.mark.parametrize("change, msg", [
+    (lambda s: s["steps"][1].__setitem__("inputs", {}), "steps[1]: unknown 'inputs'"),
+    (lambda s: s["steps"].append({"in": {}}), 'steps[3]: needs "vi"'),
+    (lambda s: s["steps"].append("Read.vi"), "steps[3]: needs an object"),
+    (lambda s: s["mock"]["expect"].__setitem__("time", "One"), "mock.expect: unknown 'time'"),
+    (lambda s: s.__setitem__("asserts", {}), "unknown 'asserts'"),
+    (lambda s: s["assert"].__setitem__("after", 9), "assert.after: 9 is no step"),
+    (lambda s: s.__setitem__("name", None), "start with Test"),
+])
+def test_a_misspelled_spec_is_refused(change, msg):
+    import copy
+    s = copy.deepcopy(VERIFY)
+    change(s)
+    with pytest.raises(ValueError, match=re.escape(msg)):
+        build(s)
+
+
+@pytest.mark.parametrize("typ, value, msg", [
+    ("int32", 1.7, "not a whole number"), ("int32", True, "not a whole number"),
+    ("uint8", 256, "does not fit"), ("int8", -129, "does not fit"), ("uint16{Off,On}", 2, "no item"),
+    ("bool", "yes", "not true or false"), ("double", "high", "not a number"),
+    ("string", {"contains": "x"}, "expect.in"), ("int32", float("nan"), "not a whole number"),
+])
+def test_a_constant_that_does_not_fit_is_refused(typ, value, msg):
+    with pytest.raises(ValueError, match=msg):
+        S.literal(typ, value)
+
+
+@pytest.mark.parametrize("typ, value, want", [
+    ("int32", 2.0, "2"), ("int64", 2**62, str(2**62)), ("uint8", "7", "7"), ("bool", 1, "true"),
+    ("bool", False, "false"), ("double", 3, "3.0")])
+def test_a_constant_that_fits(typ, value, want):
+    assert S.literal(typ, value) == want
+
+
+def test_skeleton_escapes_a_colon_in_a_field_name():
+    from lunit_mcp import methods as M
+    xml = M.skeleton("Test A", "", "Ratio 1:2\tDouble Float\t\t\n")
+    assert 'outputs="Parameters.Ratio 1\\3A2:4110.Parameters.Ratio 1_2"' in xml
+
+
+def test_brackets_in_a_text_inside_a_cluster_round_trip():
+    from lunit_mcp import respec as R
+    typ, v = "cluster{string.a,array{string}.b}", {"a": "x[1], y", "b": ["]", "p"]}
+    text = S.literal(typ, v)
+    assert text == "[x\\5B1\\5D\\2C y,[\\5D,p]]"
+    assert R.value(typ, text) == v
+    with pytest.raises(ValueError, match="one empty text"):
+        S.literal("array{string}", [""])

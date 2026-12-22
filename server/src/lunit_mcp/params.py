@@ -132,7 +132,7 @@ def _with(case: dict[str, Any], params: dict[str, Any]) -> dict[str, Any]:
 
 def add_field(cases: list[dict[str, Any]], label: str, values: list[Any]) -> list[dict[str, Any]]:
     out = []
-    for c, v in zip(cases, values):
+    for c, v in zip(cases, values, strict=True):
         p = dict(_params(c))
         p[label] = v
         out.append(_with(c, p))

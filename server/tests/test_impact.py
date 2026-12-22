@@ -22,7 +22,6 @@ def proj(tmp_path):
         for m in members:
             (f.parent / m).write_bytes(b"")
         return f
-    vilib = "../../../vi.lib/Astemes"
     mk("Serial/Serial.lvclass", ["Read.vi", "Write.vi"])
     mk("Mock Serial/Mock Serial.lvclass", ["Create.vi", "Read.vi", "When Read.vi"],
        [("Mock.lvclass", "/&lt;vilib&gt;/Astemes/LMock/Mock.lvclass"),
@@ -124,10 +123,12 @@ def test_removal_refuses_a_class_with_children(proj):
     lv, _, t = proj
     f = t / "Tests2/Child Test.lvclass"
     f.parent.mkdir()
-    f.write_text('<Library><Item Name="Driver Test.lvclass" Type="Parent" URL="../../Tests/Driver Test.lvclass"/></Library>',
+    f.write_text('<Library><Item Name="Driver Test.lvclass" Type="Parent" '
+                 'URL="../../Tests/Driver Test.lvclass"/></Library>',
                  encoding="utf-8")
     lv.write_text(lv.read_text(encoding="utf-8").replace(
-        "</Item></Project>", '<Item Name="Child Test.lvclass" Type="LVClass" URL="../Tests2/Child Test.lvclass"/></Item></Project>'),
+        "</Item></Project>", '<Item Name="Child Test.lvclass" Type="LVClass" '
+        'URL="../Tests2/Child Test.lvclass"/></Item></Project>'),
         encoding="utf-8")
     with pytest.raises(ValueError, match="inherit from Driver Test.lvclass"):
         I.removal(lv, t / "Tests/Driver Test.lvclass")

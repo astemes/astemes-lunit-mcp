@@ -85,7 +85,8 @@ def port_problem(port: int, wait_s: float = 3.0) -> str | None:
                 time.sleep(0.25)
                 continue
             else:
-                why = "another program uses it and it is not the LUnit MCP server"
+                why = ("something listens on it that does not answer as the LUnit MCP server: another "
+                       "program, or the server busy with another client's call (then wait and try again)")
             return (f"port {port} is not available: {why}. Set LUNIT_MCP_PORT to a free port "
                     "below 49152 for this MCP server and start it again")
 

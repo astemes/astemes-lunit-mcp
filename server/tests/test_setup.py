@@ -117,3 +117,11 @@ def test_no_vipm(monkeypatch, tmp_path):
     c = S.check()
     assert c.vipm is None
     assert "VIPM: not found" in S.format_check(c)
+
+
+def test_bitness_comes_from_the_exe(tmp_path):
+    for machine, bits in ((0x14C, 32), (0x8664, 64)):
+        exe = tmp_path / "LabVIEW.exe"
+        exe.write_bytes(b"MZ".ljust(60, b"\0") + (64).to_bytes(4, "little") + b"PE\0\0"
+                        + machine.to_bytes(2, "little"))
+        assert S.bitness(exe) == bits

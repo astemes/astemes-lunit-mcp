@@ -1,4 +1,4 @@
-"""LUnit MCP server: parameterized LUnit test cases and test runs.
+"""LUnit MCP server: the tools an agent writes, runs and maintains LUnit tests with.
 
 Thin: every LabVIEW file operation happens in LUnit MCP Server.vi
 (see docs/server.md). This file only reshapes JSON and keeps results short.
@@ -107,6 +107,7 @@ def _tool():
                 raise ToolError(str(e)) from None
         return reg(wrapped)
     return deco
+
 
 _lv = LabVIEW(port=int(os.environ.get("LUNIT_MCP_PORT", DEFAULT_PORT)))
 _lock = threading.Lock()
@@ -243,7 +244,11 @@ def _one(test_class: str, cases: list[dict[str, Any]], i: int) -> str:
     return C.listing(cases, _names(test_class))[i]
 
 
-def _index(i: int, n: int) -> int:
+def _index(i: int | str, n: int) -> int:
+    try:
+        i = int(i)
+    except ValueError:
+        raise ValueError(f'index {i!r}: a number, a list of numbers or "all"') from None
     if not -n <= i < n:
         raise ValueError(f"index {i} out of range; {n} cases")
     return i % n
@@ -397,8 +402,10 @@ def _use_project(project: str) -> str:
     proj = _path(project)
     if Path(proj).suffix.lower() != ".lvproj" or not Path(proj).is_file():
         raise ValueError(f"not a .lvproj file: {proj}")
-    if _project and Path(_project) != Path(proj):
-        raise RuntimeError(f"the server runs in {_project}; stop it with lunit_stop_server first")
+    if _project:
+        if not _same_file(_project, proj):
+            raise RuntimeError(f"the server runs in {_project}; stop it with lunit_stop_server first")
+        return _project
     _project = proj
     return proj
 
@@ -451,7 +458,7 @@ def lunit_create_test(project: str, class_name: str, folder: str,
         target.rmdir()
     try:
         return _create_test(proj, target, class_name, parameterized, vfolder, adds, removes)
-    except RuntimeError as e:
+    except Exception as e:
         raise RuntimeError(f"{e}. {_undo_create(proj, target, class_name, vfolder)}") from None
 
 
@@ -459,7 +466,7 @@ def _undo_create(proj: str, target: Path, class_name: str, vfolder: str) -> str:
     """Take a half-made class out of the project and off the disk."""
     cls = target / f"{class_name}.lvclass"
     try:
-        if any(c == cls for _, c in P.class_folders(Path(proj))):
+        if any(_same_file(str(c), str(cls)) for _, c in P.class_folders(Path(proj))):
             _call("remove_item", proj, str(cls), vfolder)
         _reload()
         if target.exists():
@@ -479,7 +486,8 @@ def _create_test(proj: str, target: Path, class_name: str, parameterized: bool, 
     if not parameterized:
         lines.append("Plain test class. Start a test method with lunit_test_method_skeleton.")
         return "\n".join(lines)
-    _call("edit_field", str(cls), str(F.OPS["add"]), F.NAME_FIELD, F.argument("string", None, F.Fields(F.TEMPLATE_FIELDS))[0])
+    _call("edit_field", str(cls), str(F.OPS["add"]), F.NAME_FIELD,
+          F.argument("string", None, F.Fields(F.TEMPLATE_FIELDS))[0])
     named = _call("name_by", str(cls), F.NAME_FIELD).split()
     if named != [F.NAME_FIELD]:
         raise RuntimeError(f"Build Parameters.vi was not pointed at {F.NAME_FIELD} (it unbundles "
@@ -662,8 +670,8 @@ def lunit_find_affected(project: str, changed: list[str], transitive: bool = Tru
     chs = I.changes([_path(c) for c in changed])
 
     def broken(vi: Path) -> list[str]:
-        rep = _broken_report(vi)
-        return [l.strip() for l in rep.splitlines() if l.strip().startswith(("broken wire", "error:"))]
+        lines = [ln.strip() for ln in _broken_report(vi).splitlines()]
+        return [ln for ln in lines if ln.startswith(("broken wire", "error:"))]
 
     rep = I.find(proj, chs, lambda p: _call("nodes", str(p)), transitive=transitive)
     return I.format_report(rep, broken)
@@ -758,9 +766,10 @@ def lunit_write_test_methods(test_class: str, specs: list[dict[str, Any]]) -> st
     """Write the complete AIXML of one or more test methods from short specs,
     with every terminal, type, constant and wire filled in from the VIs
     themselves (docs/method-spec.md). Nothing is written if any spec is
-    wrong or a VI is out of the test class's access scope. Then: open the listed VIs in the project once, convert each AIXML
-    into its VI with your code-generation tool (the short convert, no
-    validation needed), and finish them all with lunit_add_test_methods.
+    wrong or a VI is out of the test class's access scope. Then: open the
+    listed VIs in the project once, convert each AIXML into its VI with your
+    code-generation tool (the short convert, no validation needed), and
+    finish them all with lunit_add_test_methods.
 
     spec: {"name": "Test ...", "description": "why the expected value holds",
      "mock": {"class": "<mock .lvclass>",
@@ -782,7 +791,8 @@ def lunit_write_test_methods(test_class: str, specs: list[dict[str, Any]]) -> st
     "expect_error": true has its error cleared after it. An expected string
     input may be {"json": ...}, {"contains": "text"} or {"exact": "text"}.
     Several mocks: "mocks": {"Port": {...}, ...}, passed on as "@Port", and
-    "assert": {"mock": "Port"} for the one to verify. A When VI's input "error out" is the error the mocked call returns.
+    "assert": {"mock": "Port"} for the one to verify. A When VI's
+    input "error out" is the error the mocked call returns.
     assert kinds: "verify" (the mock's expectation; a call test has no other
     assertion), "equal" (expected, actual, optional delta), "error" (codes;
     checked after the last step that is not Destroy/Close, or after step
@@ -797,14 +807,15 @@ def lunit_write_test_methods(test_class: str, specs: list[dict[str, Any]]) -> st
     is_a = _inheritance()
     built, loaded, seen, exists = [], [], set(), []
     for i, spec in enumerate(specs):
-        b = S.Builder(lambda p: _terminals(p), fields, VILIB, is_a)
+        at = f"spec {i} ({spec.get('name', '?') if isinstance(spec, dict) else '?'})"
+        b = S.Builder(_terminals, fields, VILIB, is_a)
         try:
             xml = b.build(spec)
         except ValueError as e:
-            raise ValueError(f"spec {i} ({spec.get('name', '?')}): {e}") from None
+            raise ValueError(f"{at}: {e}") from None
         for p in b.loaded:
             if not Path(_path(p)).is_relative_to(VILIB) and (why := SC.refusal(Path(_path(p)), cls)):
-                raise ValueError(f"spec {i} ({spec.get('name', '?')}): {why}")
+                raise ValueError(f"{at}: {why}")
         name = spec["name"].strip()
         vi = cls.parent / (name if name.lower().endswith(".vi") else name + ".vi")
         _check_length(vi, "method")
@@ -815,7 +826,8 @@ def lunit_write_test_methods(test_class: str, specs: list[dict[str, Any]]) -> st
         seen.add(vi.name.lower())
         built.append((vi, xml))
         loaded += b.loaded
-    outdir = Path(tempfile.gettempdir()) / "lunit-mcp" / "methods"
+    # A folder per class: two classes may have a method of the same name.
+    outdir = Path(tempfile.gettempdir()) / "lunit-mcp" / "methods" / cls.stem
     outdir.mkdir(parents=True, exist_ok=True)
     lines = []
     for vi, xml in built:
@@ -937,9 +949,9 @@ def lunit_add_test_methods(test_class: str, vi_paths: list[str], run: bool = Tru
     if isinstance(vi_paths, str):
         vi_paths = [vi_paths]
     results = [_finish(cls, p) for p in vi_paths]
-    lines = [l for _, l in results]
+    lines = [line for _, line in results]
     if not all(ok for ok, _ in results):
-        if any("broken wire:" in l and "no broken wire:" not in l for l in lines):
+        if any("  broken wire:" in line for line in lines):
             lines.append("A broken wire joins two terminals of different types: fix the spec value "
                          "or the output it reads, remove the method and write it again")
         lines.append("The tests were not run")
@@ -956,25 +968,7 @@ def lunit_add_test_method(test_class: str, vi_path: str, icon_text: str = "") ->
     empty for the VI name), arrange the front panel and save again. Reports
     whether the VI is executable. Run lunit_run_tests afterwards."""
     cls = _class_path(test_class)
-    vi = Path(_path(vi_path))
-    if vi.suffix.lower() != ".vi" or not vi.is_file():
-        raise ValueError(f"not a .vi file: {vi}")
-    if any(c in icon_text for c in "\r\n\t"):
-        raise ValueError("icon_text: one line, no tabs")
-    r = M.parse_finish(_call("finish_method", str(cls), str(vi), icon_text))
-    retyped = int(r.get("retyped", "0") or 0)
-    state = r.get("state", "")
-    lines = [f"{vi.name}: member of {cls.name}"]
-    if retyped < 2:
-        lines.append(f"WARNING: retyped {retyped} of 2 class terminals; name the stand-ins "
-                     f'"{M.IN}" and "{M.OUT}"')
-    if (w := M.error_out_warning(r)):
-        lines.append(f"WARNING: {w}")
-    if r.get("icon"):
-        lines.append(f"icon: {r['icon']}")
-    lines.append("executable" if state not in ("", "0") else
-                 "BROKEN:\n" + _broken_report(vi))
-    return "\n".join(lines)
+    return _finish(cls, vi_path, icon_text)[1]
 
 
 @_tool()
@@ -1103,10 +1097,12 @@ def lunit_update_test_case(test_class: str, index: int | list[int] | str,
     cs = _read(test_class)
     if index == "all":
         which = list(range(len(cs)))
-    elif isinstance(index, (int, str)):
-        which = [_index(int(index), len(cs))]
     else:
-        which = sorted({_index(int(i), len(cs)) for i in index})
+        given = index if isinstance(index, list) else [index]
+        try:
+            which = sorted({_index(i, len(cs)) for i in given})
+        except TypeError:
+            raise ValueError(f'index {index!r}: a number, a list of numbers or "all"') from None
     if not which:
         raise ValueError("no case to update")
     old = list(cs)
@@ -1142,12 +1138,9 @@ def lunit_set_test_cases(test_class: str, cases: list[dict[str, Any]]) -> str:
 
 
 def _class_file(target: Path, suite: str) -> Path | None:
-    if target.suffix.lower() == ".lvclass":
-        return target if target.name == suite else None
-    root = target.parent
-    for p in root.rglob(suite):
-        return p
-    return None
+    """The test class a report names, among those the run was asked for."""
+    found = [target] if target.suffix.lower() == ".lvclass" else P.classes(target)
+    return next((c for c in found if c.name.lower() == suite.split(":")[-1].lower()), None)
 
 
 @_tool()
@@ -1195,7 +1188,7 @@ def lunit_run_tests(target: str) -> str:
             cf = _class_file(tpath, suite)
             try:
                 case_cache[suite] = _read(str(cf)) if cf else None
-            except RuntimeError:
+            except Exception:   # the parameters are a help, never a reason to lose the result
                 case_cache[suite] = None
         return case_cache[suite]
 
@@ -1270,7 +1263,10 @@ def lunit_start_server(project: str) -> str:
     LabVIEWCLI, launching LabVIEW if needed. Other tools then auto-restart it
     in this project if it stops. No-op if it already runs."""
     global _project
-    _project = _path(project)
+    proj = _path(project)
+    if Path(proj).suffix.lower() != ".lvproj" or not Path(proj).is_file():
+        raise ValueError(f"not a .lvproj file: {proj}")
+    _project = proj
     with _lock:
         _lv.close()
         out = launcher.start(_project, _lv.port, idle_stop_ms=_idle_stop_ms())
@@ -1323,8 +1319,8 @@ def lunit_setup_install(confirm: bool = False) -> str:
 
 @_tool()
 def lunit_ping() -> str:
-    """Check that LUnit MCP Server.vi is running."""
-    return _call("ping")
+    """Check that LUnit MCP Server.vi is running, and in which project."""
+    return f"{_call('ping')}, project: {_call('project') or '(run by hand from the IDE)'}"
 
 
 def main() -> None:

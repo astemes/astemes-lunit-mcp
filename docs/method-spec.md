@@ -158,7 +158,10 @@ hand (`skills/labview-lunit/subskills/hand-written-aixml.md`).
 
 ### Refusals before writing
 
-An unknown input; a constant on a class input; a missing required input; an
+A key the spec does not have (a misspelled `in` would give a test that checks
+something else); an `after` that is no step; a constant that does not fit its
+type (a fraction or an out-of-range number for an integer, anything but true
+or false for a Boolean); an unknown input; a constant on a class input; a missing required input; an
 unknown case field; a missing or unknown field of a cluster; no assertion
 description; a name that does not start with Test; a path that is too long; a
 VI that the test class may not call.
@@ -174,7 +177,7 @@ answer says to remove the old method before the convert.
 ### Answer and next steps
 
 It checks every spec before it writes any, and writes each AIXML to
-`%TEMP%\lunit-mcp\methods\<method>.xml`. It replies with one line per method
+`%TEMP%\lunit-mcp\methods\<class>\<method>.xml`. It replies with one line per method
 (`<AIXML> -> <VI path>`) and one VI per project class to load first: the
 provider resolves project VIs only when they are loaded
 ([codegen-provider.md](codegen-provider.md)).

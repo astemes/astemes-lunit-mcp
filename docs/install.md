@@ -90,6 +90,7 @@ Set these environment variables only when a default does not fit:
 | `LUNIT_MCP_LABVIEWCLI` | `C:\Program Files (x86)\National Instruments\Shared\LabVIEW CLI\LabVIEWCLI.exe` | A different LabVIEWCLI |
 | `LUNIT_MCP_VISERVER_PORT` | `server.tcp.port` from `LabVIEW.ini`, otherwise `3363` | VI Server port for LabVIEWCLI |
 | `LUNIT_MCP_KEEP_REPORTS` | off | `1` keeps each JUnit report and names it in the result |
+| `LUNIT_MCP_START_VI` | `source\Scripting\Start LUnit MCP Server.vi` of this repository or plugin | Another copy of the scripting VIs, to try a change on scratch copies |
 | `LUNIT_MCP_FIELD_LOG` | `%LOCALAPPDATA%\astemes-lunit-mcp\field-log` (`field-log/` in a git checkout of this repository) | Where agents write field-log notes |
 
 ## Other MCP clients

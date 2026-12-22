@@ -15,9 +15,10 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable
+from collections.abc import Callable
 
 from . import effects as E
+from . import impact as I
 from . import project as P
 
 _NAMES = {
@@ -60,6 +61,7 @@ class Proposal:
     visited: int = 0
     truncated: bool = False
     vi_callers: list[Path] = field(default_factory=list)   # callers of the VI under test
+    unread: int = 0                 # VIs LabVIEW could not read
 
 
 def resource(e: E.Effect) -> str:
@@ -121,24 +123,18 @@ def constructor(owner: Path | None) -> Path | None:
                        key=lambda v: (not v.stem.lower().startswith("create"), v.name))
         if ctors:
             return ctors[0]
-        parents = [p for p in _parent_files(owner)]
-        owner = parents[0] if parents else None
+        owner = next(iter(I.parent_files(owner)), None)
     return None
-
-
-def _parent_files(cls: Path) -> list[Path]:
-    from . import impact
-    return impact.parent_files(cls)
 
 
 def _ancestor_files(cls: Path) -> list[Path]:
     out: list[Path] = []
-    todo = _parent_files(cls)
+    todo = I.parent_files(cls)
     while todo:
         c = todo.pop(0)
         if c.is_file() and c not in out:
             out.append(c)
-            todo += _parent_files(c)
+            todo += I.parent_files(c)
     return out
 
 
@@ -187,7 +183,8 @@ def propose(lvproj: Path, vi: Path, nodes_of: Callable[[Path], str],
             same = [v for v in P.member_vis(anc) if v.name.lower() == vi.name.lower()]
             for v in same:
                 vi_who += [c for c in callers(lvproj, v, nodes_of) if c not in vi_who]
-    return Proposal(vi, itfs, owner, ctor, who, rep.visited, rep.truncated, vi_who)
+    return Proposal(vi, itfs, owner, ctor, who, rep.visited, rep.truncated, vi_who,
+                    len(rep.unread))
 
 
 def _list(lines: list[str], vis: list[Path], indent: str = "      ") -> None:
@@ -195,10 +192,11 @@ def _list(lines: list[str], vis: list[Path], indent: str = "      ") -> None:
 
 
 def format_proposal(p: Proposal, terms_of: Callable[[str], list[str]] | None = None) -> str:
+    skipped = f", {p.unread} could not be read: see lunit_check_side_effects" if p.unread else ""
     if not p.interfaces:
-        return (f"{p.vi.name}: no side effects in the code itself ({p.visited} VIs read); "
+        return (f"{p.vi.name}: no side effects in the code itself ({p.visited} VIs read{skipped}); "
                 "nothing to inject. Mock the seams lunit_check_side_effects lists, if any.")
-    lines = [f"PROPOSAL for {p.vi.name} ({p.visited} VIs read"
+    lines = [f"PROPOSAL for {p.vi.name} ({p.visited} VIs read{skipped}"
              + ("; stopped at the limit" if p.truncated else "") + "). Nothing was changed."]
     for itf in p.interfaces:
         lines.append(f"Interface {itf.name!r} (effects that share {itf.resource}):")

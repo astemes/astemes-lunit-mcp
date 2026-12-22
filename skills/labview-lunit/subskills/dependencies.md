@@ -28,4 +28,7 @@ the call path of each one.
   inherited. Test it through a test double: a small child class in the Test
   Doubles folder that overrides those methods with fixed answers. The code
   under test does not change.
+- **Not read.** LabVIEW could not open a VI below the one under test (a
+  password, a missing or broken file), so its effects are unknown. Ask the
+  user what it does; do not take it for pure code.
 - **No effects.** Pure code needs nothing.

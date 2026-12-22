@@ -46,8 +46,22 @@ def _message(el: ET.Element) -> str:
     return f"{kind}: {body}" if body else ""
 
 
+# Characters XML 1.0 does not allow, as they are or as a reference. LUnit
+# writes the bytes of a compared string into the report as they are.
+_ILLEGAL = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
+_REF = re.compile(r"&#(?:x([0-9a-fA-F]+)|(\d+));")
+
+
+def _legal(xml_text: str) -> str:
+    """The report with every illegal character shown as \\XX."""
+    def ref(m: re.Match[str]) -> str:
+        code = int(m[1], 16) if m[1] else int(m[2])
+        return m[0] if code in (9, 10, 13) or code >= 32 else f"\\{code:02X}"
+    return _REF.sub(ref, _ILLEGAL.sub(lambda m: f"\\{ord(m[0]):02X}", xml_text))
+
+
 def parse(xml_text: str) -> Result:
-    root = ET.fromstring(xml_text)
+    root = ET.fromstring(_legal(xml_text))
     r = Result()
     for suite in root.iter("testsuite"):
         sname = suite.get("name", "")

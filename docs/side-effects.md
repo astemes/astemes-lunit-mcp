@@ -28,7 +28,7 @@ The walk is in Python (`effects.py`), breadth first from the VI under test,
 at most `limit` VIs (400):
 
 - Project VIs are read with `nodes`. Library VIs (under `vi.lib`,
-  `resource`, `instr.lib`, `user.lib`) are not opened; they and the
+  `instr.lib`, `user.lib`, or LabVIEW's own `resource`) are not opened; they and the
   primitives are judged by name and path:
   - file I/O: file and config-file primitives and `file.llb`, `config.llb`
   - network: TCP, UDP, HTTP, WebSocket
@@ -45,7 +45,11 @@ at most `limit` VIs (400):
 - A `DynamicDispatchSubVI` call into a class that is not the VI's own class
   or one of its ancestors is a **seam**. The walk still follows the call
   into the class's own implementation; effects found there are listed
-  "behind a seam", because a mock replaces them.
+  "behind a seam", because a mock replaces them. What the code reaches
+  itself is walked first, so a VI reached both ways counts as the code's own.
+- A VI below the VI under test that LabVIEW cannot read (a password, a
+  missing or broken file) does not stop the walk. It is listed as not read,
+  because its effects are unknown.
 - A dynamic dispatch call into the VI's own class or an ancestor is listed
   apart. LMock cannot replace it; a child class that overrides the method, a
   test double, can. That fits a class that is made to be inherited.

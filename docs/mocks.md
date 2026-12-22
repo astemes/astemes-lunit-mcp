@@ -31,9 +31,9 @@ Generates the mock with LMock's own generator, what the right-click
   interface that the class implements, or write a child class as a test
   double.
 - `mock_name`: default `Mock <interface name>`.
-- `folder`: the disk folder the mock's folder goes into; default the parent
-  of the interface's folder (a sibling folder, as in LMock's examples). It is
-  created when only that folder is missing.
+- `folder`: the disk folder the mock's folder goes into; default the folder
+  that holds the project's mocks, else its test classes, else the project's
+  folder. It is created when only that folder is missing.
 - `project_folder`: default the virtual folder that holds most `Mock ...`
   classes, else `<test folder>/Test Doubles`.
 

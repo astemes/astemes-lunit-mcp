@@ -137,7 +137,7 @@ def check(cases: list[dict[str, Any]], fields_text: str) -> list[dict[str, Any]]
     root = tree(fields_text)
     problems: list[str] = []
 
-    def walk(v: Any, n: _Node, path: str) -> Any:
+    def walk(v: Any, n: Node, path: str) -> Any:
         if n.elem is not None:
             if not isinstance(v, list):
                 problems.append(f"{path}: needs a JSON array")
@@ -242,16 +242,19 @@ _SHORT = {"Double Float": "DBL", "Single Float": "SGL", "Extended Float": "EXT",
 _ITEM_SEP = "\x1f"  # Describe Parameters.vi puts it before every enum item
 
 
-class _Node:
+class Node:
+    """One element of a LabVIEW type, from a Describe Type.vi row."""
+
     def __init__(self) -> None:
         self.type = ""
         self.typedef = ""
         self.items: list[str] = []
-        self.kids: dict[str, _Node] = {}
-        self.elem: _Node | None = None
+        self.kids: dict[str, Node] = {}
+        self.elem: Node | None = None
+        self.elem_label = ""        # an array element's own label
 
 
-def _insert(root: _Node, path: str, typ: str, td: str, items: list[str]) -> None:
+def _insert(root: Node, path: str, typ: str, td: str, items: list[str]) -> None:
     # "Channels[].Ch.Port": "[]" marks an array element; the label right
     # after it is the element's own label, which a case never uses.
     node = root
@@ -261,19 +264,21 @@ def _insert(root: _Node, path: str, typ: str, td: str, items: list[str]) -> None
         part = parts[i]
         arr = part.endswith("[]")
         name = part[:-2] if arr else part
-        node = node.kids.setdefault(name, _Node())
+        node = node.kids.setdefault(name, Node())
         if arr:
             node.type = node.type or "Array"
-            node.elem = node.elem or _Node()
+            node.elem = node.elem or Node()
+            i += 1  # the element label
+            if i < len(parts):
+                node.elem_label = parts[i]
             node = node.elem
-            i += 1  # skip the element label
             if i >= len(parts):
                 break
         i += 1
     node.type, node.typedef, node.items = typ, td, items
 
 
-def _type_text(n: _Node) -> str:
+def _type_text(n: Node) -> str:
     if n.elem is not None or n.type == "Array":
         return "array of " + (_type_text(n.elem) if n.elem else "?")
     if n.kids:
@@ -286,7 +291,7 @@ def _type_text(n: _Node) -> str:
     return t
 
 
-def _lines(prefix: str, n: _Node, out: list[str]) -> None:
+def _lines(prefix: str, n: Node, out: list[str]) -> None:
     # Clusters outside arrays are flattened with dots; arrays and their
     # elements are shown inline.
     for k, c in n.kids.items():
@@ -297,8 +302,8 @@ def _lines(prefix: str, n: _Node, out: list[str]) -> None:
             out.append(f"{name}: {_type_text(c)}")
 
 
-def tree(fields_text: str) -> _Node:
-    root = _Node()
+def tree(fields_text: str) -> Node:
+    root = Node()
     for line in fields_text.replace("\r", "").split("\n"):
         if not line.strip():
             continue

@@ -27,7 +27,7 @@ class NotRunning(Exception):
     pass
 
 
-class ConnectionLost(Exception):
+class ConnectionLost(RuntimeError):
     """The connection broke during a call: whether LabVIEW carried the command
     out is unknown."""
 

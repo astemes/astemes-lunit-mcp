@@ -15,11 +15,10 @@ has to be regenerated (lmock_update_mock) before its tests can be repaired.
 
 from __future__ import annotations
 
-import os
-import re
+import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable
+from collections.abc import Callable
 
 from . import effects as E
 from . import project as P
@@ -57,6 +56,7 @@ class Impact:
     tests: dict[Path, list[Path]] = field(default_factory=dict)  # test class -> methods
     hits: list[Hit] = field(default_factory=list)
     read: int = 0
+    unread: list[tuple[Path, str]] = field(default_factory=list)  # VIs LabVIEW could not read
     truncated: bool = False
     transitive: bool = True
 
@@ -77,7 +77,6 @@ def changes(paths: list[str]) -> list[Change]:
     return out
 
 
-_PARENTS = re.compile(r'<Item Name="([^"]+)" Type="Parent" URL="([^"]*)"')
 LMOCK_BASE = "mock.lvclass"     # every LMock mock inherits vi.lib/Astemes/LMock/Mock.lvclass
 
 
@@ -92,26 +91,17 @@ def ancestors(class_file: Path | None) -> set[str]:
         if f.name.lower() in names:
             continue
         names.add(f.name.lower())
-        try:
-            text = f.read_text(encoding="utf-8", errors="replace")
-        except OSError:
-            continue
-        for name, url in _PARENTS.findall(text):
-            if url.startswith(("/&lt;", "/<")):
+        for name, file in P.parent_items(f):
+            if file is None:
                 names.add(name.lower())
             else:
-                todo.append(Path(os.path.normpath(os.path.join(str(f), url.replace("/", os.sep)))))
+                todo.append(file)
     return names
 
 
 def parent_files(class_file: Path) -> list[Path]:
     """The direct parents of a class that are files in the project (not vi.lib)."""
-    try:
-        text = class_file.read_text(encoding="utf-8", errors="replace")
-    except OSError:
-        return []
-    return [Path(os.path.normpath(os.path.join(str(class_file), url.replace("/", os.sep))))
-            for _, url in _PARENTS.findall(text) if not url.startswith(("/&lt;", "/<"))]
+    return [file for _, file in P.parent_items(class_file) if file is not None]
 
 
 def missing_overrides(class_file: Path) -> list[tuple[Path, list[str]]]:
@@ -146,8 +136,8 @@ def _is_mock(c: Path) -> bool:
 
 
 def test_methods(c: Path) -> list[Path]:
-    """Member VIs of a test class whose name starts with "test" (LUnit's rule)."""
-    return [v for v in P.member_vis(c) if v.name.lower().startswith("test")]
+    """Member VIs of a test class that LUnit runs."""
+    return [v for v in P.member_vis(c) if P.is_test_method(v.name)]
 
 
 class _Matcher:
@@ -198,7 +188,7 @@ def find(lvproj: Path, chs: list[Change], nodes_of: Callable[[Path], str],
                 (rep.mocks if _is_mock(c) else rep.children).append((c, parent))
     cache: dict[str, list[tuple[str, str, str]]] = {}
 
-    def callees(vi: Path, top: bool) -> list[tuple[Path | None, str]]:
+    def callees(vi: Path) -> list[tuple[Path | None, str]]:
         """(callee path, label) per subVI node. A subVI LabVIEW cannot find
         has no path, only its label (a renamed or deleted VI)."""
         k = _key(vi)
@@ -209,10 +199,9 @@ def find(lvproj: Path, chs: list[Change], nodes_of: Callable[[Path], str],
             rep.read += 1
             try:
                 cache[k] = E.parse(nodes_of(vi))
-            except RuntimeError:
-                if top:
-                    raise
-                cache[k] = []       # a VI below the test that cannot be read: skip it
+            except RuntimeError as e:
+                cache[k] = []       # the other tests can still be checked
+                rep.unread.append((vi, str(e)))
         return [(Path(cal) if cal else None, label) for cls, label, cal in cache[k]
                 if cal or (cls in _SUBVI and label.lower().endswith((".vi", ".vim")))]
 
@@ -231,7 +220,7 @@ def find(lvproj: Path, chs: list[Change], nodes_of: Callable[[Path], str],
             found: dict[str, Hit] = {}
             while queue:
                 vi, chain = queue.pop(0)
-                for cal, label in callees(vi, vi == meth):
+                for cal, label in callees(vi):
                     if cal is None:
                         via = chain + [f"{label} (missing)"]
                         ch = m.by_name(label) or Change(Path(label), "missing")
@@ -288,6 +277,11 @@ def format_report(rep: Impact, broken: Callable[[Path], list[str]] | None = None
             if broken:
                 for b in broken(meth):
                     lines.append(f"      {b}")
+    if rep.unread:
+        lines.append("not read, so what they call is not checked (password, missing or broken):")
+        lines += [f"  {v}: {why}" for v, why in rep.unread[:10]]
+        if len(rep.unread) > 10:
+            lines.append(f"  ... {len(rep.unread) - 10} more")
     if not n:
         lines.append("  none: no test calls the changed code"
                      + (", directly or through the project VIs below it" if rep.transitive
@@ -332,7 +326,6 @@ def removal(lvproj: Path, cls: Path) -> Removal:
 
 
 def delete_class_files(r: Removal) -> str:
-    import shutil
     if r.delete_dir is not None:
         shutil.rmtree(r.delete_dir)
         return f"folder {r.delete_dir}"

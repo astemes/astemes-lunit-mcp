@@ -51,10 +51,11 @@ import re
 from datetime import datetime, timezone
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
+from collections.abc import Callable
 
 from . import methods as M
-from .methods import ERR, IN, OUT, PANE, _a
+from .methods import ERR, OUT, PANE, _a
 
 CLASS = "LabVIEW Class Instance"
 SIZE = "#size"     # "@Data#size": the number of elements of an array, or bytes of a string
@@ -73,7 +74,7 @@ class Term:
     items: list[str] = field(default_factory=list)
     kids: list[str] = field(default_factory=list)   # cluster element labels, in order
     elem_kids: bool = False
-    node: Any = None       # methods._Node of the type, for selecting elements
+    node: Any = None       # cases.Node of the type, for selecting elements
     cls: str = ""          # qualified class name ("Lib.lvlib:Motor.lvclass"), "" if unknown
 
 
@@ -133,7 +134,7 @@ def parse_terminals(report: str) -> VI:
             continue
         rows = "\n".join(lines[1:])
         label = head[4]
-        root = M._tree(rows)
+        root = M.tree(rows)
         node = root.kids.get(label) or next(iter(root.kids.values()), None)
         t = Term(idx=int(head[1]), out=head[2] == "out", rule=int(head[3] or 0), label=label,
                  type="", cls=head[5].strip(":") if len(head) > 5 else "")
@@ -156,14 +157,8 @@ def parse_terminals(report: str) -> VI:
 _esc_str = M.esc_str
 
 
-def _net_label(label: str) -> str:
-    """A terminal label in inputs= / outputs=, where ',' and ':' separate."""
-    return _esc_str(label).replace(":", "\\3A")
-
-
-def _case_net(name: str) -> str:
-    """The net of a case field on the Unbundle By Name of the test case."""
-    return "4110.Parameters." + re.sub(r"[,:]", "_", name)
+_net_label = M.net_label
+_case_net = M.case_net
 
 
 def _split_type(t: str) -> tuple[str, str]:
@@ -189,6 +184,42 @@ def _top_split(s: str) -> list[str]:
     return parts
 
 
+def _integer(base: str, v: Any) -> str:
+    """A whole number that fits the integer type. Nothing is rounded: a test
+    that expects 1.7 of an integer output must not quietly expect 1."""
+    try:
+        n = int(v)
+        whole = not isinstance(v, bool) and (isinstance(v, str) or n == v)
+    except (TypeError, ValueError, OverflowError):
+        whole = False
+    if not whole:
+        raise ValueError(f"{v!r} is not a whole number, and the type is {base}")
+    bits = int(re.sub(r"\D", "", base))
+    lo, hi = (0, 2**bits - 1) if base.startswith("u") else (-2**(bits - 1), 2**(bits - 1) - 1)
+    if not lo <= n <= hi:
+        raise ValueError(f"{n} does not fit {base} ({lo} to {hi})")
+    return str(n)
+
+
+def _number(base: str, v: Any) -> str:
+    try:
+        if isinstance(v, bool):
+            raise ValueError
+        f = float(v)
+    except (TypeError, ValueError):
+        raise ValueError(f"{v!r} is not a number, and the type is {base}") from None
+    return repr(f)
+
+
+def _element(aix_type: str, v: Any) -> str:
+    """A literal inside a cluster or array, where a bracket in a text would be
+    read as the start or end of another one."""
+    text = literal(aix_type, v)
+    if _split_type(aix_type)[0] in ("string", "path"):
+        text = text.replace("[", "\\5B").replace("]", "\\5D")
+    return text
+
+
 def literal(aix_type: str, v: Any) -> str:
     """A JSON value -> AIXML constant value for the type."""
     base, inner = _split_type(aix_type)
@@ -201,9 +232,9 @@ def literal(aix_type: str, v: Any) -> str:
                 raise ValueError("; ".join(
                     ([f"cluster value lacks {missing}"] if missing else [])
                     + ([f"no field {unknown}; fields: {', '.join(names)}"] if unknown else [])))
-            vals = [literal(t, v[n]) for t, n in kids]
+            vals = [_element(t, v[n]) for t, n in kids]
         elif isinstance(v, (list, tuple)) and len(v) == len(kids):
-            vals = [literal(t, x) for (t, _), x in zip(kids, v)]
+            vals = [_element(t, x) for (t, _), x in zip(kids, v, strict=True)]
         else:
             raise ValueError(f"a {aix_type} needs an object with {[n for _, n in kids]}")
         return "[" + ",".join(vals) + "]"
@@ -212,19 +243,29 @@ def literal(aix_type: str, v: Any) -> str:
         et = m.group(1) if m else inner
         if not isinstance(v, (list, tuple)):
             raise ValueError(f"a {aix_type} needs a JSON array")
-        return "[" + ",".join(literal(et, x) for x in v) + "]"
+        vals = [_element(et, x) for x in v]
+        if vals == [""]:
+            raise ValueError("an array of one empty text cannot be told from an empty array in AIXML; "
+                             "read it from a case field")
+        return "[" + ",".join(vals) + "]"
     if inner and base in ("uint8", "uint16", "uint32", "int8", "int16", "int32"):
         items = _top_split(inner)
         if isinstance(v, str):
             if v not in items:
                 raise ValueError(f"{v!r} is not one of {items}")
             return str(items.index(v))
-        return str(int(v))
+        n = _integer(base, v)
+        if int(n) >= len(items):
+            raise ValueError(f"{n} is no item of the enum; items: {items}")
+        return n
     if base == "string":
         if isinstance(v, dict) and set(v) == {"hex"}:
             # binary data (a PNG, a waveform): every byte as an AIXML escape
             raw = bytes.fromhex(re.sub(r"\s", "", v["hex"]))
-            return "".join("\\%02X" % b for b in raw)
+            return "".join(f"\\{b:02X}" for b in raw)
+        if _is_match(v):
+            raise ValueError(f'{{"{next(iter(v))}": ...}} matches the input of an expected call '
+                             "(expect.in); here give the text itself")
         return _esc_str(v if isinstance(v, str) else json.dumps(v))
     if base == "path":
         return _esc_str(str(v))
@@ -233,11 +274,14 @@ def literal(aix_type: str, v: Any) -> str:
             return ""
         raise ValueError("a time stamp constant is built from its seconds, not written as text")
     if base == "bool":
-        return "true" if v in (True, "true", "TRUE", 1) else "false"
+        flag = {"true": "true", "false": "false", "1": "true", "0": "false"}.get(str(v).lower())
+        if flag is None:
+            raise ValueError(f"{v!r} is not true or false")
+        return flag
     if base in ("double", "single", "extended"):
-        return repr(float(v))
+        return _number(base, v)
     if re.match(r"^u?int\d+$", base):
-        return str(int(v))
+        return _integer(base, v)
     raise ValueError(f"no constant for type {aix_type!r}")
 
 
@@ -358,6 +402,62 @@ def json_pattern(v: Any) -> str:
 
 
 # --- the builder ------------------------------------------------------------
+
+# Every key a part of a spec may have. An unknown key is refused: a misspelled
+# "in" would otherwise give a test that checks something else.
+_KEYS = {
+    "spec": {"name", "description", "mock", "mocks", "steps", "assert"},
+    "mock": {"class", "in", "expect", "when"},
+    "expect": {"vi", "times", "match", "in", "args"},
+    "when": {"vi", "in"},
+    "step": {"vi", "in", "expect_error"},
+    "assert": {"kind", "description", "actual", "expected", "delta", "codes", "after", "mock"},
+}
+
+
+def _check_part(part: Any, kind: str, where: str) -> None:
+    if not isinstance(part, dict):
+        raise ValueError(f"{where}: needs an object, not {part!r}")
+    if unknown := [k for k in part if k not in _KEYS[kind]]:
+        raise ValueError(f"{where}: unknown {', '.join(map(repr, unknown))}; "
+                         f"it takes {', '.join(sorted(_KEYS[kind]))}")
+    if "vi" in _KEYS[kind] and not (isinstance(part.get("vi"), str) and part["vi"]):
+        raise ValueError(f'{where}: needs "vi"')
+    for k in ("in", "args"):
+        if k in _KEYS[kind] and not isinstance(part.get(k) or {}, dict):
+            raise ValueError(f'{where}: "{k}" needs an object {{"<input label>": value}}')
+
+
+def _check_list(part: Any, kind: str, where: str) -> None:
+    if not isinstance(part, list):
+        raise ValueError(f"{where}: needs a list")
+    for i, x in enumerate(part):
+        _check_part(x, kind, f"{where}[{i}]")
+
+
+def check_shape(spec: Any) -> None:
+    """Refuse a spec with unknown keys or parts of the wrong kind."""
+    _check_part(spec, "spec", "spec")
+    if spec.get("mock") and spec.get("mocks"):
+        raise ValueError('give "mock" or "mocks", not both')
+    mocks = spec.get("mocks") or {}
+    if not isinstance(mocks, dict):
+        raise ValueError('mocks: needs an object {"<name>": {"class": ...}}')
+    named = [("mock", spec["mock"])] if spec.get("mock") else [
+        (f"mocks.{k}", v) for k, v in mocks.items()]
+    for where, mock in named:
+        _check_part(mock, "mock", where)
+        if mock.get("expect"):
+            _check_part(mock["expect"], "expect", f"{where}.expect")
+        _check_list(mock.get("when") or [], "when", f"{where}.when")
+    steps = spec.get("steps")
+    if not steps:
+        raise ValueError("steps: at least one call of the code under test")
+    _check_list(steps, "step", "steps")
+    _check_part(spec.get("assert") or {}, "assert", "assert")
+    after = (spec.get("assert") or {}).get("after")
+    if after is not None and (type(after) is not int or not 0 <= after < len(steps)):
+        raise ValueError(f"assert.after: {after!r} is no step; the steps are 0 to {len(steps) - 1}")
 
 _PATH = re.compile(r"\.|\[\d+\]")     # what may follow an output label: ".field" or "[2]"
 
@@ -503,7 +603,7 @@ class Builder:
             if isinstance(v, dict):
                 return any(self._composed(v[k], c) for k, c in node.kids.items() if k in v)
             if isinstance(v, (list, tuple)) and len(v) == len(node.kids):
-                return any(self._composed(x, c) for x, c in zip(v, node.kids.values()))
+                return any(self._composed(x, c) for x, c in zip(v, node.kids.values(), strict=True))
         return False
 
     def _compose(self, v: Any, node: Any, label: str, ctx: dict) -> str:
@@ -531,7 +631,7 @@ class Builder:
                               f'outputs="appended array:{uid}.v" uid="{uid}" uid_parent="root"/>')
             return f"{uid}.v"
         if not isinstance(v, dict):
-            v = dict(zip(node.kids, v))
+            v = dict(zip(node.kids, v, strict=True))
         missing, unknown = [k for k in node.kids if k not in v], [k for k in v if k not in node.kids]
         if missing or unknown:
             raise ValueError(f"{label}: " + "; ".join(
@@ -968,21 +1068,18 @@ class Builder:
         return err
 
     def build(self, spec: dict) -> str:
-        name = spec.get("name", "").strip()
+        check_shape(spec)
+        name = str(spec.get("name") or "").strip()
         if not re.match(r"^_*test", name, re.I):
             raise ValueError("name must start with Test")
         if not name.lower().endswith(".vi"):
             name += ".vi"
         a = spec.get("assert") or {}
-        steps = spec.get("steps") or []
-        if not steps:
-            raise ValueError("steps: at least one call of the code under test")
+        steps = spec["steps"]
         # chain: name -> object nets, oldest first; cls: object net -> class name
         ctx: dict = {"outs": {}, "types": {}, "mocks": {}, "chain": {}, "cls": {},
                      "mock_cls": {}, "expects": [], "error_reply": False}
         err: str | None = None      # a test method has no error in
-        if spec.get("mock") and spec.get("mocks"):
-            raise ValueError('give "mock" or "mocks", not both')
         mocks = spec.get("mocks") or ({"mock": spec["mock"]} if spec.get("mock") else {})
         for mname, mock in mocks.items():
             if not re.match(r"^[A-Za-z]", mname) or re.search(r"[.\[\]#]", mname):
@@ -1031,15 +1128,11 @@ class Builder:
 
     def _head(self, name: str, description: str) -> list[str]:
         sk = M.skeleton(name, description, self.fields_text).split("\n")
-        keep = [l for l in sk if 'uid="4100"' in l or l.startswith("<VI ")]
+        keep = [ln for ln in sk if 'uid="4100"' in ln or ln.startswith("<VI ")]
         if self.fields_text is not None and self.case_fields:
             check_case_fields(self.case_fields, self.fields_text)
             used = sorted(self.case_fields)
-            fl = ",".join(_net_label(f"Parameters.{f}") for f in used)
-            outs = ",".join(f"{_net_label('Parameters.' + f)}:{_case_net(f)}" for f in used)
-            keep.append(f'  <Node _name="Unbundle By Name" fields="{_a(fl)}" '
-                        f'inputs="input cluster:4100.value" outputs="{_a(outs)}" uid="4110" '
-                        'uid_parent="root"/>')
+            keep.append(M.unbundle_case(used))
         return keep
 
 

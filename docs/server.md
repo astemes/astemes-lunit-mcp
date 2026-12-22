@@ -178,12 +178,14 @@ The environment variables that override the defaults are in
 
 LUnit adds one summary testcase per parameterized method (named after the
 method, `Number of Parameters: n`). The report parser drops it, because its
-scenarios are reported on their own. `LUNIT_MCP_KEEP_REPORTS=1` keeps each
+scenarios are reported on their own. LUnit writes the bytes of a compared
+string into the report as they are, also those XML does not allow; the
+parser shows them as `\XX`. `LUNIT_MCP_KEEP_REPORTS=1` keeps each
 report and names its path in the result.
 
 `lunit_run_tests` returns counts and only the failures. Each failed case is
-listed once, with the methods it failed in (`#3 "Net X": failed in Test A,
-Test B (2 of 3)`), its parameters, and each assertion's expected and actual
+listed once, with the methods it failed in (`FAIL Driver Test #3 'Net X' in
+Test A.vi, Test B.vi (2 of 3 methods)`), its parameters, and each assertion's expected and actual
 text and Description from the report, so the agent can tell whether the
 expected value or the code is wrong without opening files. When a broken
 method keeps LUnit from loading a class, it says so, lists the broken VIs in

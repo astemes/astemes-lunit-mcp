@@ -25,7 +25,7 @@ import re
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-from .cases import PARAMS, SCENARIO, _ITEM_SEP
+from .cases import PARAMS, SCENARIO, Node, tree
 
 IN, OUT = "Test Case In", "Test Case Out"
 ERR = "cluster{bool.status,int32.code,string.source}"
@@ -58,50 +58,13 @@ _SCALAR = {
 }
 
 
-class _Node:
-    def __init__(self) -> None:
-        self.type = ""
-        self.typedef = ""
-        self.items: list[str] = []
-        self.kids: dict[str, _Node] = {}
-        self.elem: _Node | None = None
-        self.elem_label = ""
-
-
-def _tree(fields_text: str) -> _Node:
-    root = _Node()
-    for line in fields_text.replace("\r", "").split("\n"):
-        if not line.strip():
-            continue
-        path, typ, td, items = (line.split("\t") + ["", "", ""])[:4]
-        node, parts, i = root, path.split("."), 0
-        while i < len(parts):
-            part = parts[i]
-            arr = part.endswith("[]")
-            node = node.kids.setdefault(part[:-2] if arr else part, _Node())
-            if arr:
-                node.type = node.type or "Array"
-                node.elem = node.elem or _Node()
-                if i + 1 < len(parts):
-                    node.elem_label = parts[i + 1]
-                node = node.elem
-                i += 1
-                if i >= len(parts):
-                    break
-            i += 1
-        node.type = typ
-        node.typedef = td
-        node.items = [x for x in items.split(_ITEM_SEP) if x]
-    return root
-
-
 def _check_name(name: str) -> None:
     if any(c in name for c in ",{}\n\r\t"):
         raise ValueError(f"field {name!r}: a comma, brace or line break cannot be written "
                          "in an AIXML type; rename the field")
 
 
-def _type(n: _Node) -> tuple[str, str]:
+def _type(n: Node) -> tuple[str, str]:
     """AIXML type (without the trailing .label) and its default literal."""
     if n.elem is not None:
         et, _ = _type(n.elem)
@@ -126,10 +89,10 @@ def _type(n: _Node) -> tuple[str, str]:
     return _SCALAR[n.type]
 
 
-def parameters(fields_text: str) -> _Node:
+def parameters(fields_text: str) -> Node:
     """The Parameters.ctl node: the whole tree in shape A, the Parameters
     sub-cluster in shape B (Scenario + Parameters)."""
-    root = _tree(fields_text)
+    root = tree(fields_text)
     if set(root.kids) == {SCENARIO, PARAMS} and root.kids[PARAMS].kids:
         return root.kids[PARAMS]
     return root
@@ -150,7 +113,26 @@ def _a(s: str) -> str:
 def esc_str(s: str) -> str:
     """Text as an AIXML string: control characters, commas and backslashes as
     \\XX (a bare backslash would be read as the start of such an escape)."""
-    return "".join("\\%02X" % ord(ch) if ord(ch) < 32 or ch in ",\\" else ch for ch in s)
+    return "".join(f"\\{ord(ch):02X}" if ord(ch) < 32 or ch in ",\\" else ch for ch in s)
+
+
+def net_label(label: str) -> str:
+    """A terminal label in inputs= / outputs=, where ',' and ':' separate."""
+    return esc_str(label).replace(":", "\\3A")
+
+
+def case_net(name: str) -> str:
+    """The net of a case field on the Unbundle By Name of the test case."""
+    return f"4110.{PARAMS}." + re.sub(r"[,:]", "_", name)
+
+
+def unbundle_case(fields: list[str]) -> str:
+    """The Unbundle By Name that reads the given case fields off the class wire."""
+    fl = ",".join(net_label(f"{PARAMS}.{f}") for f in fields)
+    outs = ",".join(f"{net_label(f'{PARAMS}.{f}')}:{case_net(f)}" for f in fields)
+    return (f'  <Node _name="Unbundle By Name" fields="{_a(fl)}" '
+            f'inputs="input cluster:4100.value" outputs="{_a(outs)}" uid="4110" '
+            'uid_parent="root"/>')
 
 
 def skeleton(name: str, description: str, fields_text: str | None,
@@ -174,11 +156,7 @@ def skeleton(name: str, description: str, fields_text: str | None,
              f'outputs="value:4100.value" type="{_a(in_type)}" uid="4100" uid_parent="root" '
              f'value="{_a(in_val)}"/>']
     if fields:
-        fl = ",".join(f"{PARAMS}.{f}" for f in fields)
-        outs = ",".join(f"{PARAMS}.{f}:4110.{PARAMS}.{f}" for f in fields)
-        lines.append(f'  <Node _name="Unbundle By Name" fields="{_a(fl)}" '
-                     f'inputs="input cluster:4100.value" outputs="{_a(outs)}" uid="4110" '
-                     f'uid_parent="root"/>')
+        lines.append(unbundle_case(fields))
     lines += [
         '  <Constant _name="Description" outputs="value:4120.value" type="string" uid="4120" '
         f'uid_parent="root" value="{_a("TODO: " + hint)}"/>',

@@ -13,11 +13,12 @@ constructor), so an LMock mock of that class can stand in for it.
 
 from __future__ import annotations
 
-import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path, PureWindowsPath
-from typing import Callable
+from collections.abc import Callable
+
+from . import project as P
 
 # (kind, regex on the label of a primitive or the name of a vi.lib VI)
 _BY_NAME: list[tuple[str, re.Pattern[str]]] = [
@@ -85,6 +86,7 @@ class Report:
     own: set[str] = field(default_factory=set)      # dynamic dispatch into the class itself
     visited: int = 0
     truncated: bool = False
+    unread: list[tuple[list[str], str]] = field(default_factory=list)  # (call path, why)
 
 
 def _owner_file(vi: Path) -> Path | None:
@@ -107,30 +109,25 @@ def _owner_class(vi: Path) -> str | None:
     return f.name if f else None
 
 
-_PARENT_URL = re.compile(r'<Item Name="([^"]+)" Type="Parent" URL="([^"]*)"')
-
-
 def _lineage(class_file: Path | None) -> set[str]:
-    """The class and its ancestors in the project (by .lvclass name); a call
-    into one of them is the object calling itself, not a seam."""
+    """The class and its ancestor classes in the project (by .lvclass name); a
+    call into one of them is the object calling itself, not a seam. The parent
+    class is the first one listed; interfaces follow it."""
     names: set[str] = set()
-    while class_file is not None and class_file.is_file():
+    seen: set[Path] = set()
+    while class_file is not None and class_file.is_file() and class_file not in seen:
+        seen.add(class_file)
         names.add(class_file.name)
-        try:
-            m = _PARENT_URL.search(class_file.read_text(encoding="utf-8", errors="replace"))
-        except OSError:
+        parent = next(iter(P.parent_items(class_file)), None)
+        if parent is None:
             break
-        if not m:
-            break
-        name, url = m.group(1), m.group(2)
-        names.add(name)
-        if url.startswith("/&lt;") or url.startswith("/<"):
-            break
-        class_file = Path(os.path.normpath(os.path.join(str(class_file), url.replace("/", os.sep))))
+        names.add(parent[0])
+        class_file = parent[1]
     return names
 
 
-_LIBRARY = re.compile(r"[\\/](vi\.lib|resource|instr\.lib|user\.lib)[\\/]", re.I)
+# "resource" is an ordinary folder name: it counts only inside a LabVIEW folder.
+_LIBRARY = re.compile(r"[\\/](vi\.lib|instr\.lib|user\.lib|LabVIEW( \d{4})?[\\/]resource)[\\/]", re.I)
 
 
 def is_library(callee: str) -> bool:
@@ -170,13 +167,16 @@ def parse(report: str) -> list[tuple[str, str, str]]:
 def walk(root: Path, nodes_of: Callable[[Path], str], limit: int = 400) -> Report:
     """Breadth-first over the call tree. nodes_of(vi) returns Read Diagram
     Nodes.vi's report. Library VIs (vi.lib, resource, instr.lib, user.lib)
-    are classified by name and path, not opened."""
+    are classified by name and path, not opened. What the code reaches itself
+    is walked before what lies behind a seam, so a VI that is reached both
+    ways counts as the code's own."""
     rep = Report()
     self_classes = _lineage(_owner_file(root))
-    queue: list[tuple[Path, list[str], str | None]] = [(root, [root.name], None)]
+    direct: list[tuple[Path, list[str], str | None]] = [(root, [root.name], None)]
+    behind: list[tuple[Path, list[str], str | None]] = []
     seen: set[str] = set()
-    while queue:
-        vi, chain, seam = queue.pop(0)
+    while direct or behind:
+        vi, chain, seam = (direct or behind).pop(0)
         key = str(vi).lower()
         if key in seen:
             continue
@@ -184,8 +184,15 @@ def walk(root: Path, nodes_of: Callable[[Path], str], limit: int = 400) -> Repor
         if rep.visited >= limit:
             rep.truncated = True
             break
+        try:
+            nodes = parse(nodes_of(vi))
+        except RuntimeError as e:
+            if vi == root:
+                raise
+            rep.unread.append((chain, str(e)))
+            continue
         rep.visited += 1
-        for cls, label, callee in parse(nodes_of(vi)):
+        for cls, label, callee in nodes:
             kind = classify(cls, label, callee)
             if kind:
                 what = PureWindowsPath(callee).name if callee else (label or cls)
@@ -204,7 +211,7 @@ def walk(root: Path, nodes_of: Callable[[Path], str], limit: int = 400) -> Repor
                     next_seam = next_seam or owner
                 elif owner:
                     rep.own.add(cp.name)
-            queue.append((cp, chain + [cp.name], next_seam))
+            (behind if next_seam else direct).append((cp, chain + [cp.name], next_seam))
     return rep
 
 
@@ -221,7 +228,15 @@ def format_report(root: Path, rep: Report) -> str:
         for e in direct:
             lines.append(f"  {e.kind}: {e.what} in {' > '.join(e.chain)}")
     else:
-        lines.append("No side effects in the code itself.")
+        lines.append("No side effects in the code itself"
+                     + (", as far as it was read." if rep.unread or rep.truncated else "."))
+    if rep.unread:
+        lines.append("NOT READ (password, missing or broken): what these do is unknown, so look "
+                     "before you call the code free of effects:")
+        for chain, why in rep.unread[:10]:
+            lines.append(f"  {' > '.join(chain)}: {why}")
+        if len(rep.unread) > 10:
+            lines.append(f"  ... {len(rep.unread) - 10} more")
     if rep.seams:
         lines.append("Seams (dynamic dispatch into other classes; if the code under test "
                      "receives that object, mock it with lmock_create_mock and inject it"

@@ -4,6 +4,7 @@ import math
 from pathlib import Path
 
 from lunit_mcp import cases as C
+from lunit_mcp import methods as M
 from lunit_mcp.labview import flatten, unflatten
 from lunit_mcp.report import parse
 
@@ -85,7 +86,9 @@ def test_listing_marks_repeated_names():
 def test_failures_grouped_by_case():
     from lunit_mcp.report import Failure, Result
     from lunit_mcp.server import failure_lines
-    f = lambda m, i, msg: Failure("T.lvclass", f"{m}:{i} - n{i}", m, i, f"n{i}", "Failed", [msg])
+
+    def f(m, i, msg):
+        return Failure("T.lvclass", f"{m}:{i} - n{i}", m, i, f"n{i}", "Failed", [msg])
     res = Result(failures=[f("A.vi", 1, "x"), f("B.vi", 1, "y"), f("A.vi", 2, "z")],
                  methods={"T.lvclass": {"A.vi", "B.vi", "C.vi"}})
     cases = [{"V": 0}, {"V": 1}, {"V": 2}]
@@ -260,8 +263,6 @@ def test_create_checks():
 
 # --- test method skeletons (methods.py) ---
 
-from lunit_mcp import methods as M
-
 
 def test_stand_in_shape_b_typedef_enum():
     t = _rows(("Scenario", "String"), ("Parameters.In", "Double Float"),
@@ -398,7 +399,7 @@ def test_side_effects_walk(tmp_path):
     }
 
     def nodes_of(p):
-        return "".join(f"{c}{T}{l}{T}{v}\n" for c, l, v in diagrams[p])
+        return "".join(f"{c}{T}{label}{T}{v}\n" for c, label, v in diagrams[p])
 
     rep = E.walk(root, nodes_of)
     kinds = {(e.kind, e.what, e.seam) for e in rep.effects}
@@ -457,6 +458,8 @@ def test_update_mock_refuses_a_class_that_is_not_a_mock(tmp_path, monkeypatch):
 def test_update_mock_reports_added_and_removed_files(tmp_path, monkeypatch):
     from lunit_mcp import server as S
     monkeypatch.setattr(S, "_project", None)
+    # No LabVIEW here: the check of the installed LMock is skipped.
+    monkeypatch.setattr(S.launcher, "_labview_exe", lambda: tmp_path / "LabVIEW.exe")
     proj, cls = _mock_project(tmp_path, ["Mock.lvclass", "Serial.lvclass"])
     sent = []
 
@@ -477,7 +480,8 @@ def test_server_in_another_project_is_refused(tmp_path, monkeypatch):
     import pytest
     from lunit_mcp import server as S
     a, b = tmp_path / "a.lvproj", tmp_path / "b.lvproj"
-    a.write_text("<Project/>"); b.write_text("<Project/>")
+    a.write_text("<Project/>")
+    b.write_text("<Project/>")
     monkeypatch.setattr(S, "_project", str(b))
 
     class Fake:

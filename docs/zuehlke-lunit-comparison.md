@@ -11,7 +11,7 @@
 | | Ours | Zühlke |
 | --- | --- | --- |
 | Form | a skill (SKILL.md, subskills and references read when needed), any MCP client | a Claude Code subagent definition (frontmatter with a tool list), Claude only |
-| Size an agent reads | SKILL.md about 9 kB; about 34 kB with every subskill and reference | the agent 31 kB, plus the evidence file (85 kB) it must read first |
+| Size an agent reads | SKILL.md about 11 kB; about 47 kB with every subskill and reference | the agent 31 kB, plus the evidence file (85 kB) it must read first |
 | Tools | the lunit MCP server plus the provider for AIXML conversion | labview-mcp's own `lvai_lunit_*` tools plus generic VI tools |
 | Default framework | LUnit | Caraya; LUnit only when the user asks for it by name |
 

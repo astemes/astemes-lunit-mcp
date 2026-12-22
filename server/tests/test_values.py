@@ -152,7 +152,7 @@ def test_contains_matches_literal_text():
 
 def test_second_assertion_is_reported():
     _, xml = build(VERIFY)
-    call = next(l for l in xml.splitlines() if "Verify.vi" in l)
+    call = next(ln for ln in xml.splitlines() if "Verify.vi" in ln)
     assert any("second assertion" in n for n in back(xml.replace(call, call + "\n" + call)).notes)
 
 

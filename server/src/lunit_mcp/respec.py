@@ -15,7 +15,8 @@ import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
+from collections.abc import Callable
 
 from . import impact as I
 from . import project as P
@@ -57,7 +58,7 @@ def value(aix_type: str, text: str) -> Any:
         vals = _split_list(text)
         if len(vals) != len(kids):
             raise ValueError(f"cluster constant {text!r} does not match {aix_type}")
-        return {n: value(t, v) for (t, n), v in zip(kids, vals)}
+        return {n: value(t, v) for (t, n), v in zip(kids, vals, strict=True)}
     if base == "array":
         m = re.match(r"^(.*\})\.[^{}]*$", inner)
         et = m.group(1) if m else inner
@@ -319,7 +320,7 @@ def from_aixml(xml_text: str, read: Callable[[str], VI], resolve: Callable[[str]
     assertion: dict = {}
     pending_expect: dict | None = None
     last_expected = ""
-    for c, kind in zip(calls, kinds):
+    for c, kind in zip(calls, kinds, strict=True):
         q = _qual(c.get("target", ""))
         outs = _pairs(c.get("outputs"))
         if kind == "mock":
@@ -389,7 +390,8 @@ def from_aixml(xml_text: str, read: Callable[[str], VI], resolve: Callable[[str]
             d = prod.get(ins.get("Description", ""), (None, ""))[0]
             assertion["description"] = unescape(d.get("value", "")) if d is not None else ""
             if not assertion["description"]:
-                notes.append("the assertion has no Description, and the spec needs one: write what is checked, the expected value and its source")
+                notes.append("the assertion has no Description, and the spec needs one: write "
+                             "what is checked, the expected value and its source")
             if kind_name == "equal":
                 actual = ins.get("Actual", "")
                 a = class_ref.get(actual) or ref(actual, False)

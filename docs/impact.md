@@ -17,7 +17,7 @@ one call, which test methods and mocks the change reaches.
 - **Test classes:** every class in the project (libraries followed) that
   inherits from `Test Case.lvclass` or `Parameterized Test Case.lvclass`,
   through any number of project classes. **Test methods:** their member VIs
-  whose name starts with `test` (LUnit's rule).
+  that LUnit runs ([test-methods.md](test-methods.md#the-methods-shape)).
 - A test method is **affected** when a VI it calls (directly, or through
   project VIs below it with `transitive`) is:
   - a changed VI;
@@ -41,7 +41,9 @@ Files only, except the diagrams: the `.lvproj`, `.lvlib` and `.lvclass` XML
 give the classes, members and parents (`project.py`); `Read Diagram Nodes.vi`
 (command `nodes`, [side-effects.md](side-effects.md)) gives each diagram's
 subVI calls, in the project's application instance. Each VI is read once per
-call. VIs in vi.lib, user.lib, instr.lib and resource are not followed. A
+call. VIs in vi.lib, user.lib, instr.lib and LabVIEW's resource folder are
+not followed. A VI that LabVIEW cannot read is listed as not read, and the
+rest is still checked. A
 call takes well under a second on LMock's Serial Driver example.
 
 ## Answer

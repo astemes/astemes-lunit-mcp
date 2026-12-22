@@ -8,6 +8,7 @@ relative to the file itself ("../Tests/A/A.lvclass" from "P.lvproj" means
 
 from __future__ import annotations
 
+import html
 import os
 import re
 import xml.etree.ElementTree as ET
@@ -60,21 +61,26 @@ def classes(container: Path) -> list[Path]:
 
 
 _MEMBER = re.compile(r'<Item Name="([^"]+)" Type="VI"')
+_TEST_NAME = re.compile(r"_*test.*\.vi$", re.I | re.S)
+
+
+def is_test_method(name: str) -> bool:
+    """LUnit runs the member VIs whose name starts with "test", in any case and
+    after any number of underscores."""
+    return bool(_TEST_NAME.match(name))
 
 
 def parameterized(lvclass: Path) -> TestClass | None:
     """A test class built on the Parameterized Test Case template overrides
-    Parameters.vi and keeps it next to the .lvclass. Test methods are the
-    member VIs whose name starts with "test" (LUnit's rule)."""
+    Parameters.vi and keeps it next to the .lvclass."""
     try:
         text = lvclass.read_text(encoding="utf-8", errors="replace")
     except OSError:
         return None
-    members = _MEMBER.findall(text)
+    members = [html.unescape(m) for m in _MEMBER.findall(text)]
     if "Parameters.vi" not in members or not (lvclass.parent / "Parameters.vi").exists():
         return None
-    methods = sorted(m for m in members if m.lower().startswith("test") and m.lower().endswith(".vi"))
-    return TestClass(lvclass, methods)
+    return TestClass(lvclass, sorted(m for m in members if is_test_method(m)))
 
 
 def parameterized_tests(container: Path) -> list[TestClass]:
@@ -102,7 +108,7 @@ def dynamic_methods(lvclass: Path) -> list[str]:
         text = lvclass.read_text(encoding="utf-8", errors="replace")
     except OSError:
         return []
-    return [name for name, body in _ITEM.findall(text)
+    return [html.unescape(name) for name, body in _ITEM.findall(text)
             if '"NI.ClassItem.IsStaticMethod" Type="Bool">false<' in body]
 
 
@@ -125,16 +131,28 @@ def folder_files(folder: Path) -> set[str]:
         return set()
 
 
-_PARENT = re.compile(r'<Item Name="([^"]+)" Type="Parent"')
+_PARENT = re.compile(r'<Item Name="([^"]+)" Type="Parent"(?: URL="([^"]*)")?')
 _TEST_PARENTS = {"Test Case.lvclass", "Parameterized Test Case.lvclass"}
+
+
+def parent_items(lvclass: Path) -> list[tuple[str, Path | None]]:
+    """(name, file) of each direct parent an .lvclass lists, in its order. The
+    file is None for a parent in vi.lib or another symbolic folder."""
+    try:
+        text = lvclass.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return []
+    out: list[tuple[str, Path | None]] = []
+    for name, url in _PARENT.findall(text):
+        url = html.unescape(url)
+        out.append((html.unescape(name),
+                    _resolve(lvclass, url) if url and not url.startswith("/<") else None))
+    return out
 
 
 def parents(lvclass: Path) -> list[str]:
     """Names of the direct parents an .lvclass lists (its inheritance)."""
-    try:
-        return _PARENT.findall(lvclass.read_text(encoding="utf-8", errors="replace"))
-    except OSError:
-        return []
+    return [name for name, _ in parent_items(lvclass)]
 
 
 def class_folders(lvproj: Path) -> list[tuple[str, Path]]:

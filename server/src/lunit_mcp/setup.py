@@ -11,6 +11,7 @@ from __future__ import annotations
 import os
 import re
 import shutil
+import struct
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -46,7 +47,17 @@ def find_vipm() -> Path | None:
 
 
 def bitness(labview_exe: Path) -> int:
-    """32 for LabVIEW under Program Files (x86), else 64."""
+    """32 or 64, from the machine type in the .exe; by its folder when the
+    file cannot be read."""
+    try:
+        with labview_exe.open("rb") as f:
+            head = f.read(64)
+            f.seek(struct.unpack_from("<I", head, 60)[0])
+            sig, machine = struct.unpack("<4sH", f.read(6))
+        if head[:2] == b"MZ" and sig == b"PE\0\0":
+            return 32 if machine == 0x14C else 64
+    except (OSError, struct.error):
+        pass
     return 32 if "(x86)" in str(labview_exe) else 64
 
 
@@ -137,7 +148,7 @@ class Check:
 def _run(vipm: Path, args: list[str], timeout: float) -> subprocess.CompletedProcess:
     env = dict(os.environ, VIPM_NONINTERACTIVE="1", NO_COLOR="1")
     return subprocess.run([str(vipm), "--color-mode", "never", *args], env=env,
-                          capture_output=True, text=True, timeout=timeout,
+                          capture_output=True, text=True, timeout=timeout, check=False,
                           encoding="utf-8", errors="replace")
 
 
@@ -227,7 +238,10 @@ def install(c: Check, run=_run) -> str:
     if not c.plan:
         return "Nothing to install."
     names = [p.name for p in c.plan]
-    res = run(c.vipm, [*_lv_args(c.labview), "install", "--upgrade", "--yes", *names], 3600)
+    try:
+        res = run(c.vipm, [*_lv_args(c.labview), "install", "--upgrade", "--yes", *names], 3600)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return f"vipm install failed: {e}"
     out = (res.stdout + res.stderr).strip()
     tail = "\n".join(out.splitlines()[-15:])
     if res.returncode != 0:

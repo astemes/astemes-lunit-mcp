@@ -35,6 +35,14 @@ call test like any other.
   When VI's input `error out`:
   `"in": {"error out": {"status": true, "code": 56, "source": "timeout"}}`.
 
+**A mock supplies only what the other side does, never the behaviour under
+test.** When the specification says the *code* rejects a value (a limit, a
+wrong state), do not let the mock answer with that error: the test would pass
+whether or not the code checks anything. Let the mock reply with success and
+expect the documented error from the code. If the code sends the value or
+clamps it instead, the test fails, and that is the finding to report. A mock
+answers with an error only when the document says that the *device* sends it.
+
 ## Expectations
 
 | `times` | Meaning |

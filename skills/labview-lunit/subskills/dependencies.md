@@ -18,11 +18,10 @@ the call path of each one.
   can be tested.
   - **Stop and ask the user.** Say what the effect is and where it is, and
     propose an interface for it.
-  - Recommend where to inject it:
-    - into the **constructor**, for long-lived collaborators (drivers,
-      loggers, file stores);
-    - as an **input of the VI under test**, for a single call or a pure
-      function with one effect.
+  - `lunit_propose_injection(project, vi)` writes that proposal and lists the
+    places where the object could go in: a constructor input, a setter, an
+    input of the VI. No place is right for every class. Read how the code
+    makes its objects and who calls it, and say what speaks for each.
   - The user decides. Do not change production code yourself.
 - **Dynamic dispatch methods of the class itself.** The class is made to be
   inherited. Test it through a test double: a small child class in the Test

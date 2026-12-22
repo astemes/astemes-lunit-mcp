@@ -1,12 +1,63 @@
 # Roadmap
 
-Work still to do, in order. Each item gets a plan with "done when" lines
-when it starts, and is measured with the eval loop ([eval.md](eval.md)):
-a fresh agent, the skill and the MCP only, graded, then Anton's review.
-When an item is done, its topic page describes the result and the item
-leaves this page.
+Work still to do, in order. When an item is done, its topic page describes
+the result and the item leaves this page.
 
-## Make the dependency injection
+An item starts with "done when" lines that a test or a run can settle. A
+change to how agents write tests also passes the gate in
+[eval.md](eval.md#corpus): a fresh agent, the skill and the MCP only,
+graded, then Anton's review.
+
+**The order.** First what guards every later change (the release check, the
+eval gaps), then what stops an agent in the middle of real work (injection,
+helper VIs, run-time cases), then what widens the use. An item that waits
+for someone else stands last, whatever its value.
+
+| Item | Size | Needs |
+| --- | --- | --- |
+| 1. LabVIEW check in the release | small | Docker, or a run on GitHub |
+| 2. Eval gaps | small | fresh agents, Anton's review |
+| 3. Dependency injection | large | the provider in LabVIEW 2026, with no other project open |
+| 4. Helper VIs of a test class | small | |
+| 5. Cases computed at run time | medium | |
+| 6. Coverage gaps | medium | Anton's ranking of the benchmark |
+| 7. Tests before the code | medium | item 3's route for making VIs |
+| 8. Characterization tests | small | |
+| 9. Two providers, two models | medium | Emerson's MCP is released |
+
+## 1. LabVIEW check in the release
+
+The release saves the VIs for LabVIEW 2020 in a container and checks only
+their version number ([save-for-previous.md](save-for-previous.md)). A VI that
+is broken in LabVIEW 2020 would ship.
+
+1. Find out whether LUnit, LMock and JSONtext can be installed in the Linux
+   container without a person. If not, this check stays a hand step before
+   the tag, written in CONTRIBUTING.md.
+2. After the save: start the server on fixture A, `ping`, read its cases, run
+   its tests.
+
+Done when a release with a deliberately broken scripting VI stops before the
+tag moves.
+
+## 2. Eval gaps
+
+- **A clear spec deviation must be tested, not asked about.** On the client
+  driver the code clamps a value before it sends it, so the error the spec
+  documents for an out-of-range value never happens. The agent reports it,
+  but its test lets the mock answer with the error and passes whether or not
+  the code clamps. `mock-tests.md` says that a mock may not supply the
+  behaviour under test; a run has to show that agents follow it.
+- **Benchmarks to add:** a pure function with a parameterized test (fixture
+  B's specification); a class whose tests need a Setup and Teardown.
+- **A rubric item for the choice of tests:** each test fails against the
+  least code that passes the ones before it
+  (`skills/labview-lunit/subskills/test-driven.md`).
+
+Done when each new benchmark is graded good in two runs in a row and the
+clamp is caught by a failing test.
+
+## 3. Dependency injection
 
 `lunit_propose_injection` proposes an interface, where to inject it and its
 default implementation ([side-effects.md](side-effects.md#propose-an-injection)).
@@ -50,22 +101,18 @@ Defaults until Anton decides otherwise: the default implementation is a new
 class that wraps today's calls; new files go next to the class under test,
 in its library, the interface and the default class in their own folders.
 
-## Setup, Teardown and helper VIs
+Step 1 decides the rest: if the route needs more than a regeneration of the
+VIs the plan names, stop there, and let the subskill give the plan to the
+developer instead of making the change.
 
-Tests that need a precondition (a file deleted or written, a backup
-restored) must get it from the class fixture, not from the order of the
-tests or from steps in each method. No tool makes the overrides, so the
-agent puts the fixture in the methods. Wanted: a tool that creates the
-class's `Setup.vi` and/or `Teardown.vi` override (dynamic dispatch, class
-terminals, error wire) from a short spec of steps (no assertion), with every
-step on the error wire, and makes them class members. The skill then says
-when to use them (real I/O the user approved, shared state). The same tool
-makes a helper VI that several methods share a private member of the class;
-a loose helper lands in the project root. Done when a
-test class with a file precondition is generated with its fixture in
-Setup/Teardown and the methods hold only the behaviour under test.
+## 4. Helper VIs of a test class
 
-## Cases computed at run time
+A step that several methods share becomes a VI. A loose helper lands in the
+project root. Wanted: `lunit_add_test_methods` takes a helper VI too and makes
+it a private member of the class, without LUnit running it as a test. Done
+when two methods call one private helper and the project root is unchanged.
+
+## 5. Cases computed at run time
 
 A test that must cover what exists when it runs (every child of a class,
 every file of a protocol) needs cases from a VI, not from the constant.
@@ -75,10 +122,12 @@ tools then list the cases (`Scenario Names.vi` runs `Parameters.vi`) and
 refuse to edit them (5300). Done when such a class is made and run without a
 hand step.
 
-## Coverage gaps
+## 6. Coverage gaps
 
 - A tool that lists a class's (or library's) public methods and, for each,
-  the tests that call it, from the project.
+  the tests that reach it. `impact.py` already walks from every test to what
+  it calls ([impact.md](impact.md)); this is the same walk, read the other
+  way.
 - The agent proposes what to test next, ranked: untested public methods,
   error paths with no test, documented values not covered by a
   parameterized case.
@@ -86,25 +135,7 @@ hand step.
 Done when the agent's proposal on the benchmark matches what Anton would
 pick first.
 
-## Two providers, two models
-
-- Support Emerson's official code-generation MCP next to labview-mcp when it
-  is released: a second column in the skill's provider table and an eval run
-  on each ([ADR 0003](decisions/0003-codegen-provider.md)).
-- A second agent model in the eval, with its MCP client
-  ([ADR 0004](decisions/0004-model-agnostic.md)).
-
-Done when the benchmarks pass with both providers and both models.
-
-## Install on another PC
-
-Done when a colleague on another PC installs from the marketplace with two
-commands, runs the setup tools, and runs the Serial Driver benchmark. A
-LabVIEW smoke test in the release workflow (start the server, run the
-fixture tests) belongs here too. Move this item up if trials outside this PC
-come first.
-
-## Tests before the code
+## 7. Tests before the code
 
 Write tests from a spec before the code exists: the agent makes the missing
 VIs as placeholders with the right connector panes (in the class under test,
@@ -115,7 +146,7 @@ at a time against code the developer writes.
 Done when a small class can be developed test-first with the agent writing
 the tests and the developer the code.
 
-## Characterization tests for legacy code
+## 8. Characterization tests
 
 A mode the user turns on explicitly: record what the code does today, before
 a refactoring. The expected values come from running the code, so every such
@@ -125,6 +156,16 @@ understood.
 
 Done when a refactoring of a legacy VI is covered by characterization tests
 that catch a deliberate behaviour change.
+
+## 9. Two providers, two models
+
+- Support Emerson's official code-generation MCP next to labview-mcp when it
+  is released: a second column in the skill's provider table and an eval run
+  on each ([ADR 0003](decisions/0003-codegen-provider.md)).
+- A second agent model in the eval, with its MCP client
+  ([ADR 0004](decisions/0004-model-agnostic.md)).
+
+Done when the benchmarks pass with both providers and both models.
 
 ## Smaller items
 

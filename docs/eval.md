@@ -65,14 +65,4 @@ good in two runs in a row, no rubric item failed, no step that needed help.
 Most of the tokens in a short run are the fixed cost of reading the skill
 and the tool list.
 
-## Open
-
-- **A clear spec deviation is asked about instead of tested.** On the client
-  driver the code clamps a value before it sends it, so the error the spec
-  documents for an out-of-range value never happens. The agent reports the
-  deviation, but its test lets the mock answer with the error, so the test
-  passes whether or not the code clamps.
-- **Not covered:** a second model and client
-  ([ADR 0004](decisions/0004-model-agnostic.md)); a fresh agent on a pure
-  function with a parameterized test; the test-driven choice of tests in the
-  skill.
+What the eval does not cover yet: [roadmap.md](roadmap.md#2-eval-gaps).

@@ -70,7 +70,8 @@ stub tools.
   - Private data: `Unbundle By Name` and `Bundle By Name` on the class wire.
   - A new VI whose only inputs are the object and `error in` is refused with
     `noRequiredInput`. Generate it once with `error in` `required`, then
-    again at the same path with `recommended`.
+    again at the same path with `recommended`. A method with no error
+    terminals gets a temporary `required` one for the first pass.
 - **`lvVersionUnknown`** from `lvai_create_interface` or
   `lvai_create_class`: two LabVIEW versions are running. Ask the user to
   close the other one, or to set `LABVIEWMCP_LVVERSION=<year>` for the

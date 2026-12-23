@@ -47,7 +47,7 @@ answers with an error only when the document says that the *device* sends it.
 
 | `times` | Meaning |
 | --- | --- |
-| `One` (default) | exactly one call |
+| `One` (default) | exactly one call that matches |
 | `Exactly` | exactly N; give `"args": {"Expected Number of Calls": N}` |
 | `At Least` | at least N; give `"args"` as for `Exactly` |
 | `One or More` | one or more |
@@ -61,6 +61,10 @@ answers with an error only when the document says that the *device* sends it.
 | `Ignore Inputs` | not at all; use when only the count matters. Leave `in` out |
 
 Choose the loosest comparison that still tests the behaviour.
+
+An expectation counts only the calls that match. `One` with `Identical
+Inputs` passes when the code also makes a second call with other inputs. To
+claim "and no other call", test the number of calls with `Ignore Inputs` too.
 
 A JSON request body goes in as `{"json": {...}}` in `expect.in`. It is
 matched by content: any spacing, and numbers in any decimal form. The tool

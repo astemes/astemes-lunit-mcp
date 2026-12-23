@@ -257,7 +257,7 @@ def mock_folder(lvproj: Path) -> str:
 
 def mock_disk_folder(lvproj: Path) -> Path:
     """Where a new mock's folder goes on disk: next to the existing mocks,
-    else next to the test classes, else the project's folder. A class in
+    else next to the test classes, else in "Tests" by the project. A class in
     "<dir>/<Name>/<Name>.lvclass" counts as <dir>."""
     def home(c: Path) -> Path:
         d = c.parent
@@ -271,4 +271,4 @@ def mock_disk_folder(lvproj: Path) -> Path:
         dirs = [str(home(c)) for _, c in found if pick(c)]
         if dirs:
             return Path(max(sorted(set(dirs)), key=dirs.count))
-    return lvproj.parent
+    return lvproj.parent / "Tests"

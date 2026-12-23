@@ -8,35 +8,18 @@ change to how agents write tests also passes the gate in
 [eval.md](eval.md#corpus): a fresh agent, the skill and the MCP only,
 graded, then Anton's review.
 
-**The order.** First what stops an agent in the middle of real work (injection),
-then what widens the use. An item that waits
-for someone else stands last, whatever its value.
+**The order.** First what stops an agent in the middle of real work, then
+what widens the use. An item that waits for someone else stands last, whatever
+its value.
 
 | Item | Size | Needs |
 | --- | --- | --- |
-| 1. Dependency injection | small | |
-| 2. Coverage gaps | medium | Anton's ranking of the benchmark |
-| 3. Tests before the code | medium | item 1's route for making VIs |
-| 4. Characterization tests | small | |
-| 5. Two providers, two models | medium | Emerson's MCP is released |
+| 1. Coverage gaps | medium | Anton's ranking of the benchmark |
+| 2. Tests before the code | medium | |
+| 3. Characterization tests | small | |
+| 4. Two providers, two models | medium | Emerson's MCP is released |
 
-## 1. Dependency injection
-
-`lunit_propose_injection` proposes the change
-([side-effects.md](side-effects.md#propose-an-injection)), and the skill
-makes it after the user's yes
-([side-effects.md](side-effects.md#make-the-injection)). Open:
-
-- **Eval** with fresh agents, on scratch copies of fixture G, `Confirm
-  Discard.vi`, and of fixture F, `Log Cleaner.lvclass:Delete Old Files.vi`
-  ([fixtures/README.md](../fixtures/README.md#fixture-g-confirm-discard-a-dialog-in-a-plain-vi)).
-  Graded with the rubric plus: the plan shown before any change, nothing
-  changed without the yes, callers unchanged, mock tests green with no real
-  file touched. The two then join the [corpus](eval.md#corpus).
-
-Done when both are graded good in two runs in a row.
-
-## 2. Coverage gaps
+## 1. Coverage gaps
 
 - A tool that lists a class's (or library's) public methods and, for each,
   the tests that reach it. `impact.py` already walks from every test to what
@@ -49,7 +32,7 @@ Done when both are graded good in two runs in a row.
 Done when the agent's proposal on the benchmark matches what Anton would
 pick first.
 
-## 3. Tests before the code
+## 2. Tests before the code
 
 Write tests from a spec before the code exists: the agent makes the missing
 VIs as placeholders with the right connector panes (in the class under test,
@@ -60,7 +43,7 @@ at a time against code the developer writes.
 Done when a small class can be developed test-first with the agent writing
 the tests and the developer the code.
 
-## 4. Characterization tests
+## 3. Characterization tests
 
 A mode the user turns on explicitly: record what the code does today, before
 a refactoring. The expected values come from running the code, so every such
@@ -71,7 +54,7 @@ understood.
 Done when a refactoring of a legacy VI is covered by characterization tests
 that catch a deliberate behaviour change.
 
-## 5. Two providers, two models
+## 4. Two providers, two models
 
 - Support Emerson's official code-generation MCP next to labview-mcp when it
   is released: a second column in the skill's provider table and an eval run
@@ -94,6 +77,8 @@ Done when the benchmarks pass with both providers and both models.
   (per terminal `Owner`, cast to `SubVI`, `VI Name`).
 - Array field types (`DBL[]`) in `lunit_create_test` and
   `lunit_add_parameter`, from carriers in `Field Types.ctl`.
+- A `timestamp` field type for cases, in the same two tools: a family of time
+  limits then holds its times per case.
 - The scripting VIs move into a `LUnit MCP Scripting.lvlib`.
 - Fixtures B and C need their projects and test classes
   ([fixtures/README.md](../fixtures/README.md)).

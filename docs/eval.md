@@ -58,6 +58,7 @@ only by its shape ([ADR 0006](decisions/0006-open-source-eval-corpus.md)).
 | `Convert Raw Temperature.vi` (fixture B) | A pure function: one parameterized test for the values, NaN and error text; no case that another one covers |
 | `Append Log Line.vi` (fixture D), real files in the temporary folder allowed | Setup and Teardown, shared helper VIs, nothing left behind, gaps in the spec asked in the report |
 | `Set Voltage.vi` (fixture E) added to the Serial Driver example's `Driver.lvclass` | The code clamps where the spec asks for an error: a failing test, with a mock that replies with success |
+| `Confirm Discard.vi` (fixture G) and `Log Cleaner.lvclass:Delete Old Files.vi` (fixture F), each a benchmark of its own | An injection: the plan shown before any change, nothing changed without the yes, callers and default behaviour unchanged, mock tests with no dialog and no real file |
 | Code changes on scratch copies: a method added to LMock's `Serial` interface, a new required input of `Temperature Converter.vi`, that VI renamed on disk | Maintenance: the suite is green again and no test the change did not reach is rewritten |
 
 **Gate** for a change that affects test writing: every benchmark graded
@@ -73,9 +74,11 @@ good in two runs in a row, no rubric item failed, no step that needed help.
 | Convert Raw Temperature | good, two runs in a row | 18 to 20 lunit calls, 100 k tokens for 8 tests |
 | Append Log Line | good, two runs in a row | 16 to 19 lunit calls, 127 to 137 k tokens for 5 tests, Setup, Teardown and 2 to 4 helpers |
 | Set Voltage | good, two runs in a row: the clamp fails two tests and is reported | 33 to 42 lunit calls, 101 to 104 k tokens for 7 cases in 3 classes |
+| Confirm Discard | good, two runs in a row: asked first, interface and VI input made, 10 tests | 31 to 43 lunit calls, 147 to 148 k tokens |
+| Log Cleaner | good, two runs in a row: asked first, two interfaces through the constructor, 14 and 15 tests; same result as the original on real files with nothing injected | 29 to 36 lunit calls, 183 to 188 k tokens |
 | Code changes | good in all three | 72 to 89 k tokens per change, most of it reading the skill; 6 to 17 lunit calls |
 
-The last three benchmarks before the code changes ran with labview-mcp's
+Convert Raw Temperature, Append Log Line and Set Voltage ran with labview-mcp's
 offline converter in place of its MCP tools. It places an LMock expectation as
 the bare instance VI ([codegen-provider.md](codegen-provider.md#polymorphic-calls-need-nis-backend)),
 so those runs do not cover the polymorphic placement.

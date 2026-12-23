@@ -376,7 +376,7 @@ def test_default_test_folder_without_tests(tmp_path):
                     encoding="utf-8")
     assert P.test_folder(proj) == "Tests"
     assert P.mock_folder(proj) == "Tests/Test Doubles"
-    assert P.mock_disk_folder(proj) == tmp_path
+    assert P.mock_disk_folder(proj) == tmp_path / "Tests"
 
 
 def test_side_effects_walk(tmp_path):

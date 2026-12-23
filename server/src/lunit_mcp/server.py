@@ -557,7 +557,7 @@ def lmock_create_mock(project: str, interface: str, mock_name: str = "",
     record the call, and gets a "When <method>" VI per method to set the
     outputs that call returns. mock_name defaults to "Mock <interface name>";
     folder (disk) to the folder next to the existing mocks or test classes,
-    else the project's folder; project_folder to the virtual folder that
+    else "Tests" by the project; project_folder to the virtual folder that
     already holds mocks, else "<test folder>/Test Doubles". The mock is added
     to the project. Mock tests: the skill's
     subskills/mock-tests.md."""

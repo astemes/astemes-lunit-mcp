@@ -1,0 +1,34 @@
+<VI _name="Confirm Discard.vi" description="Asks the user whether to discard unsaved changes. Nothing is asked when there are none.\0A\0AUnsaved Changes: the number of unsaved changes.\0ADiscard?: TRUE when the changes may be discarded.">
+  <Control _name="Unsaved Changes" conIdx="11" connection="required" outputs="value:1.v" type="int32" uid="1" uid_parent="root" value="0"/>
+  <Control _name="error in (no error)" conIdx="8" connection="recommended" outputs="value:2.v" type="cluster{bool.status,int32.code,string.source}" uid="2" uid_parent="root" value="[false,0,]"/>
+  <Node _name="Not" uid="10" uid_parent="root" inputs="x:2.v" outputs=".not. x?:10.b"/>
+  <Node _name="Greater Than 0?" uid="11" uid_parent="root" inputs="x:1.v" outputs="x &gt; 0?:11.b"/>
+  <Node _name="And" uid="12" uid_parent="root" inputs="x:10.b,y:11.b" outputs="x .and. y?:12.b"/>
+  <Structure _name="Case Structure" uid="100" uid_parent="root" selectin="12.b">
+    <Tunnel _id="In1" uid="101" uid_parent="100" inputs="value:1.v"/>
+    <Tunnel _id="In2" uid="102" uid_parent="100" inputs="value:10.b"/>
+    <CaseFrame selector="False" uid="120" uid_parent="100" selectout="">
+      <Tunnel _id="In1" uid="121" uid_parent="120" outputs="value:"/>
+      <Tunnel _id="In2" uid="122" uid_parent="120" outputs="value:122.b"/>
+      <Tunnel _id="Out1" uid="123" uid_parent="120" inputs="value:122.b"/>
+    </CaseFrame>
+    <CaseFrame selector="True" uid="140" uid_parent="100" selectout="">
+      <Tunnel _id="In1" uid="141" uid_parent="140" outputs="value:141.n"/>
+      <Tunnel _id="In2" uid="142" uid_parent="140" outputs="value:"/>
+      <Constant _name="one" type="int32" uid="150" uid_parent="140" value="1" outputs="value:150.v"/>
+      <Constant _name="singular" type="string" uid="151" uid_parent="140" value="Discard %d unsaved change?" outputs="value:151.v"/>
+      <Constant _name="plural" type="string" uid="152" uid_parent="140" value="Discard %d unsaved changes?" outputs="value:152.v"/>
+      <Constant _name="discard" type="string" uid="153" uid_parent="140" value="Discard" outputs="value:153.v"/>
+      <Constant _name="keep" type="string" uid="154" uid_parent="140" value="Keep" outputs="value:154.v"/>
+      <Node _name="Equal?" uid="160" uid_parent="140" inputs="x:141.n,y:150.v" outputs="x = y?:160.b"/>
+      <Node _name="Select" uid="161" uid_parent="140" inputs="t:151.v,s:160.b,f:152.v" outputs="s? t\3Af:161.s"/>
+      <Node _name="Format Into String" uid="162" uid_parent="140" inputs="format string:161.s,initial string:,error in:,input 1:141.n" outputs="resulting string:162.s,error out:"/>
+      <Node _name="Two Button Dialog" uid="163" uid_parent="140" inputs="message:162.s,T button name (&quot;OK&quot;):153.v,F button name (&quot;Cancel&quot;):154.v" outputs="T button?:163.b"/>
+      <Tunnel _id="Out1" uid="164" uid_parent="140" inputs="value:163.b"/>
+    </CaseFrame>
+    <Tunnel _id="Out1" uid="110" uid_parent="100" outputs="value:110.b"/>
+  </Structure>
+  <Indicator _name="Discard?" conIdx="3" connection="recommended" inputs="value:110.b" type="bool" uid="300" uid_parent="root" value="false"/>
+  <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:2.v" type="cluster{bool.status,int32.code,string.source}" uid="301" uid_parent="root" value="[false,0,]"/>
+</VI>
+<?lvmcp pane="4815"?>

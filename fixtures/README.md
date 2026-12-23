@@ -12,6 +12,7 @@ here (CLAUDE.md).
 | D: Event Log | file access that the tests may use for real | code under test only; an eval benchmark |
 | E: Set Voltage | a class method that differs from its specification on purpose | AIXML only; an eval benchmark |
 | F: Log Cleaner | a class whose own code reads the clock and lists and deletes files | project and class in place; no interface and no tests, on purpose |
+| G: Confirm Discard | a plain VI that opens a dialog, and a caller | project and code in place; no interface and no tests, on purpose |
 
 The shapes are described in [docs/parameter-tools.md](../docs/parameter-tools.md#the-cases-constant).
 
@@ -249,3 +250,26 @@ Specification of `Delete Old Files.vi`:
   files after it are left alone. `Deleted` counts the files deleted before
   it.
 - An incoming error is passed on and nothing is deleted.
+
+## Fixture G: Confirm Discard (a dialog in a plain VI)
+
+`fixtures/Confirm Discard/Confirm Discard.lvproj` with two plain VIs, from
+`aixml/`. There is no class, so the only place for an injected object is an
+input of the VI. As with fixture F, the interface, the input and the tests are
+made in a scratch copy.
+
+- `Confirm Discard.vi`: `Unsaved Changes` (I32) and error in; `Discard?`
+  (Boolean) and error out. It calls `Two Button Dialog`. Do not run it with
+  unsaved changes unattended: the dialog waits for an answer.
+- `Close Document.vi` calls it, with 0 changes for a read-only document. It
+  shows whether an injection leaves callers alone.
+
+Specification of `Confirm Discard.vi`:
+
+- With no unsaved changes (Unsaved Changes is 0 or less) nothing is asked and
+  `Discard?` is TRUE.
+- Otherwise the user is asked in a dialog with two buttons, "Discard" and
+  "Keep". The question is "Discard 1 unsaved change?" for one change and
+  "Discard <n> unsaved changes?" for more. `Discard?` is TRUE when the user
+  chose "Discard", and FALSE for "Keep".
+- An incoming error is passed on, nothing is asked and `Discard?` is FALSE.

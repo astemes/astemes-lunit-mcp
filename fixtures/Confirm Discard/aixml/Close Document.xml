@@ -1,0 +1,11 @@
+<VI _name="Close Document.vi" description="Says whether a document may be closed. A read-only document has no changes to lose, so nothing is asked for it.\0A\0AUnsaved Changes: the number of unsaved changes.\0ARead Only: the document cannot be saved.\0AClose?: TRUE when the document may be closed.">
+  <Control _name="Unsaved Changes" conIdx="11" connection="required" outputs="value:1.v" type="int32" uid="1" uid_parent="root" value="0"/>
+  <Control _name="Read Only" conIdx="10" connection="recommended" outputs="value:2.v" type="bool" uid="2" uid_parent="root" value="false"/>
+  <Control _name="error in (no error)" conIdx="8" connection="recommended" outputs="value:3.v" type="cluster{bool.status,int32.code,string.source}" uid="3" uid_parent="root" value="[false,0,]"/>
+  <Constant _name="nothing to lose" type="int32" uid="4" uid_parent="root" value="0" outputs="value:4.v"/>
+  <Node _name="Select" uid="10" uid_parent="root" inputs="t:4.v,s:2.v,f:1.v" outputs="s? t\3Af:10.n"/>
+  <Call _name="Confirm Discard.vi" target="Confirm Discard.vi" uid="11" uid_parent="root" inputs="Unsaved Changes:10.n,error in (no error):3.v" outputs="Discard?:11.b,error out:11.e"/>
+  <Indicator _name="Close?" conIdx="3" connection="recommended" inputs="value:11.b" type="bool" uid="300" uid_parent="root" value="false"/>
+  <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:11.e" type="cluster{bool.status,int32.code,string.source}" uid="301" uid_parent="root" value="[false,0,]"/>
+</VI>
+<?lvmcp pane="4815"?>

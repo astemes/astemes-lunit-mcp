@@ -27,9 +27,9 @@ for someone else stands last, whatever its value.
 makes it after the user's yes
 ([side-effects.md](side-effects.md#make-the-injection)). Open:
 
-- **Eval** with fresh agents: a plain VI with one dialog, and a scratch copy
-  of fixture F, `Log Cleaner.lvclass:Delete Old Files.vi`
-  ([fixtures/README.md](../fixtures/README.md#fixture-f-log-cleaner-a-dependency-to-inject)).
+- **Eval** with fresh agents, on scratch copies of fixture G, `Confirm
+  Discard.vi`, and of fixture F, `Log Cleaner.lvclass:Delete Old Files.vi`
+  ([fixtures/README.md](../fixtures/README.md#fixture-g-confirm-discard-a-dialog-in-a-plain-vi)).
   Graded with the rubric plus: the plan shown before any change, nothing
   changed without the yes, callers unchanged, mock tests green with no real
   file touched. The two then join the [corpus](eval.md#corpus).

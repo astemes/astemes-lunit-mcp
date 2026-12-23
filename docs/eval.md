@@ -41,6 +41,9 @@ Grade per item: good, weak (works but a reviewer would comment), fail.
   and their mocks are removed from the copy, and the agent may not read the
   originals.
 - Each run records tokens, tool calls and minutes.
+- Only one LabVIEW 2026 runs, and it is the eval's own. labview-mcp's
+  `--port` and `labviewPref` do not decide which LabVIEW its default route
+  uses: with two running it can open the scratch project in somebody else's.
 
 ## Corpus
 

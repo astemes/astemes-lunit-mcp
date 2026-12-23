@@ -92,7 +92,11 @@ A regenerated mock of the Serial Driver example takes about 13 s; the
 example's 7 tests pass after it, also from a copy moved to another folder
 in a fresh LabVIEW.
 
-## Known limit
+## Known limits
+
+`lmock_update_mock` fails with error 1508 from LMock's `Overrid Dynamic
+Dispatch VIs.vi`, and writes nothing, when a method new to the interface is
+inherited along two parent interfaces. With one path it works.
 
 After a right-click Update Mock in the IDE, the project tree shows `old_`
 VIs that are not on disk, until the project is reloaded (LMock).

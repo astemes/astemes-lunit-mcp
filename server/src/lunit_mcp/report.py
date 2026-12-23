@@ -32,6 +32,7 @@ class Result:
     failures: list[Failure] = field(default_factory=list)
     # parameterized methods per suite, so a failed case can say "2 of 15"
     methods: dict[str, set[str]] = field(default_factory=dict)
+    ran: set[str] = field(default_factory=set)      # suites with at least one test
 
 
 def _message(el: ET.Element) -> str:
@@ -75,6 +76,7 @@ def parse(xml_text: str) -> Result:
             if tc.get("name", "") in parents:
                 continue
             r.tests += 1
+            r.ran.add(sname)
             r.time += float(tc.get("time") or 0)
             status = tc.get("status") or ""
             probs = tc.findall("failure") + tc.findall("error")

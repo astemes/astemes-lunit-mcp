@@ -37,9 +37,8 @@ handle:
   methods. `lunit_run_tests` lists each failed case once with its methods.
 - More than one constant on the diagram: loose constants of a field's type
   next to the cases, and a label that is not always `Parameters`.
-- Cases computed by code (a loop over an enum, no array constant). The tools
-  cannot edit those and say so; `lunit_list_parameterized_tests` reports
-  them as computed.
+- Cases computed by code (a loop over an enum, no array constant):
+  [below](#cases-computed-at-run-time).
 
 ## Scripting VIs
 
@@ -157,6 +156,7 @@ fixture; it saves `Parameters.vi`.
 | 5300 | Find Parameters Constant | Not exactly one array constant in `Parameters.vi` (or the cases are computed) |
 | 5301 | Write Parameters | `Parameters.vi` has unsaved changes; nothing touched |
 | 5302 | Write Parameters | JSON does not match the type; nothing saved |
+| 5303 | Set Case Source | `Parameters.vi` would be broken: the output does not match the cases, or the class may not call the VI; nothing saved |
 | 402844 | JSONtext | Parse or conversion error (wrong type, unknown enum item); passed through |
 
 ## Case tools
@@ -183,6 +183,52 @@ them all back with `Write Parameters.vi`, which validates and saves.
 - Results show the changed case with the name LUnit will show (from
   `Scenario Names.vi`), not the whole list, and the stored `Scenario` too
   when `Build Parameters.vi` names the case from another field.
+
+## Cases computed at run time
+
+A test that must cover what exists when it runs (every file in a folder,
+every child of a class) gets its cases from a VI, the *case source*, that
+`Parameters.vi` calls in place of the constant.
+
+`lunit_set_case_source(test_class, vi, output)` makes that call. Before it
+changes anything it checks that:
+
+- `vi` is a member of the test class (`lunit_add_test_methods` makes a
+  generated VI a private helper);
+- it has `error in (no error)` and `error out` and no other required input;
+- it has one array output, or `output` names the one with the cases;
+- the constant is empty, so that no case is lost;
+- `Parameters.vi` has no unsaved changes.
+
+Then `set_case_source` → `Set Case Source.vi`, the project is reloaded (also
+after an error, which drops the changed VI from memory), and the result
+lists the cases the source makes. No case is a warning.
+
+The array's element is the constant's: for a class of `lunit_create_test`, a
+cluster with the fields of `Parameters.ctl` in order.
+
+For a class with computed cases, made by this tool or by hand:
+
+- `lunit_list_parameterized_tests` and `lunit_get_test_cases` give the
+  number and the names from `Scenario Names.vi`, not the values.
+- The case tools refuse an edit (5300), and the field tools too: the source
+  makes the fields as they are, so a changed field breaks it.
+- `lunit_describe_parameters` and `lunit_write_test_methods` read the fields
+  from the array input of `Build Parameters.vi` (`Read Terminals.vi`).
+- LUnit runs no test and reports no failure when `Parameters.vi` returns an
+  error or no case. `lunit_run_tests` therefore names every parameterized
+  class with methods that ran nothing, and why.
+
+### `Set Case Source.vi`
+
+- **In:** Test Class Path, Case Source, Cases Output, error in. **Out:**
+  Report, error out.
+- Finds the constant (`Find Parameters Constant.vi`), puts the case source
+  at its place, wires `Cases Output` to what the constant fed, leads the
+  error wire of `Parameters.vi` through the case source, and deletes the
+  constant.
+- Saves only if `Parameters.vi` is then executable; otherwise error
+  **5303**, and nothing is saved.
 
 ## Field tools
 
@@ -284,5 +330,9 @@ to a freshly loaded class.
   change in many cases use `lunit_update_test_case` with a list or `"all"`.
 - An edit while the developer has `Parameters.vi` open with unsaved changes
   is refused (5301); an edit while it is open without changes is untested.
+- No tool puts the constant back after `lunit_set_case_source`; make a new
+  class instead. No tool changes the fields of a class with computed cases.
+- The check for a wrong type is LabVIEW's: numbers of another
+  representation are coerced (an I32 field into a DBL one), not refused.
 - Whether LVCompare shows a write as a change to the constant only, and
   whether a write enters LabVIEW's undo history, is untested.

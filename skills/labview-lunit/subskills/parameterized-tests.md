@@ -42,6 +42,20 @@ Behaviours that differ in their steps get plain methods.
   - A case's values come from the spec, like any expected value. A value
     built from the spec's format (not an example in it) says so in its
     `Scenario`.
+- **Cases that only exist when the test runs** (every file in a folder,
+  every child of a class). Let a VI make them; keep every case you can write
+  down now in the constant.
+  1. Create the class with its fields and no case.
+  2. Generate a VI in the class's folder with `error in (no error)`
+     (required), `error out` and one output: an array of clusters with the
+     class's fields, `Scenario` first, in order
+     (`lunit_describe_parameters`). Its expected values come from the spec
+     too, as a rule or formula, never from the code under test. It names
+     each case in `Scenario`, and returns an error when it finds nothing.
+  3. `lunit_add_test_methods(test_class, [vi], run=False)`, then
+     `lunit_set_case_source(test_class, vi)`. Check the cases it lists.
+  4. Write the methods as usual. A run that names the class as `tested
+     nothing` is a failure, not a pass.
 - **Fields after creation.** Change them with `lunit_add_parameter`,
   `lunit_remove_parameter` and `lunit_rename_parameter`. Read them with
   `lunit_describe_parameters`.

@@ -201,11 +201,26 @@ def _read(test_class: str) -> list[dict[str, Any]]:
     return C.loads(_call("read_cases", _path(test_class)))
 
 
+def _describe(cls: str) -> str:
+    """The rows of Describe Parameters.vi. Without a cases constant to read,
+    they come from the array that Build Parameters.vi takes."""
+    try:
+        return _call("describe", cls)
+    except RuntimeError as e:
+        build = next((v for v in P.member_vis(Path(cls)) if v.name == "Build Parameters.vi"), None)
+        if not _is_computed(e) or build is None:
+            raise
+        rows = C.element_rows(_call("terminals", str(build)))
+        if not rows:
+            raise
+        return rows
+
+
 def _write(test_class: str, new: list[dict[str, Any]],
            old: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
     """Write all cases. old: the cases stored now; their names are not checked."""
     C.check_names(new, old)
-    new = C.check(new, _call("describe", _path(test_class)))
+    new = C.check(new, _describe(_path(test_class)))
     text = C.dumps(new)
     try:
         return C.loads(_call("write_cases", _path(test_class), text))
@@ -255,6 +270,17 @@ def _index(i: int | str, n: int) -> int:
     return i % n
 
 
+def _is_computed(e: Exception) -> bool:
+    return "5300" in str(e)
+
+
+def _computed(test_class: str) -> str:
+    """How many cases a Parameters.vi without a cases constant makes."""
+    names = _names(test_class)
+    return ("cases computed when the test runs (not editable)" if names is None else
+            f"{len(names)} cases, computed when the test runs (not editable)")
+
+
 @_tool()
 def lunit_list_parameterized_tests(project: str, count_cases: bool = True) -> str:
     """List the parameterized LUnit test classes in a .lvproj (or .lvlib):
@@ -273,8 +299,8 @@ def lunit_list_parameterized_tests(project: str, count_cases: bool = True) -> st
             try:
                 line += f", {len(_read(str(t.path)))} cases"
             except RuntimeError as e:
-                line += (", cases computed in Parameters.vi (not editable)"
-                         if "5300" in str(e) else f", cases unreadable: {e}")
+                line += (f", {_computed(str(t.path))}" if _is_computed(e)
+                         else f", cases unreadable: {e}")
         lines.append(line)
     return "\n".join(lines)
 
@@ -283,11 +309,11 @@ def lunit_list_parameterized_tests(project: str, count_cases: bool = True) -> st
 def lunit_describe_parameters(test_class: str) -> str:
     """Fields of a parameterized test's cases: name, type, enum items. Use it
     before adding cases to a test you have not seen. test_class: .lvclass path."""
-    return C.describe(_call("describe", _path(test_class)))
+    return C.describe(_describe(_path(test_class)))
 
 
 def _fields(test_class: str) -> F.Fields:
-    return F.Fields(_call("describe", _path(test_class)))
+    return F.Fields(_describe(_path(test_class)))
 
 
 def _reload() -> None:
@@ -324,6 +350,13 @@ def _change_field(test_class: str, op: str, label: str, arg: str, items: list[st
                            "or set LUNIT_MCP_PROJECT. Nothing was changed.")
     cls = _path(test_class)
     members = [str(p) for p in P.member_vis(Path(cls))]
+    try:
+        _read(cls)
+    except RuntimeError as e:
+        if not _is_computed(e):
+            raise
+        raise RuntimeError("the cases are computed when the test runs, by a VI that makes the fields as they "
+                           "are now: a changed field would break it. Nothing was changed.") from None
     _refuse_unsaved(cls, members)
     _call("edit_field", cls, str(F.OPS[op]), label, arg, *items)
     _call("save_changed", cls, *members)
@@ -339,7 +372,7 @@ def _change_field(test_class: str, op: str, label: str, arg: str, items: list[st
         raise RuntimeError(f"Parameters.ctl was changed and saved, but the cases were not "
                            f"written: {e}. Fix the cases with lunit_set_test_cases.") from None
     report = F.parse_report(_call("save_changed", cls, *members))
-    lines = [f"{len(out)} cases kept", C.describe(_call("describe", cls))]
+    lines = [f"{len(out)} cases kept", C.describe(_describe(cls))]
     lines += F.report_lines(report)
     return "\n".join(lines)
 
@@ -508,7 +541,7 @@ def _create_test(proj: str, target: Path, class_name: str, parameterized: bool, 
     if not want <= have or have & set(removes):
         raise RuntimeError(f"Parameters.ctl has the fields {', '.join(sorted(have))}, not "
                            f"{', '.join(sorted(want | {F.NAME_FIELD}))}")
-    lines.append(C.describe(_call("describe", str(cls))))
+    lines.append(C.describe(_describe(str(cls))))
     lines += F.report_lines(report)
     lines.append("0 cases; add them with lunit_add_test_case. The class has no test method "
                  "yet: start one with lunit_test_method_skeleton.")
@@ -723,7 +756,7 @@ def lunit_test_method_skeleton(test_class: str, method_name: str,
     name = method_name.strip()
     if not re.match(r"^_*test", name, re.IGNORECASE):
         raise ValueError("LUnit only runs methods whose name starts with 'test'")
-    fields = _call("describe", str(cls)) if M.is_parameterized(cls) else None
+    fields = _describe(str(cls)) if M.is_parameterized(cls) else None
     vi = cls.parent / (name if name.lower().endswith(".vi") else name + ".vi")
     _check_length(vi, "method")
     if vi.exists():
@@ -811,7 +844,7 @@ def lunit_write_test_methods(test_class: str, specs: list[dict[str, Any]]) -> st
     if not specs:
         raise ValueError("specs: at least one")
     cls = _class_path(test_class)
-    fields = _call("describe", str(cls)) if M.is_parameterized(cls) else None
+    fields = _describe(str(cls)) if M.is_parameterized(cls) else None
     is_a = _inheritance()
     built, loaded, seen, exists = [], [], set(), []
     for i, spec in enumerate(specs):
@@ -1149,9 +1182,19 @@ def lunit_remove_test_class(project: str, test_class: str) -> str:
 def lunit_get_test_cases(test_class: str) -> str:
     """List the cases in a parameterized LUnit test's Parameters.vi, one line
     each: `#index "name": field=value, ...`. The name is the one LUnit shows;
-    names can repeat, so always address a case by its index. test_class:
-    path to the test's .lvclass."""
-    cs = _read(test_class)
+    names can repeat, so always address a case by its index. Cases computed
+    when the test runs are listed by name only. test_class: path to the
+    test's .lvclass."""
+    try:
+        cs = _read(test_class)
+    except RuntimeError as e:
+        if not _is_computed(e):
+            raise
+        try:
+            names = C.parse_names(_call("names", _path(test_class)))
+        except RuntimeError as why:
+            raise RuntimeError(f"the cases are computed when the test runs, and that fails: {why}") from None
+        return "\n".join([_computed(test_class), *(f'#{i} "{n}"' for i, n in enumerate(names))])
     if not cs:
         return "0 cases"
     return f"{len(cs)} cases\n" + _list(test_class, cs)
@@ -1233,6 +1276,71 @@ def _class_file(target: Path, suite: str) -> Path | None:
 
 
 @_tool()
+def lunit_set_case_source(test_class: str, vi: str, output: str = "") -> str:
+    """Let a parameterized test compute its cases when it runs: Parameters.vi
+    calls vi in place of its array constant. For cases that depend on what
+    exists at run time (every file in a folder, every child of a class);
+    fixed cases stay in the constant (lunit_set_test_cases). vi: a private
+    helper of the test class (lunit_add_test_methods makes it one) with
+    error in, error out, no other required input and one output that is the array
+    of cases: a cluster with the fields of Parameters.ctl, Scenario first,
+    in order. output: that output's label, when the VI has several arrays.
+    The constant must be empty. Afterwards the case tools list the cases and
+    do not edit them."""
+    if not _project:
+        raise RuntimeError("no project: call lunit_start_server(project) first")
+    cls, src = Path(_path(test_class)), Path(_path(vi))
+    if src not in P.member_vis(cls):
+        raise ValueError(f"{src.name} is not a member of {cls.name}: add it with "
+                         "lunit_add_test_methods(test_class, [vi], run=False) first")
+    try:
+        cases = _read(str(cls))
+    except RuntimeError as e:
+        if _is_computed(e):
+            raise ValueError(f"{cls.name} computes its cases already: change the VI that Parameters.vi "
+                             "calls. Nothing was changed") from None
+        raise
+    if cases:
+        raise ValueError(f"{cls.name} holds {len(cases)} cases that this would delete. Remove them with "
+                         "lunit_set_test_cases(test_class, []) if the user agrees. Nothing was changed")
+    label = _case_output(_terminals(str(src)), output)
+    _refuse_unsaved(str(cls), [str(cls.parent / "Parameters.vi")])
+    try:
+        _call("set_case_source", str(cls), str(src), label)
+    finally:
+        _reload()   # on an error the changed Parameters.vi is dropped from memory
+    try:
+        names = C.parse_names(_call("names", str(cls)))
+    except RuntimeError as e:
+        raise RuntimeError(f"Parameters.vi calls {src.name} and is saved, but making the cases fails: {e}") from None
+    note = "" if names else ("\nWARNING no case: a test without cases runs nothing and passes. Check what "
+                             f"{src.name} finds")
+    return "\n".join([f"{cls.name} takes its cases from {src.name}, output {label}",
+                      f"{len(names)} cases now", *(f'#{i} "{n}"' for i, n in enumerate(names))]) + note
+
+
+def _case_output(v: S.VI, output: str) -> str:
+    """The label of a case source's array of cases; refuses a VI that
+    Parameters.vi cannot call without values of its own."""
+    v.term(S.ERR_IN, False)    # raises when it is missing
+    v.term(S.ERR_OUT, True)
+    if need := [t.label for t in v.ins() if t.rule in (1, 4) and t.label != S.ERR_IN]:
+        raise ValueError(f"{v.name} has required inputs ({', '.join(need)}), and Parameters.vi has no value "
+                         "for them: make them optional, or constants in the VI")
+    arrays = [t.label for t in v.outs() if t.type.startswith("array{")]
+    if output:
+        label = v.term(output, True).label
+        if label not in arrays:
+            raise ValueError(f"{v.name}: {label} is not an array of cases")
+        return label
+    if len(arrays) != 1:
+        raise ValueError(f"{v.name} has {len(arrays)} array outputs ({', '.join(arrays) or 'none'}); "
+                         + ("name the one with the cases in output" if arrays else
+                            "it must return the array of cases"))
+    return arrays[0]
+
+
+@_tool()
 def lunit_run_tests(target: str) -> str:
     """Run LUnit tests and summarise. target: a .lvproj, .lvlib or .lvclass.
     Returns counts and only the failures: scenario index and name, the case's
@@ -1268,6 +1376,7 @@ def lunit_run_tests(target: str) -> str:
     head += f" ({wall:.1f} s)"
     if _KEEP_REPORTS:
         head += f"\nreport: {report}"
+    head += "".join(_without_cases(tpath, res.ran))
     if not res.failures:
         return head
 
@@ -1286,6 +1395,23 @@ def lunit_run_tests(target: str) -> str:
     if any(f.status.lower() == "broken" for f in res.failures):
         lines += _override_hints(tpath)
     return "\n".join(lines)
+
+
+def _without_cases(target: Path, ran: set[str]) -> list[str]:
+    """A parameterized class that made no case runs nothing, and LUnit reports
+    no failure, also when Parameters.vi returned an error."""
+    classes = [P.parameterized(target)] if target.suffix.lower() == ".lvclass" else P.parameterized_tests(target)
+    lines = []
+    for t in classes:
+        if t is None or not t.methods or t.path.name in ran:
+            continue
+        try:
+            n = len(C.parse_names(_call("names", str(t.path))))
+            why = "it has no cases" if not n else f"Parameters.vi makes {n} cases, but none ran"
+        except RuntimeError as e:
+            why = f"making its cases fails: {e}"
+        lines.append(f"\nWARNING {t.path.name} tested nothing: {why}")
+    return lines
 
 
 def _why_nothing_ran(target: Path) -> list[str]:

@@ -59,6 +59,7 @@ All in [parameter-tools.md](parameter-tools.md).
 | `lunit_update_test_case(test_class, index, fields)` | Changes named fields of one case, of a list of cases or of `"all"` |
 | `lunit_remove_test_case(test_class, index)` | Removes one case |
 | `lunit_set_test_cases(test_class, cases)` | Replaces all cases |
+| `lunit_set_case_source(test_class, vi, output)` | `Parameters.vi` calls a VI that makes the cases when the test runs, in place of an empty constant ([parameter-tools.md](parameter-tools.md#cases-computed-at-run-time)) |
 | `lunit_add_parameter(test_class, label, type, default, items)` | Adds a field to `Parameters.ctl` (basic type, enum, `.ctl` typedef, `like:<field>`); cases keep their values, the new field gets a default |
 | `lunit_remove_parameter(test_class, label)` | Removes a field from `Parameters.ctl` and every case; lists the member VIs it breaks |
 | `lunit_rename_parameter(test_class, old_label, new_label)` | Renames a field; values kept |

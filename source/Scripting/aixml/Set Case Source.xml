@@ -1,0 +1,105 @@
+<VI _name="Set Case Source.vi" description="Makes a parameterized test take its cases from a VI in place of the array constant in its Parameters.vi (docs/parameter-tools.md). Finds the constant with Find Parameters Constant.vi\2C drops Case Source in its place\2C wires the output named Cases Output to what the constant fed\2C runs error in and error out of Parameters.vi through Case Source\2C and deletes the constant. Case Source must have the terminals error in (no error) and error out and be a VI the test class may call. Saves Parameters.vi only when it is executable\3B otherwise error 5303 and nothing is saved (the VI stays changed in memory until the project is closed). Report\3A the name of Case Source.">
+  <Control _name="Test Class Path" conIdx="11" connection="required" outputs="value:100.value" type="path" uid="100" uid_parent="root" value=""/>
+  <Control _name="Case Source" conIdx="10" connection="required" outputs="value:101.value" type="path" uid="101" uid_parent="root" value=""/>
+  <Control _name="Cases Output" conIdx="9" connection="required" outputs="value:102.value" type="string" uid="102" uid_parent="root" value=""/>
+  <Control _name="error in (no error)" conIdx="8" connection="recommended" outputs="value:103.value" type="cluster{bool.status,int32.code,string.source}" uid="103" uid_parent="root" value="[false,0,]"/>
+  <Constant _name="Error in label" outputs="value:104.value" type="string" uid="104" uid_parent="root" value="error in (no error)"/>
+  <Constant _name="Error out label" outputs="value:105.value" type="string" uid="105" uid_parent="root" value="error out"/>
+  <Constant _name="No terminal" outputs="value:106.value" type="ref{LV.Terminal}" uid="106" uid_parent="root" value=""/>
+  <Constant _name="SubVI class" outputs="value:107.value" type="ref{LV.SubVI}" uid="107" uid_parent="root" value=""/>
+  <Constant _name="No style" outputs="value:108.value" type="variant" uid="108" uid_parent="root" value=""/>
+  <Constant _name="Yes" outputs="value:109.value" type="bool" uid="109" uid_parent="root" value="true"/>
+  <Call target="Find Parameters Constant.vi" inputs="Test Class Path:100.value,error in (no error):103.value" outputs="VI Reference:110.vi,Parameters Constant:110.const,Array Constants Found:,error out:110.err" uid="110" uid_parent="root"/>
+  <Node _name="Property Node" fields="read+Block Diagram,read+Front Panel" type="{LV.VI}" inputs="reference:110.vi,error in (no error):110.err" outputs="Block Diagram:111.bd,Front Panel:111.fp,reference out:,error out:111.err" uid="111" uid_parent="root"/>
+  <Node _name="Property Node" fields="read+Controls[]" type="{LV.Panel}" inputs="reference:111.fp,error in (no error):111.err" outputs="Controls[]:113.cs,reference out:,error out:113.err" uid="113" uid_parent="root"/>
+  <Node _name="Property Node" fields="read+Terminal,read+Position" type="{LV.Constant}" inputs="reference:110.const,error in (no error):113.err" outputs="Terminal:114.t,Position:114.pos,reference out:,error out:114.err" uid="114" uid_parent="root"/>
+  <Node _name="Property Node" fields="read+Connected Wire" type="{LV.Terminal}" inputs="reference:114.t,error in (no error):114.err" outputs="Connected Wire:116.w,reference out:,error out:116.err" uid="116" uid_parent="root"/>
+  <Node _name="Property Node" fields="read+Terminals[]" type="{LV.Wire}" inputs="reference:116.w,error in (no error):116.err" outputs="Terminals[]:117.ts,reference out:,error out:117.err" uid="117" uid_parent="root"/>
+  <Structure _name="For Loop" count="" maxin="" maxout="" uid="200" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:117.ts" mode="index" outputs="value:201.v" uid="201" uid_parent="200"/>
+    <ShiftReg uid="210" uid_parent="200">
+      <Left inputs="value:117.err" outputs="value:211.v" uid="211" uid_parent="210"/>
+      <Right inputs="value:220.err" outputs="value:212.v" uid="212" uid_parent="210"/>
+    </ShiftReg>
+    <ShiftReg uid="213" uid_parent="200">
+      <Left inputs="value:106.value" outputs="value:214.v" uid="214" uid_parent="213"/>
+      <Right inputs="value:221.v" outputs="value:215.v" uid="215" uid_parent="213"/>
+    </ShiftReg>
+    <Node _name="Property Node" fields="read+Is Source?" type="{LV.Terminal}" inputs="reference:201.v,error in (no error):211.v" outputs="Is Source?:220.s,reference out:,error out:220.err" uid="220" uid_parent="200"/>
+    <Node _name="Select" inputs="t:214.v,s:220.s,f:201.v" outputs="s? t\3Af:221.v" uid="221" uid_parent="200"/>
+  </Structure>
+  <Structure _name="For Loop" count="" maxin="" maxout="" uid="300" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:113.cs" mode="index" outputs="value:301.v" uid="301" uid_parent="300"/>
+    <Tunnel _id="In2" inputs="value:104.value" outputs="value:302.v" uid="302" uid_parent="300"/>
+    <Tunnel _id="In3" inputs="value:105.value" outputs="value:303.v" uid="303" uid_parent="300"/>
+    <ShiftReg uid="310" uid_parent="300">
+      <Left inputs="value:212.v" outputs="value:311.v" uid="311" uid_parent="310"/>
+      <Right inputs="value:321.err" outputs="value:312.v" uid="312" uid_parent="310"/>
+    </ShiftReg>
+    <ShiftReg uid="313" uid_parent="300">
+      <Left inputs="value:106.value" outputs="value:314.v" uid="314" uid_parent="313"/>
+      <Right inputs="value:326.v" outputs="value:315.v" uid="315" uid_parent="313"/>
+    </ShiftReg>
+    <ShiftReg uid="316" uid_parent="300">
+      <Left inputs="value:106.value" outputs="value:317.v" uid="317" uid_parent="316"/>
+      <Right inputs="value:327.v" outputs="value:318.v" uid="318" uid_parent="316"/>
+    </ShiftReg>
+    <Node _name="Property Node" fields="read+Label.Text" type="{LV.Control}" inputs="reference:301.v,error in (no error):311.v" outputs="Label.Text:320.n,reference out:,error out:320.err" uid="320" uid_parent="300"/>
+    <Node _name="Property Node" fields="read+Terminal" type="{LV.Control}" inputs="reference:301.v,error in (no error):320.err" outputs="Terminal:321.t,reference out:,error out:321.err" uid="321" uid_parent="300"/>
+    <Node _name="Equal?" inputs="x:320.n,y:302.v" outputs="x = y?:324.v" uid="324" uid_parent="300"/>
+    <Node _name="Equal?" inputs="x:320.n,y:303.v" outputs="x = y?:325.v" uid="325" uid_parent="300"/>
+    <Node _name="Select" inputs="t:321.t,s:324.v,f:314.v" outputs="s? t\3Af:326.v" uid="326" uid_parent="300"/>
+    <Node _name="Select" inputs="t:321.t,s:325.v,f:317.v" outputs="s? t\3Af:327.v" uid="327" uid_parent="300"/>
+  </Structure>
+  <Node _name="New VI Object" inputs="owner refnum:111.bd,style:108.value,position/next to:114.pos,error in (no error):312.v,vi object class:107.value,auto wire? (F):,path:101.value,bounds:" outputs="object refnum:120.sub,error out:120.err" uid="120" uid_parent="root"/>
+  <Node _name="Property Node" fields="read+Terminals[]" type="{LV.SubVI}" inputs="reference:120.sub,error in (no error):120.err" outputs="Terminals[]:121.ts,reference out:,error out:121.err" uid="121" uid_parent="root"/>
+  <Structure _name="For Loop" count="" maxin="" maxout="" uid="400" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:121.ts" mode="index" outputs="value:401.v" uid="401" uid_parent="400"/>
+    <Tunnel _id="In2" inputs="value:104.value" outputs="value:402.v" uid="402" uid_parent="400"/>
+    <Tunnel _id="In3" inputs="value:105.value" outputs="value:403.v" uid="403" uid_parent="400"/>
+    <Tunnel _id="In4" inputs="value:102.value" outputs="value:404.v" uid="404" uid_parent="400"/>
+    <ShiftReg uid="410" uid_parent="400">
+      <Left inputs="value:121.err" outputs="value:411.v" uid="411" uid_parent="410"/>
+      <Right inputs="value:420.err" outputs="value:412.v" uid="412" uid_parent="410"/>
+    </ShiftReg>
+    <ShiftReg uid="413" uid_parent="400">
+      <Left inputs="value:106.value" outputs="value:414.v" uid="414" uid_parent="413"/>
+      <Right inputs="value:426.v" outputs="value:415.v" uid="415" uid_parent="413"/>
+    </ShiftReg>
+    <ShiftReg uid="416" uid_parent="400">
+      <Left inputs="value:106.value" outputs="value:417.v" uid="417" uid_parent="416"/>
+      <Right inputs="value:427.v" outputs="value:418.v" uid="418" uid_parent="416"/>
+    </ShiftReg>
+    <ShiftReg uid="430" uid_parent="400">
+      <Left inputs="value:106.value" outputs="value:431.v" uid="431" uid_parent="430"/>
+      <Right inputs="value:428.v" outputs="value:432.v" uid="432" uid_parent="430"/>
+    </ShiftReg>
+    <Node _name="Property Node" fields="read+Name" type="{LV.Terminal}" inputs="reference:401.v,error in (no error):411.v" outputs="Name:420.n,reference out:,error out:420.err" uid="420" uid_parent="400"/>
+    <Node _name="Equal?" inputs="x:420.n,y:402.v" outputs="x = y?:423.v" uid="423" uid_parent="400"/>
+    <Node _name="Equal?" inputs="x:420.n,y:403.v" outputs="x = y?:424.v" uid="424" uid_parent="400"/>
+    <Node _name="Equal?" inputs="x:420.n,y:404.v" outputs="x = y?:425.v" uid="425" uid_parent="400"/>
+    <Node _name="Select" inputs="t:401.v,s:423.v,f:414.v" outputs="s? t\3Af:426.v" uid="426" uid_parent="400"/>
+    <Node _name="Select" inputs="t:401.v,s:424.v,f:417.v" outputs="s? t\3Af:427.v" uid="427" uid_parent="400"/>
+    <Node _name="Select" inputs="t:401.v,s:425.v,f:431.v" outputs="s? t\3Af:428.v" uid="428" uid_parent="400"/>
+  </Structure>
+  <Node _name="Invoke Node" target="Delete" type="{LV.Wire}" inputs="reference:116.w,error in (no error):412.v" outputs="reference out:,error out:130.err" uid="130" uid_parent="root"/>
+  <Node _name="Invoke Node" target="Delete" type="{LV.Constant}" inputs="reference:110.const,error in (no error):130.err" outputs="reference out:,error out:131.err" uid="131" uid_parent="root"/>
+  <Node _name="Property Node" fields="read+Connected Wire" type="{LV.Terminal}" inputs="reference:318.v,error in (no error):131.err" outputs="Connected Wire:132.w,reference out:,error out:132.err" uid="132" uid_parent="root"/>
+  <Node _name="Invoke Node" target="Delete" type="{LV.Wire}" inputs="reference:132.w,error in (no error):132.err" outputs="reference out:,error out:133.err" uid="133" uid_parent="root"/>
+  <Node _name="Invoke Node" target="Connect Wire" type="{LV.Terminal}" inputs="reference:215.v,error in (no error):133.err,Wire Source:432.v,Auto Wire? (T):109.value,Wiring Specs:,Auto Route? (F):109.value" outputs="reference out:,error out:134.err" uid="134" uid_parent="root"/>
+  <Node _name="Invoke Node" target="Connect Wire" type="{LV.Terminal}" inputs="reference:415.v,error in (no error):134.err,Wire Source:315.v,Auto Wire? (T):109.value,Wiring Specs:,Auto Route? (F):109.value" outputs="reference out:,error out:135.err" uid="135" uid_parent="root"/>
+  <Node _name="Invoke Node" target="Connect Wire" type="{LV.Terminal}" inputs="reference:318.v,error in (no error):135.err,Wire Source:418.v,Auto Wire? (T):109.value,Wiring Specs:,Auto Route? (F):109.value" outputs="reference out:,error out:136.err" uid="136" uid_parent="root"/>
+  <Node _name="Property Node" fields="read+Execution\3AState" type="{LV.VI}" inputs="reference:110.vi,error in (no error):136.err" outputs="Execution\3AState:137.st,reference out:,error out:137.err" uid="137" uid_parent="root"/>
+  <Node _name="To Long Integer" inputs="number:137.st" outputs="32bit integer:140.n" uid="140" uid_parent="root"/>
+  <Node _name="Equal To 0?" inputs="x:140.n" outputs="x = 0?:141.brk" uid="141" uid_parent="root"/>
+  <Node _name="Not" inputs="x:137.err" outputs=".not. x?:142.ok" uid="142" uid_parent="root"/>
+  <Node _name="And" inputs="x:141.brk,y:142.ok" outputs="x .and. y?:143.refuse" uid="143" uid_parent="root"/>
+  <Constant _name="Broken error" outputs="value:144.value" type="cluster{bool.status,int32.code,string.source}" uid="144" uid_parent="root" value="[true,5303,Set Case Source.vi\3A Parameters.vi would be broken\3A the case source&apos;s output does not match the cases (the fields of Parameters.ctl\2C in order\2C with the same types)\2C or the test class may not call it. Nothing was saved.]"/>
+  <Node _name="Select" inputs="t:144.value,s:143.refuse,f:137.err" outputs="s? t\3Af:145.err" uid="145" uid_parent="root"/>
+  <Node _name="Invoke Node" target="Save.Instrument" type="{LV.VI}" inputs="reference:110.vi,error in (no error):145.err,Path to saved file:,Save a Copy:,Without Diagram:" outputs="reference out:,error out:146.err" uid="146" uid_parent="root"/>
+  <Node _name="Close Reference" inputs="reference:110.vi,error in (no error):146.err" outputs="error out:148.err" uid="148" uid_parent="root"/>
+  <Node _name="Strip Path" inputs="path:101.value" outputs="stripped path:,name:149.name" uid="149" uid_parent="root"/>
+  <Indicator _name="Report" conIdx="3" connection="recommended" inputs="value:149.name" type="string" uid="600" uid_parent="root" value=""/>
+  <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:148.err" type="cluster{bool.status,int32.code,string.source}" uid="601" uid_parent="root" value="[false,0,]"/>
+</VI>
+<?lvmcp pane="4815"?>

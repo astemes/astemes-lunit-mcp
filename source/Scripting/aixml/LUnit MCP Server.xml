@@ -271,6 +271,20 @@
               <Tunnel _id="Out2" inputs="value:9708.err" uid="9711" uid_parent="9700"/>
               <Tunnel _id="Out3" inputs="value:9709.value" uid="9712" uid_parent="9700"/>
             </CaseFrame>
+            <CaseFrame selector="&quot;set_case_source&quot;" selectout="" uid="8600" uid_parent="500">
+              <Tunnel _id="In1" outputs="value:8601.a1" uid="8601" uid_parent="8600"/>
+              <Tunnel _id="In2" outputs="value:8602.a2" uid="8602" uid_parent="8600"/>
+              <Tunnel _id="In3" outputs="value:8603.f" uid="8603" uid_parent="8600"/>
+              <Node _name="String To Path" inputs="string:8601.a1" outputs="path:8604.c" uid="8604" uid_parent="8600"/>
+              <Node _name="String To Path" inputs="string:8602.a2" outputs="path:8605.v" uid="8605" uid_parent="8600"/>
+              <Constant _name="three" outputs="value:8606.value" type="int32" uid="8606" uid_parent="8600" value="3"/>
+              <Node _name="Index Array" inputs="array:8603.f,index:8606.value" outputs="element:8607.out" uid="8607" uid_parent="8600"/>
+              <Call target="Set Case Source.vi" inputs="Test Class Path:8604.c,Case Source:8605.v,Cases Output:8607.out,error in (no error):" outputs="Report:8608.r,error out:8608.err" uid="8608" uid_parent="8600"/>
+              <Constant _name="No Quit" outputs="value:8609.value" type="bool" uid="8609" uid_parent="8600" value="false"/>
+              <Tunnel _id="Out1" inputs="value:8608.r" uid="8610" uid_parent="8600"/>
+              <Tunnel _id="Out2" inputs="value:8608.err" uid="8611" uid_parent="8600"/>
+              <Tunnel _id="Out3" inputs="value:8609.value" uid="8612" uid_parent="8600"/>
+            </CaseFrame>
             <CaseFrame selector="&quot;create_mock&quot;" selectout="" uid="9900" uid_parent="500">
               <Tunnel _id="In1" outputs="value:9901.a1" uid="9901" uid_parent="9900"/>
               <Tunnel _id="In2" outputs="value:9902.a2" uid="9902" uid_parent="9900"/>

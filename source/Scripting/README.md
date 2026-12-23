@@ -9,6 +9,7 @@ the docs page named in its row; the case VIs in
 | --- | --- |
 | `Find Parameters Constant.vi` | Open `Parameters.vi` of a test class and find its array constant |
 | `Read Parameters.vi` | Test cases as JSON |
+| `Set Case Source.vi` | `Parameters.vi` calls a VI for its cases in place of the constant |
 | `Scenario Names.vi` | Runs `Parameters.vi` and returns the scenario names LUnit shows |
 | `Describe Parameters.vi` | Field paths, types, typedef names and enum items of the cases |
 | `Show All Cases.vi` | Sizes the array constant so every case is visible (called by Write Parameters) |

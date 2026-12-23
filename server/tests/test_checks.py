@@ -339,6 +339,71 @@ def test_a_file_that_is_no_member_is_not_removed(helper_class, monkeypatch):
     assert not called
 
 
+BUILD = ("T.lvclass:Build Parameters.vi\n\x1eP\t4815\n\x1eT\t2\tout\t2\tArray out\t\nArray out\tArray\t\t\n"
+         "Array out[].\tCluster\t\t\nArray out[]..Scenario\tString\t\t\n\x1eT\t10\tin\t1\tArray in\t\n"
+         "Array in\tArray\t\t\nArray in[].\tCluster\t\t\nArray in[]..Scenario\tString\t\t\n"
+         "Array in[]..Parameters\tCluster\tT.lvclass:Parameters.ctl\t\nArray in[]..Parameters.In\tDouble Float\t\t\n")
+
+
+def test_fields_of_computed_cases_come_from_build_parameters():
+    assert C.element_rows(BUILD) == "Scenario\tString\t\t\nParameters.In\tDouble Float\t\t\n"
+    assert C.element_rows("X.vi\n\x1eP\t4815\n\x1eT\t0\tin\t1\tN\t\nN\tI32\t\t\n") == ""
+
+
+def computed_class(monkeypatch, helper_class, names="a\nb\n", computed=True, terms="", sent=None):
+    """The helper class, with cases that a VI computes (or an empty constant)."""
+    def call(cmd, *args):
+        if sent is not None:
+            sent.append((cmd, *args))
+        if cmd in ("read_cases", "describe") and computed:
+            raise RuntimeError("LabVIEW error 5300: Find Parameters Constant.vi: ...")
+        return {"read_cases": "[]", "names": names, "terminals": terms, "unsaved": ""}.get(cmd, "ok")
+    monkeypatch.setattr(V, "_call", call)
+    monkeypatch.setattr(V, "_project", "P.lvproj")
+    monkeypatch.setattr(V, "_reload", lambda: None)
+    return str(helper_class)
+
+
+def test_computed_cases_are_listed_and_not_edited(helper_class, monkeypatch):
+    sent = []
+    cls = computed_class(monkeypatch, helper_class, sent=sent)
+    assert V.lunit_get_test_cases(cls).splitlines() == [
+        "2 cases, computed when the test runs (not editable)", '#0 "a"', '#1 "b"']
+    monkeypatch.setattr(V, "_describe", lambda c: "Scenario\tString\t\t\n")
+    with pytest.raises(Exception, match="Nothing was changed"):
+        V.lunit_add_parameter(cls, "New", "DBL")
+    with pytest.raises(Exception, match="5300"):
+        V.lunit_set_test_cases(cls, [])
+    with pytest.raises(Exception, match="computes its cases already"):
+        V.lunit_set_case_source(cls, str(helper_class.parent / "Make File.vi"))
+    assert not {c for c, *_ in sent} & {"edit_field", "write_cases", "set_case_source"}
+
+
+ERR_T = "\x1eT\t{}\t{}\t2\t{}\t\n{}\tCluster\t\t\n"
+ARR_T = "\x1eT\t3\tout\t2\tCases\t\nCases\tArray\t\t\nCases[].K\tCluster\t\t\nCases[].K.Scenario\tString\t\t\n"
+
+
+def test_a_case_source_must_fit_parameters_vi(helper_class, monkeypatch):
+    ok = ("T.lvclass:Make File.vi\n" + ERR_T.format(8, "in", *["error in (no error)"] * 2)
+          + ERR_T.format(0, "out", *["error out"] * 2) + ARR_T)
+    source = str(helper_class.parent / "Make File.vi")
+
+    def run(terms, names="a\n", vi=source):
+        V._TERMS.clear()
+        sent = []
+        cls = computed_class(monkeypatch, helper_class, names, False, terms, sent)
+        return V.lunit_set_case_source(cls, vi), sent
+
+    out, sent = run(ok)
+    assert "1 cases now" in out and ("set_case_source", str(helper_class), source, "Cases") in sent
+    assert "WARNING no case" in run(ok, names="")[0]
+    for terms, vi, why in ((ok.replace(ARR_T, ""), source, "0 array outputs"),
+                           (ok + "\x1eT\t9\tin\t1\tFolder\t\nFolder\tPath\t\t\n", source, "required inputs .Folder"),
+                           (ok, str(helper_class.parent / "New.vi"), "not a member")):
+        with pytest.raises(Exception, match=why):
+            run(terms, vi=vi)
+
+
 def test_a_run_waits_for_the_second_of_the_last_save(helper_class, monkeypatch):
     slept = []
     monkeypatch.setattr(P.time, "sleep", slept.append)
@@ -348,3 +413,19 @@ def test_a_run_waits_for_the_second_of_the_last_save(helper_class, monkeypatch):
             os.utime(f, (saved, saved))
         assert P.settle(helper_class) == wait
     assert slept == [0.75]
+
+
+def test_a_class_without_cases_is_named_after_a_run(monkeypatch, tmp_path):
+    def cls(name):
+        p = tmp_path / f"{name}.lvclass"
+        return P.TestClass(p, [p.with_name("Test A.vi")])
+    monkeypatch.setattr(P, "parameterized_tests", lambda t: [cls("Ran"), cls("Empty"), cls("Fails")])
+
+    def names(cmd, path):
+        if "Fails" in path:
+            raise RuntimeError("LabVIEW error 7: folder not found")
+        return ""
+    monkeypatch.setattr(V, "_call", names)
+    assert V._without_cases(tmp_path / "P.lvproj", {"Ran.lvclass"}) == [
+        "\nWARNING Empty.lvclass tested nothing: it has no cases",
+        "\nWARNING Fails.lvclass tested nothing: making its cases fails: LabVIEW error 7: folder not found"]

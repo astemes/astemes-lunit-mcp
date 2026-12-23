@@ -58,6 +58,7 @@ agent ──stdio/MCP──▶ Python server ──TCP 127.0.0.1──▶ LUnit 
 | `project` | | the project path the server was started in | |
 | `read_cases` | class path | cases JSON | `Read Parameters.vi` |
 | `write_cases` | class path, cases JSON | written JSON | `Write Parameters.vi` |
+| `set_case_source` | class path, case source path, its output's label | a report line | `Set Case Source.vi` ([parameter-tools.md](parameter-tools.md#cases-computed-at-run-time)) |
 | `describe` | class path | one line per field: path, type, typedef, items (each after 0x1F) | `Describe Parameters.vi` |
 | `names` | class path | the scenario names LUnit shows, one per line, from running `Parameters.vi` | `Scenario Names.vi` |
 | `run_tests` | target path, report path | `true`/`false` (all passed) | `Run Tests.vi` |

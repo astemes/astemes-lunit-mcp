@@ -213,6 +213,21 @@ def parse_names(text: str) -> list[str]:
     return lines[:-1] if lines and lines[-1] == "" else lines
 
 
+def element_rows(terminals: str) -> str:
+    """The rows Describe Parameters.vi would give, from a Read Terminals.vi
+    report of Build Parameters.vi: the fields of the element of its input array."""
+    for block in terminals.replace("\r", "").split("\x1e")[1:]:
+        head, *rows = block.split("\n")
+        cells = head.split("\t")
+        if len(cells) < 5 or cells[2] != "in" or len(rows) < 3 or rows[0].split("\t")[1:2] != ["Array"]:
+            continue
+        prefix = rows[1].split("\t")[0] + "."
+        kept = [r[len(prefix):] for r in rows[2:] if r.startswith(prefix)]
+        # Describe Parameters.vi has no row for a cluster itself.
+        return "".join(f"{r}\n" for r in kept if r.split("\t")[1:2] != ["Cluster"])
+    return ""
+
+
 def listing(cases: list[dict[str, Any]], names: list[str] | None) -> list[str]:
     """One line per case, named as LUnit names them, with repeats marked."""
     if names is not None and len(names) != len(cases):

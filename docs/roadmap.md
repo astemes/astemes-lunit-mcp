@@ -8,18 +8,17 @@ change to how agents write tests also passes the gate in
 [eval.md](eval.md#corpus): a fresh agent, the skill and the MCP only,
 graded, then Anton's review.
 
-**The order.** First what stops an agent in the middle of real work (injection,
-run-time cases), then what widens the use. An item that waits
+**The order.** First what stops an agent in the middle of real work (injection),
+then what widens the use. An item that waits
 for someone else stands last, whatever its value.
 
 | Item | Size | Needs |
 | --- | --- | --- |
 | 1. Dependency injection | medium | Anton's choice of the design for the interface case |
-| 2. Cases computed at run time | medium | |
-| 3. Coverage gaps | medium | Anton's ranking of the benchmark |
-| 4. Tests before the code | medium | item 1's route for making VIs |
-| 5. Characterization tests | small | |
-| 6. Two providers, two models | medium | Emerson's MCP is released |
+| 2. Coverage gaps | medium | Anton's ranking of the benchmark |
+| 3. Tests before the code | medium | item 1's route for making VIs |
+| 4. Characterization tests | small | |
+| 5. Two providers, two models | medium | Emerson's MCP is released |
 
 ## 1. Dependency injection
 
@@ -53,17 +52,7 @@ makes it after the user's yes
    before any change, nothing changed without the yes, callers unchanged,
    mock tests green.
 
-## 2. Cases computed at run time
-
-A test that must cover what exists when it runs (every child of a class,
-every file of a protocol) needs cases from a VI, not from the constant.
-Wanted: a named "case source" VI, a member of the test class that returns the
-array of cases, that `Parameters.vi` calls in place of the constant. The case
-tools then list the cases (`Scenario Names.vi` runs `Parameters.vi`) and
-refuse to edit them (5300). Done when such a class is made and run without a
-hand step.
-
-## 3. Coverage gaps
+## 2. Coverage gaps
 
 - A tool that lists a class's (or library's) public methods and, for each,
   the tests that reach it. `impact.py` already walks from every test to what
@@ -76,7 +65,7 @@ hand step.
 Done when the agent's proposal on the benchmark matches what Anton would
 pick first.
 
-## 4. Tests before the code
+## 3. Tests before the code
 
 Write tests from a spec before the code exists: the agent makes the missing
 VIs as placeholders with the right connector panes (in the class under test,
@@ -87,7 +76,7 @@ at a time against code the developer writes.
 Done when a small class can be developed test-first with the agent writing
 the tests and the developer the code.
 
-## 5. Characterization tests
+## 4. Characterization tests
 
 A mode the user turns on explicitly: record what the code does today, before
 a refactoring. The expected values come from running the code, so every such
@@ -98,7 +87,7 @@ understood.
 Done when a refactoring of a legacy VI is covered by characterization tests
 that catch a deliberate behaviour change.
 
-## 6. Two providers, two models
+## 5. Two providers, two models
 
 - Support Emerson's official code-generation MCP next to labview-mcp when it
   is released: a second column in the skill's provider table and an eval run
@@ -110,6 +99,9 @@ Done when the benchmarks pass with both providers and both models.
 
 ## Smaller items
 
+- `lmock_update_mock` on an interface that inherits a new method along two
+  parents: error 1508 ([mocks.md](mocks.md#known-limits)). To reproduce on
+  scratch interfaces and correct in LMock.
 - The skill could ask for a value that needs the precision or number format the
   specification names: agents sometimes test only whole numbers, which a
   rounding error passes. This changes how tests are chosen, so it passes the

@@ -26,6 +26,9 @@ array index.
 - Diffs are reviewed with LVCompare, not as text diffs.
 - The tools need VI scripting and must run in the LabVIEW development
   environment, in the project's application instance.
+- Cases that exist only when the test runs are not stored: `Parameters.vi`
+  calls a VI that makes them
+  ([parameter-tools.md](../parameter-tools.md#cases-computed-at-run-time)).
 - Removing or inserting a case shifts the index prefix of later scenarios.
 - An array constant shows only its visible elements, so every write resizes
   the constant to show all cases ([parameter-tools.md](../parameter-tools.md)).

@@ -24,6 +24,11 @@ Give the plan to the user instead of making the change when it regenerates
 VIs you cannot read back completely (step 2.4), or when the user would
 rather do it by hand.
 
+**Code in an interface:** stop after the proposal. An interface has no
+private data to hold the object, so where it goes is a design decision about
+the classes that implement the interface. Show the user the proposal and
+those classes, and leave the design to them.
+
 ## 2. Make the change
 
 The provider's tools are in
@@ -46,8 +51,8 @@ with no open changes; if it is not, tell the user before you start.
    - an input of the VI: optional, on a free slot of the connector pane. No
      other slot moves;
    - a setter or a constructor input: a private data field of the interface
-     type and a write accessor. Only a class has private data. For code in
-     an interface, the field goes on a class that implements it.
+     type and a write accessor. Only a class has private data, an
+     interface has none.
 4. **The call.** Export the VI to AIXML and keep that file. Replace the
    effect's node by a `Call` to the interface method and generate the VI at
    the same path.

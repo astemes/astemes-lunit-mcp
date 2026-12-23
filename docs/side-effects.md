@@ -153,4 +153,8 @@ on, with labview-mcp 4.0.2 in LabVIEW 2026:
 
 A run costs about 15 s of tool time per interface with one method.
 
+Known limit: for code that sits in an interface the skill stops at the
+proposal. There is no private data to hold the object, so where it goes is a
+design decision about the implementing classes, and the user makes it.
+
 Offline tests: `server/tests/test_inject.py`.

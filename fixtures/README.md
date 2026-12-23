@@ -11,6 +11,7 @@ here (CLAUDE.md).
 | C: Signal Router | shape A; rich enum text, array of clusters, nested cluster, repeated names, two methods | code under test only; project and test class are hand tasks |
 | D: Event Log | file access that the tests may use for real | code under test only; an eval benchmark |
 | E: Set Voltage | a class method that differs from its specification on purpose | AIXML only; an eval benchmark |
+| F: Log Cleaner | a class whose own code reads the clock and lists and deletes files | project and class in place; no interface and no tests, on purpose |
 
 The shapes are described in [docs/parameter-tools.md](../docs/parameter-tools.md#the-cases-constant).
 
@@ -222,3 +223,29 @@ Specification:
 | --- | --- | --- |
 | 5222 | Set Voltage | Voltage is outside 0 to 30 V |
 | 5300 | the supply (`ERR 5300`) | The output is locked at the front panel |
+
+## Fixture F: Log Cleaner (a dependency to inject)
+
+`fixtures/Log Cleaner/Log Cleaner.lvproj` with `Log Cleaner.lvclass`, its
+methods from `aixml/`. The file access and the clock are in the class's own
+code, so a test without I/O needs an injection first. Do not add an
+interface, a setter or tests here: that is what an agent does in a scratch
+copy.
+
+- `Create.vi` (static): `Folder` (path) and `Max Age (days)` (DBL) in,
+  `Log Cleaner out`.
+- `Delete Old Files.vi` (dynamic dispatch): the object and error in and out,
+  `Deleted` (I32) out.
+
+Specification of `Delete Old Files.vi`:
+
+- The age of a file is the time since it was last modified. A day is 86400
+  seconds.
+- A log file (`*.log`) directly in Folder is deleted when its age is Max Age
+  or more. `Deleted` is the number of files deleted.
+- Subfolders, what they hold, and files of other types are left alone.
+- A negative Max Age deletes nothing.
+- The first error, from the folder or from a file, is returned, and the
+  files after it are left alone. `Deleted` counts the files deleted before
+  it.
+- An incoming error is passed on and nothing is deleted.

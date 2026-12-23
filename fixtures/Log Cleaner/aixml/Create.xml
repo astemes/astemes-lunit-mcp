@@ -1,0 +1,8 @@
+<VI _name="Log Cleaner.lvclass\3ACreate.vi" description="Makes a Log Cleaner for one folder.\0A\0AFolder: the folder to clean.\0AMax Age (days): the age at which a log file is deleted. A negative value deletes nothing.">
+  <Control _name="Folder" conIdx="11" connection="required" outputs="value:1.v" type="path" uid="1" uid_parent="root" value=""/>
+  <Control _name="Max Age (days)" conIdx="10" connection="required" outputs="value:2.v" type="double" uid="2" uid_parent="root" value="0"/>
+  <Constant _name="Log Cleaner" type="ref{UDClassInst}" class="Log Cleaner.lvclass" uid="3" uid_parent="root" value="" outputs="value:3.v"/>
+  <Node _name="Bundle By Name" fields="Folder,Max Age (days)" uid="10" uid_parent="root" inputs="Folder:1.v,Max Age (days):2.v,input cluster:3.v" outputs="output cluster:10.o"/>
+  <Indicator _name="Log Cleaner out" class="Log Cleaner.lvclass" conIdx="3" connection="recommended" inputs="value:10.o" type="ref{UDClassInst}" uid="20" uid_parent="root" value=""/>
+</VI>
+<?lvmcp pane="4815"?>

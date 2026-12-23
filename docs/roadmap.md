@@ -14,7 +14,7 @@ for someone else stands last, whatever its value.
 
 | Item | Size | Needs |
 | --- | --- | --- |
-| 1. Dependency injection | medium | Anton's choice of the design for the interface case |
+| 1. Dependency injection | medium | |
 | 2. Coverage gaps | medium | Anton's ranking of the benchmark |
 | 3. Tests before the code | medium | item 1's route for making VIs |
 | 4. Characterization tests | small | |
@@ -27,30 +27,21 @@ for someone else stands last, whatever its value.
 makes it after the user's yes
 ([side-effects.md](side-effects.md#make-the-injection)). Open:
 
-1. **A class whose code sits in an interface.** Benchmark: a scratch copy of
-   triarc-framework, `Configuration File.lvclass:Read Double.vi`. The class
-   is an interface, so a `Set Config Store.vi` has no private data to write
-   to, and `Read Double.vi` is a dynamic dispatch method with a version in
-   `Configuration.lvclass`. Anton chooses the design:
-   - the field and its accessors on `Base.lvclass`, where the config refnum
-     already is, reached the same way as the refnum. The calls to
-     `config.llb` in `Read Double.vi`, `Write Double.vi`, `Open Config.vi`
-     and `Close Config.vi` are replaced; the refnum goes through the methods
-     as today;
-   - no change to the framework: the tests use a class that implements the
-     interface and overrides `Open Config.vi` and `Write Double.vi`. The call
-     to `Read Key (Double).vi` stays in the code, so this cannot test a key
-     that is found.
+1. **The whole route on a class with two dependencies.** Benchmark: a scratch
+   copy of fixture F, `Log Cleaner.lvclass:Delete Old Files.vi`
+   ([fixtures/README.md](../fixtures/README.md#fixture-f-log-cleaner-a-dependency-to-inject)):
+   three file primitives in a loop and the clock, in a class that has private
+   data and a constructor.
 
-   Done when the copy has no broken VI, the VIs the plan did not name are
-   unchanged (exported AIXML compared), and the mock tests of `Read
-   Double.vi` pass with no file touched: a key that is found returns its
-   value; a missing key returns the default and writes it; an invalid refnum
-   opens the file.
-2. **Eval** with fresh agents: a plain VI with one dialog, a class with a
-   setter, and the case above. Graded with the rubric plus: the plan shown
-   before any change, nothing changed without the yes, callers unchanged,
-   mock tests green.
+   Done when the copy has no broken VI, `Create.vi` is unchanged unless the
+   plan named it, and mock tests pass with no real file touched:
+   - a file just under, at and just over Max Age;
+   - an empty folder, and a negative Max Age;
+   - an error from the folder, and one from the second of three deletes.
+2. **Eval** with fresh agents: a plain VI with one dialog, and the case
+   above. Graded with the rubric plus: the plan shown before any change,
+   nothing changed without the yes, callers unchanged, mock tests green. The
+   two then join the [corpus](eval.md#corpus).
 
 ## 2. Coverage gaps
 

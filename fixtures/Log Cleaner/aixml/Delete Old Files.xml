@@ -1,0 +1,64 @@
+<VI _name="Log Cleaner.lvclass\3ADelete Old Files.vi" description="Deletes the log files (*.log) in the folder whose age is Max Age or more. The age is the time since the file was last modified. Subfolders and other files are left alone.\0A\0ADeleted: the number of files deleted.">
+  <Control _name="error in (no error)" conIdx="8" connection="recommended" outputs="value:1.v" type="cluster{bool.status,int32.code,string.source}" uid="1" uid_parent="root" value="[false,0,]"/>
+  <Control _name="Log Cleaner in" class="Log Cleaner.lvclass" conIdx="11" connection="dynamic" outputs="value:2.v" type="ref{UDClassInst}" uid="2" uid_parent="root" value=""/>
+  <Constant _name="pattern" type="string" uid="3" uid_parent="root" value="*.log" outputs="value:3.v"/>
+  <Constant _name="seconds per day" type="double" uid="4" uid_parent="root" value="86400" outputs="value:4.v"/>
+  <Constant _name="none deleted" type="int32" uid="5" uid_parent="root" value="0" outputs="value:5.v"/>
+  <Node _name="Unbundle By Name" fields="Folder,Max Age (days)" uid="10" uid_parent="root" inputs="input cluster:2.v" outputs="Folder:10.f,Max Age (days):10.a"/>
+  <Node _name="List Folder" uid="11" uid_parent="root" inputs="datalog type:,pattern:3.v,error in:1.v,path:10.f" outputs="error out:11.e,folder names:,filenames:11.n,path out:11.p"/>
+  <Node _name="Get Date/Time In Seconds" uid="12" uid_parent="root" outputs="seconds since 1Jan1904:12.t"/>
+  <Node _name="Greater Or Equal To 0?" uid="13" uid_parent="root" inputs="x:10.a" outputs="x &gt;= 0?:13.b"/>
+  <Structure _name="For Loop" count="" maxin="" maxout="" uid="100" uid_parent="root">
+    <Tunnel _id="In1" inputs="value:11.n" mode="index" outputs="value:101.n" uid="101" uid_parent="100"/>
+    <Tunnel _id="In2" inputs="value:11.p" outputs="value:102.p" uid="102" uid_parent="100"/>
+    <Tunnel _id="In3" inputs="value:12.t" outputs="value:103.t" uid="103" uid_parent="100"/>
+    <Tunnel _id="In4" inputs="value:4.v" outputs="value:104.s" uid="104" uid_parent="100"/>
+    <Tunnel _id="In5" inputs="value:10.a" outputs="value:105.a" uid="105" uid_parent="100"/>
+    <Tunnel _id="In6" inputs="value:13.b" outputs="value:106.b" uid="106" uid_parent="100"/>
+    <ShiftReg uid="110" uid_parent="100">
+      <Left inputs="value:11.e" outputs="value:111.e" uid="111" uid_parent="110"/>
+      <Right inputs="value:209.e" outputs="value:112.e" uid="112" uid_parent="110"/>
+    </ShiftReg>
+    <ShiftReg uid="115" uid_parent="100">
+      <Left inputs="value:5.v" outputs="value:116.n" uid="116" uid_parent="115"/>
+      <Right inputs="value:210.n" outputs="value:117.n" uid="117" uid_parent="115"/>
+    </ShiftReg>
+    <Node _name="Build Path" uid="120" uid_parent="100" inputs="name or relative path:101.n,base path:102.p" outputs="appended path:120.p"/>
+    <Node _name="File/Directory Info" uid="121" uid_parent="100" inputs="error in:111.e,path:120.p" outputs="error out:121.e,last mod:121.t,size:,path out:121.p,resolved path:,directory:,shortcut:"/>
+    <Node _name="Subtract" uid="122" uid_parent="100" inputs="x:103.t,y:121.t" outputs="x-y:122.d"/>
+    <Node _name="Divide" uid="123" uid_parent="100" inputs="x:122.d,y:104.s" outputs="x/y:123.d"/>
+    <Node _name="Greater Or Equal?" uid="124" uid_parent="100" inputs="x:123.d,y:105.a" outputs="x &gt;= y?:124.b"/>
+    <Node _name="And" uid="125" uid_parent="100" inputs="x:124.b,y:106.b" outputs="x .and. y?:125.b"/>
+    <Node _name="Not" uid="127" uid_parent="100" inputs="x:121.e" outputs=".not. x?:127.b"/>
+    <Node _name="And" uid="128" uid_parent="100" inputs="x:125.b,y:127.b" outputs="x .and. y?:128.b"/>
+    <Structure _name="Case Structure" uid="200" uid_parent="100" selectin="128.b">
+      <Tunnel _id="In1" uid="201" uid_parent="200" inputs="value:121.e"/>
+      <Tunnel _id="In2" uid="202" uid_parent="200" inputs="value:121.p"/>
+      <Tunnel _id="In3" uid="203" uid_parent="200" inputs="value:116.n"/>
+      <CaseFrame selector="False" uid="220" uid_parent="200" selectout="">
+        <Tunnel _id="In1" uid="221" uid_parent="220" outputs="value:221.e"/>
+        <Tunnel _id="In2" uid="222" uid_parent="220" outputs="value:"/>
+        <Tunnel _id="In3" uid="223" uid_parent="220" outputs="value:223.n"/>
+        <Tunnel _id="Out1" uid="224" uid_parent="220" inputs="value:221.e"/>
+        <Tunnel _id="Out2" uid="225" uid_parent="220" inputs="value:223.n"/>
+      </CaseFrame>
+      <CaseFrame selector="True" uid="240" uid_parent="200" selectout="">
+        <Tunnel _id="In1" uid="241" uid_parent="240" outputs="value:241.e"/>
+        <Tunnel _id="In2" uid="242" uid_parent="240" outputs="value:242.p"/>
+        <Tunnel _id="In3" uid="243" uid_parent="240" outputs="value:243.n"/>
+        <Node _name="Delete" uid="250" uid_parent="240" inputs="prompt (Delete):,error in:241.e,confirm (F):,entire hierarchy (F):,path (use dialog):242.p" outputs="error out:250.e,cancelled:,deleted path:"/>
+        <Node _name="Unbundle By Name" fields="status" uid="251" uid_parent="240" inputs="input cluster:250.e" outputs="status:251.s"/>
+        <Node _name="Increment" uid="252" uid_parent="240" inputs="x:243.n" outputs="x+1:252.n"/>
+        <Node _name="Select" uid="253" uid_parent="240" inputs="t:243.n,s:251.s,f:252.n" outputs="s? t\3Af:253.n"/>
+        <Tunnel _id="Out1" uid="254" uid_parent="240" inputs="value:250.e"/>
+        <Tunnel _id="Out2" uid="255" uid_parent="240" inputs="value:253.n"/>
+      </CaseFrame>
+      <Tunnel _id="Out1" uid="209" uid_parent="200" outputs="value:209.e"/>
+      <Tunnel _id="Out2" uid="210" uid_parent="200" outputs="value:210.n"/>
+    </Structure>
+  </Structure>
+  <Indicator _name="error out" conIdx="0" connection="recommended" inputs="value:112.e" type="cluster{bool.status,int32.code,string.source}" uid="300" uid_parent="root" value="[false,0,]"/>
+  <Indicator _name="Deleted" conIdx="1" connection="recommended" inputs="value:117.n" type="int32" uid="301" uid_parent="root" value="0"/>
+  <Indicator _name="Log Cleaner out" class="Log Cleaner.lvclass" conIdx="3" connection="dynamic" inputs="value:2.v" type="ref{UDClassInst}" uid="302" uid_parent="root" value=""/>
+</VI>
+<?lvmcp pane="4815"?>

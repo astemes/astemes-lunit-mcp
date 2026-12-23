@@ -1053,6 +1053,10 @@ def lunit_remove_test_method(test_class: str, method: str | list[str]) -> str:
                                  "Teardown and private helpers of the class are removed")
         if not (cls.parent / name).is_file():
             raise ValueError(f"no {name} in {cls.parent}")
+        if name.lower() not in {v.name.lower() for v in P.member_vis(cls)}:
+            raise ValueError(f"{name} is not a member of {cls.name}, but its file is in the class folder "
+                             "(never added, or written back after a removal). Delete the file to write "
+                             "the method again. Nothing was removed")
         names.append(name)
     if not names:
         raise ValueError("no method to remove")
@@ -1062,13 +1066,28 @@ def lunit_remove_test_method(test_class: str, method: str | list[str]) -> str:
         out = [n for n in _call("remove_members", str(cls), pattern).splitlines() if n]
         if out != [name]:
             raise RuntimeError(f"removed {out or 'nothing'}; expected {name}")
-    line = f"removed {', '.join(names)} from {cls.name} and deleted the file{'s' * (len(names) > 1)}"
+    line = f"removed {', '.join(names)} from {cls.name}"
     if helpers := [n for n in names if _is_helper(n)]:
         users = [v.name for v in P.member_vis(cls) if v.is_file()
                  and any(n.encode("cp1252", "replace") in v.read_bytes() for n in helpers)]
         if users:
             line += f"\nstill call it, broken until it is back: {', '.join(users)}"
-    return line + _unload(cls, names)
+    unload = _unload(cls, names)
+    left = [n for n in names if not _delete(cls.parent / n)]
+    line += ("\nDeleted the file" + "s" * (len(names) > 1) if not left else
+             f"\nWARNING the file is still there: {', '.join(left)}. Delete it before the method is "
+             "written again")
+    return line + unload
+
+
+def _delete(file: Path) -> bool:
+    """Delete a removed member's file if it is there; true when it is gone.
+    LabVIEW can write it back while the project is open in the IDE."""
+    try:
+        file.unlink(missing_ok=True)
+    except OSError:
+        pass
+    return not file.exists()
 
 
 def _unload(cls: Path, names: list[str]) -> str:

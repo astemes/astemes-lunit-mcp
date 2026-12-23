@@ -29,6 +29,10 @@ reference.
   input), or 0 when LabVIEW does not give it: `Wiring Rule:Get` answers error
   1073 for a VI that is reserved for running or locked (library VIs), and a
   report without the rule is worth more than none.
+- The direction comes from `Is Source?` of the control's diagram terminal.
+  `Indicator` of an array is false when the array's element is a typedef
+  control, also for an array indicator. `Indicator` is used only when the
+  diagram terminal cannot be read.
 - A class terminal's type row reads `LabVIEW Class Instance`; `<class>` is
   the qualified class name with `:` after each part (`Driver.lvclass:`).
 

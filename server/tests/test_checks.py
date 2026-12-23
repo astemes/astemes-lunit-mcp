@@ -317,6 +317,28 @@ def test_removing_a_helper_names_its_callers(helper_class, monkeypatch):
         V.lunit_remove_test_method(str(helper_class), "Open.vi")
 
 
+def test_a_removal_says_what_became_of_the_file(helper_class, monkeypatch):
+    file = helper_class.parent / "Test A.vi"
+    monkeypatch.setattr(V, "_call", lambda *a: "Test A.vi\n")
+    monkeypatch.setattr(V, "_unload", lambda cls, names: file.write_bytes(b"") and "" or "")  # the IDE writes it back
+    assert "Deleted the file" in V.lunit_remove_test_method(str(helper_class), "Test A")
+    assert not file.exists()
+
+    file.write_bytes(b"")
+    monkeypatch.setattr(V, "_delete", lambda f: False)
+    out = V.lunit_remove_test_method(str(helper_class), "Test A")
+    assert "WARNING the file is still there: Test A.vi" in out and "Deleted" not in out
+
+
+def test_a_file_that_is_no_member_is_not_removed(helper_class, monkeypatch):
+    called = []
+    monkeypatch.setattr(V, "_call", lambda *a: called.append(a))
+    (helper_class.parent / "Test Left.vi").write_bytes(b"")
+    with pytest.raises(Exception, match="not a member of T.lvclass"):
+        V.lunit_remove_test_method(str(helper_class), "Test Left")
+    assert not called
+
+
 def test_a_run_waits_for_the_second_of_the_last_save(helper_class, monkeypatch):
     slept = []
     monkeypatch.setattr(P.time, "sleep", slept.append)

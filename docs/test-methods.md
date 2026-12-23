@@ -160,8 +160,10 @@ deletes the files. The tool passes `^<name>$` with Match Pattern's special
 characters escaped, and only for names starting with `Test`, `Setup.vi`,
 `Teardown.vi` and private helpers.
 
-`method` may be a list. After the removal the tool reloads the server's
-project, so that LabVIEW drops the VI. When the project is also open in the
+`method` may be a list. A file in the class folder that is no member of the
+class is refused. After the removal the tool reloads the server's
+project, so that LabVIEW drops the VI, then deletes a file that LabVIEW wrote
+back, and warns when a file cannot be deleted. When the project is also open in the
 IDE, the VI stays in memory, Save All would write it back to the class
 folder, and generating it again at the same path answers 1357. The tool then
 says so: close the project with the provider, load it again with the project

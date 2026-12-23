@@ -8,7 +8,9 @@ before they write (docs/method-spec.md).
 
 from __future__ import annotations
 
+import os
 import xml.etree.ElementTree as ET
+from functools import lru_cache
 from pathlib import Path, PureWindowsPath
 
 from . import impact as I
@@ -59,14 +61,32 @@ def scope(cls: Path, file: Path) -> int | None:
     return hit[0] if hit else None
 
 
+@lru_cache(maxsize=256)
+def _listed(folder: str, _mtime: int) -> tuple[Path, ...]:
+    """The classes, then the libraries, directly in a folder."""
+    with os.scandir(folder) as entries:
+        names = sorted(e.name for e in entries if e.name.lower().endswith((".lvclass", ".lvlib")))
+    names.sort(key=lambda n: n.lower().endswith(".lvlib"))
+    return tuple(Path(folder, n) for n in names)
+
+
+def _libraries(folder: Path) -> tuple[Path, ...]:
+    """_listed, read again only when the folder has changed: the folders above
+    a project can hold many thousand files (a temporary folder), and every
+    check of every VI walks through them."""
+    try:
+        return _listed(str(folder), folder.stat().st_mtime_ns)
+    except OSError:
+        return ()
+
+
 def owner(file: Path) -> tuple[Path, int, list[str]] | None:
     """The class or library a file is a member of, its scope there and the
     owner's friends."""
     for d in list(file.parents)[:_LEVELS]:
-        for pattern in ("*.lvclass", "*.lvlib"):
-            for f in sorted(d.glob(pattern)):
-                if f.is_file() and I._key(f) != I._key(file) and (hit := _find(f, file)):
-                    return f, hit[0], hit[1]
+        for f in _libraries(d):
+            if f.is_file() and I._key(f) != I._key(file) and (hit := _find(f, file)):
+                return f, hit[0], hit[1]
     return None
 
 

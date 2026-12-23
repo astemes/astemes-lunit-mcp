@@ -15,9 +15,8 @@ stub tools.
 | Close the project, to generate a path again | `lvai_close_active_project`, then load again with `lvai_open_file(projectPath, projectName, viPaths)` | |
 | Is a VI executable? | `lvai_exec_state(viPath)` (`lunit_add_test_method` also reports it) | |
 | Create an interface | `lvai_create_interface(interfaceName, directory)`, without `projectPath` | |
-| Add a dynamic dispatch method to a class or interface | `lvai_add_class_method(lvclassPath, methodsJson, projectPath)`: AIXML with `path` stand-ins for the class terminals, both named in `classTerminals` and `dispatchTerminals` | |
+| Add a method to a class or interface (an interface method, a setter) | `lvai_generate_vi(aiXmlFilePath, viPath, projectPath, panePattern=4815)` with the project closed, the VI in the class's folder. See "A class method in AIXML" below | |
 | Add a private data field of an interface type | `lvai_add_class_field(lvclassPath, classFieldsJson, projectPath)` | |
-| Create its write accessor | `lvai_create_accessors(lvclassPath, projectPath, accessUi="Write", dynamicDispatch=false, fromField=<the field's index>)` | |
 | Change an existing VI | export it, edit the AIXML, `lvai_generate_vi(aiXmlFilePath, viPath, projectPath)` with the default backend: it keeps the connector pane, the icon and the class membership | |
 | AIXML syntax and node terminal names | `lvai_aixml_reference(node=...)` | |
 
@@ -59,6 +58,23 @@ stub tools.
   second time at the top level, and the project then answers error 74 when
   it opens. Leave `projectPath` out. The interface works without an entry
   (LabVIEW shows it under Dependencies); ask the user to place it.
+- **A class method in AIXML** (default backend only). `lvai_generate_vi`
+  lists the VI in the `.lvclass` itself; `classMembership` in the answer says
+  so.
+  - The VI's `_name` is `<Class>.lvclass\3A<Method>.vi`.
+  - Each class terminal has `type="ref{UDClassInst}"` and
+    `class="<Class>.lvclass"`. Class in is `conIdx="11"`, class out
+    `conIdx="3"`.
+  - `connection="dynamic"` on both makes a dynamic dispatch method. A static
+    method (a setter) has `required` in and `recommended` out.
+  - Private data: `Unbundle By Name` and `Bundle By Name` on the class wire.
+  - A new VI whose only inputs are the object and `error in` is refused with
+    `noRequiredInput`. Generate it once with `error in` `required`, then
+    again at the same path with `recommended`.
+- **`lvVersionUnknown`** from `lvai_create_interface` or
+  `lvai_create_class`: two LabVIEW versions are running. Ask the user to
+  close the other one, or to set `LABVIEWMCP_LVVERSION=<year>` for the
+  provider's server.
 - **`saveVersionCheck`** in an answer names files saved in a newer LabVIEW
   version than the project's. Close the project and save them back with
   `lvai_save_for_previous`, or the user's LabVIEW cannot open them.

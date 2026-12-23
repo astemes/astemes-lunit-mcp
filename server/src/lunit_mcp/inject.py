@@ -253,7 +253,8 @@ def format_proposal(p: Proposal, terms_of: Callable[[str], list[str]] | None = N
         inside = [c for c in p.callers if E._owner_file(c) == own]
         lines.append(f"  {n}. Constructor input on {_qual(p.constructor)}, {where}. "
                      f"Callers: {len(p.callers)}"
-                     + (f", {len(inside)} inside its own class" if inside else "") + ":")
+                     + (f", {len(inside)} inside its own class" if inside else "")
+                     + (":" if p.callers else ""))
         _list(lines, p.callers)
         if p.callers and len(inside) == len(p.callers):
             lines.append("     Only the class itself calls it: objects are made some other way "
@@ -273,7 +274,8 @@ def format_proposal(p: Proposal, terms_of: Callable[[str], list[str]] | None = N
                          "data; the test calls it before the VI under test. Existing callers do "
                          "not change.")
         n += 1
-    lines.append(f"  {n}. Input of {_qual(p.vi)} itself. Callers: {len(p.vi_callers)}:")
+    lines.append(f"  {n}. Input of {_qual(p.vi)} itself. Callers: {len(p.vi_callers)}"
+                 + (":" if p.vi_callers else ""))
     _list(lines, p.vi_callers)
     if p.family:
         lines.append("     It is a dynamic dispatch method: the new input has to go on every "

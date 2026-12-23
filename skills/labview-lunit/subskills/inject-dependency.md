@@ -51,7 +51,7 @@ with no open changes; if it is not, tell the user before you start.
    - an input of the VI: optional, on a free slot of the connector pane. No
      other slot moves;
    - a setter or a constructor input: a private data field of the interface
-     type and a write accessor. Only a class has private data, an
+     type, and for a setter a method `Set <interface>.vi`. Only a class has private data, an
      interface has none.
 4. **The call.** Export the VI to AIXML and keep that file. Replace the
    effect's node by a `Call` to the interface method and generate the VI at

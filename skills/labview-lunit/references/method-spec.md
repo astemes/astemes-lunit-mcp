@@ -108,7 +108,9 @@ you.
   type of `actual`, typedefs included, so whole clusters and enum arrays
   compare as they are.
 - **Error input.** To start a step with an error, give its `error in` as a
-  value: `{"status": true, "code": 7, "source": "test"}`.
+  value: `{"status": true, "code": 7, "source": "test"}`. When the assertion
+  is `verify` or `equal`, add `"expect_error": true` to that step: the code
+  passes the error on, and it would skip the assertion.
 
 ## A step that is expected to fail
 

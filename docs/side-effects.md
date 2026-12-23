@@ -145,13 +145,25 @@ on, with labview-mcp 4.0.2 in LabVIEW 2026:
   pane, the icon, the class membership and a dynamic dispatch pane survive;
   the diagram gets a new layout.
 - A VI input goes on a free slot, optional. A class that gets a setter gets a
-  private data field of the interface type and a static write accessor; the
-  VI reads the field with `Unbundle By Name`.
+  private data field of the interface type and a static method that bundles
+  it (`Set <interface>.vi`); the VI reads the field with `Unbundle By Name`.
 - A primitive such as `Two Button Dialog` has no error terminals and runs
   whatever error comes in. The call that replaces it gets no error in, and
   its error is merged into the VI's error out.
 
 A run costs about 15 s of tool time per interface with one method.
+
+On fixture F ([fixtures/README.md](../fixtures/README.md#fixture-f-log-cleaner-a-dependency-to-inject))
+the route gives a File Store with three methods and a Clock with one, each
+with a setter:
+
+- `Create.vi` keeps its file, and the exported `Delete Old Files.vi` differs
+  only in the four calls, the two objects and the error merge.
+- With nothing injected it does the same as before on real files, a locked
+  file and a missing folder included.
+- With mocks, ten plain methods and one parameterized method with three cases
+  cover the specification and touch no file. A mock's `When` replies are a queue, so three files need three
+  replies of `File Directory Info.vi`, in order.
 
 Known limit: for code that sits in an interface the skill stops at the
 proposal. There is no private data to hold the object, so where it goes is a

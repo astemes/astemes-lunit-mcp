@@ -14,7 +14,7 @@ for someone else stands last, whatever its value.
 
 | Item | Size | Needs |
 | --- | --- | --- |
-| 1. Dependency injection | medium | |
+| 1. Dependency injection | small | |
 | 2. Coverage gaps | medium | Anton's ranking of the benchmark |
 | 3. Tests before the code | medium | item 1's route for making VIs |
 | 4. Characterization tests | small | |
@@ -27,21 +27,14 @@ for someone else stands last, whatever its value.
 makes it after the user's yes
 ([side-effects.md](side-effects.md#make-the-injection)). Open:
 
-1. **The whole route on a class with two dependencies.** Benchmark: a scratch
-   copy of fixture F, `Log Cleaner.lvclass:Delete Old Files.vi`
-   ([fixtures/README.md](../fixtures/README.md#fixture-f-log-cleaner-a-dependency-to-inject)):
-   three file primitives in a loop and the clock, in a class that has private
-   data and a constructor.
+- **Eval** with fresh agents: a plain VI with one dialog, and a scratch copy
+  of fixture F, `Log Cleaner.lvclass:Delete Old Files.vi`
+  ([fixtures/README.md](../fixtures/README.md#fixture-f-log-cleaner-a-dependency-to-inject)).
+  Graded with the rubric plus: the plan shown before any change, nothing
+  changed without the yes, callers unchanged, mock tests green with no real
+  file touched. The two then join the [corpus](eval.md#corpus).
 
-   Done when the copy has no broken VI, `Create.vi` is unchanged unless the
-   plan named it, and mock tests pass with no real file touched:
-   - a file just under, at and just over Max Age;
-   - an empty folder, and a negative Max Age;
-   - an error from the folder, and one from the second of three deletes.
-2. **Eval** with fresh agents: a plain VI with one dialog, and the case
-   above. Graded with the rubric plus: the plan shown before any change,
-   nothing changed without the yes, callers unchanged, mock tests green. The
-   two then join the [corpus](eval.md#corpus).
+Done when both are graded good in two runs in a row.
 
 ## 2. Coverage gaps
 

@@ -137,6 +137,19 @@ def test_scope_of_a_private_class_in_a_library(code):
     assert got and "Dev.lvclass is private in Dev.lvlib" in got
 
 
+def test_scope_reads_a_folder_again_only_when_it_changes(code, monkeypatch):
+    vi, user = code / "Dev/Priv.vi", code / "Tests/Dev Test/Dev Test.lvclass"
+    SC._listed.cache_clear()
+    assert SC.refusal(vi, user)
+    scans = []
+    scandir = SC.os.scandir
+    monkeypatch.setattr(SC.os, "scandir", lambda d: scans.append(d) or scandir(d))
+    assert SC.refusal(vi, user)
+    assert not [d for d in scans if str(d).startswith(str(code))]
+    library(code / "New.lvlib", item("Dev.lvclass", "LVClass", "../Dev/Dev.lvclass", 2))
+    assert "New.lvlib" in SC.refusal(code / "Dev/Pub.vi", user)
+
+
 def test_interface_marker(tmp_path):
     f = tmp_path / "I.lvclass"
     f.write_text('<Property Name="NI.LVClass.IsInterface" Type="Bool">true</Property>')

@@ -34,7 +34,13 @@ bin="$lv/labview"
 vipm refresh --force || echo "vipm refresh failed; continuing"
 vipm --labview-version "$year" --labview-bitness 64 install "${packages[@]}"
 
-installed="$(vipm --labview-version "$year" --labview-bitness 64 list --installed)"
+# vipm sometimes crashes (exit 139) when it lists right after an install.
+installed=""
+for try in 1 2 3; do
+  installed="$(vipm --labview-version "$year" --labview-bitness 64 list --installed)" && break
+  echo "vipm list failed (try $try)" >&2
+  sleep 5
+done
 echo "$installed"
 for p in "${packages[@]}"; do
   grep -q "$p" <<<"$installed" || { echo "$p is not installed" >&2; exit 1; }

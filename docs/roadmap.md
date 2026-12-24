@@ -14,7 +14,7 @@ its value.
 
 | Item | Size | Needs |
 | --- | --- | --- |
-| 1. Coverage gaps | medium | Anton's ranking of the benchmark |
+| 1. Coverage gaps | medium | |
 | 2. Tests before the code | medium | |
 | 3. Characterization tests | small | |
 | 4. Two providers, two models | medium | Emerson's MCP is released |
@@ -22,11 +22,15 @@ its value.
 ## 1. Coverage gaps
 
 The agent proposes what to test next, ranked, from `lunit_find_gaps`
-([coverage-gaps.md](coverage-gaps.md)) and the specification. Open: Anton's
-own ranking on a benchmark, then the runs of the gate against it.
+([coverage-gaps.md](coverage-gaps.md)) and the specification.
 
-Done when the agent's proposal on the benchmark matches what Anton would
-pick first.
+The benchmark is the Coffee Shop example of astemes-triarc-examples, code
+developed test-first. Anton's own answer for it: the main behaviours are
+covered, so propose no more of them; what nobody has checked is edge cases,
+bad input and error paths. Open: the runs of the gate against that answer.
+
+Done when the agent's proposal on the benchmark says the same, with
+concrete cases that Anton finds worth a test.
 
 ## 2. Tests before the code
 

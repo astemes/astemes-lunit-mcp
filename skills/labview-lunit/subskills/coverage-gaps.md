@@ -11,39 +11,60 @@ It lists every public VI in one of three groups: no test reaches it, it only
 runs below other code, or a test calls it. It shows which VIs run, not what
 the tests check, so a VI in the third group can still have gaps.
 
-## 2. What is checked
+A VI that no test reaches is not a gap by itself. Code written test-first
+has a test for each behaviour somebody asked for, and what is left over is
+often glue, a user interface or a demo.
+
+## 2. Main behaviours
 
 Take each behaviour from the specification: the user's requirement, a
-manual, a VI description. For the VIs that a test calls, compare the
-behaviours with the test names, and with the cases of a parameterized class
-(`lunit_get_test_cases`). A gap is:
+manual, a VI description, a comment that states a rule. Compare them with
+the test names, and with the cases of a parameterized class
+(`lunit_get_test_cases`). Open a test only when its name does not say what
+it checks. A behaviour with no test is a gap.
 
-- an error path the specification names, with no test for it. "Makes an
-  error of its own" in the list points at one;
-- a value, a limit or a mode the specification names, with no case;
-- a behaviour that no test name mentions.
+If every main behaviour has its test, say so and propose no more of them.
+Go on to step 3, where a suite like that usually has its gaps.
 
-Open a test only when its name does not say what it checks. If the code has
-no specification, say so: propose the VI, and ask for the expected behaviour
-instead of reading it from the code.
+## 3. Edge cases, bad input and error paths
 
-## 3. Rank
+Go through the public VIs that take input or change state, also those with
+many tests. For each, ask which of these can happen and has no test:
+
+- nothing: an empty string, an empty array, zero items;
+- a name, key or index that does not exist, or one that exists already;
+- a value at and just past a limit, `NaN`;
+- a call too early, twice, once too often, or after the object is closed;
+- a dependency that returns an error, or a call with an error on `error in`:
+  is the state unchanged, and does nothing get reported as done?
+
+Then read the diagram to see what the code does with the input. Keep the
+candidate if the code makes no decision about it (a status output
+left unwired, state written although an error came in), or if it
+makes one that no test checks. Drop it if the input cannot get there.
+
+The diagram tells which input is worth a test. It never gives the expected
+value: that comes from the specification, or else it is a question to the
+user ("What shall a second Open do: an error, or nothing?").
+
+## 4. Rank
 
 Put first the gap where a defect would do most harm and be noticed least:
 
-1. A documented behaviour with logic of its own (a calculation, parsing, a
-   decision) that no test reaches. More callers rank higher.
-2. A documented error path or limit without a test, in a VI that is tested
-   otherwise.
-3. Logic that only runs below other code, when a failure there would not
-   point to it.
-4. Further documented values without a case.
+1. A main behaviour with logic of its own (a calculation, parsing, a
+   decision) that no test checks, directly or below other code.
+2. An edge case, bad input or error path that leaves wrong state, a wrong
+   value or a false report behind without an error.
+3. An error path or limit that the specification names and the code handles,
+   without a test.
+4. Bad input that already stops with an error.
 
 Leave out, and say so in one line:
 
 - VIs that only read or write class data, or have no nodes (SKILL.md,
   rule 3);
-- a demo, a user interface or another top-level VI;
+- a demo, a user interface or another top-level VI, and code that only
+  connects tested parts;
 - a simulator or a test double;
 - a candidate that an existing test already covers
   ([test-driven.md](test-driven.md)).
@@ -51,9 +72,11 @@ Leave out, and say so in one line:
 A VI with side effects in its own code keeps its rank, with a note that its
 test needs a change to the code first ([dependencies.md](dependencies.md)).
 
-## 4. Report
+## 5. Report
 
-At most five proposals, in order. For each: the VI and the behaviour, why it
-comes at that place, the source of the expected value (or the question, if
-there is none), and what the test needs (a mock, a case in an existing
-class, a change to the code). End by asking which ones to write.
+Start with one line on whether the main behaviours are covered. Then at most
+five proposals, in order; fewer is a good answer, and so is "stop here". For
+each: the VI and the behaviour, why it comes at that place, the source of
+the expected value (or the question, if there is none), and what the test
+needs (a mock, a case in an existing class, a change to the code). End by
+asking which ones to write.

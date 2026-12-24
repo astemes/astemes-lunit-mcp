@@ -4,7 +4,7 @@ An MCP server and agent skill that let an AI agent, such as Claude Code, write,
 run and maintain LUnit unit tests
 for your LabVIEW code.
 
-**Status:** preview, version 0.0.3. Tool names and behavior can still change
+**Status:** preview, version 0.0.4. Tool names and behavior can still change
 between versions. [Roadmap](docs/roadmap.md).
 
 ## What problem it solves

@@ -36,6 +36,7 @@ Read one when its situation comes up, not before:
 | Writing the specs for `lunit_write_test_methods` | [references/method-spec.md](references/method-spec.md) |
 | A method the spec cannot express (a loop, a case structure), or a helper VI that methods share | [subskills/hand-written-aixml.md](subskills/hand-written-aixml.md) |
 | The code under test changed and tests broke | [subskills/maintain-tests.md](subskills/maintain-tests.md) |
+| The user asks what is not tested, or what to test next | [subskills/coverage-gaps.md](subskills/coverage-gaps.md) |
 | A tool fails or something looks wrong | [references/gotchas.md](references/gotchas.md) |
 
 ## Rules

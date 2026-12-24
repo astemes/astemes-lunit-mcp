@@ -21,13 +21,9 @@ its value.
 
 ## 1. Coverage gaps
 
-- A tool that lists a class's (or library's) public methods and, for each,
-  the tests that reach it. `impact.py` already walks from every test to what
-  it calls ([impact.md](impact.md)); this is the same walk, read the other
-  way.
-- The agent proposes what to test next, ranked: untested public methods,
-  error paths with no test, documented values not covered by a
-  parameterized case.
+The agent proposes what to test next, ranked, from `lunit_find_gaps`
+([coverage-gaps.md](coverage-gaps.md)) and the specification. Open: Anton's
+own ranking on a benchmark, then the runs of the gate against it.
 
 Done when the agent's proposal on the benchmark matches what Anton would
 pick first.

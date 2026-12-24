@@ -129,7 +129,22 @@ def project_missing_overrides(lvproj: Path) -> list[tuple[Path, Path, list[str]]
 
 
 def _is_test_class(c: Path) -> bool:
-    return bool(ancestors(c) & {n.lower() for n in P._TEST_PARENTS})
+    """Also through a base class that an LUnit add-on installs in vi.lib, which
+    is not read: it counts by its name ("LUnit Inheriting Test Case.lvclass")."""
+    if ancestors(c) & {n.lower() for n in P._TEST_PARENTS}:
+        return True
+    todo, seen = [c], set()
+    while todo:
+        f = todo.pop()
+        if _key(f) in seen:
+            continue
+        seen.add(_key(f))
+        for name, file in P.parent_items(f):
+            if file is not None:
+                todo.append(file)
+            elif name.lower().endswith("test case.lvclass"):
+                return True
+    return False
 
 
 def _is_mock(c: Path) -> bool:

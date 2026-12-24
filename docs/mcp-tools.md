@@ -79,3 +79,4 @@ All in [parameter-tools.md](parameter-tools.md).
 | --- | --- |
 | `lunit_run_tests(target)` | Runs a `.lvproj`, `.lvlib` or `.lvclass`; counts, then one block per failed case ([server.md](server.md#run-results)) |
 | `lunit_find_affected(project, changed, transitive)` | The mocks to regenerate, the child classes and the test methods a change reaches, with the call path ([impact.md](impact.md)) |
+| `lunit_find_gaps(project, target)` | The public VIs no test reaches, those that only run below other code and those a test calls, with facts for ranking ([coverage-gaps.md](coverage-gaps.md)) |

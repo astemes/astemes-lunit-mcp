@@ -143,3 +143,14 @@ def test_a_fixture_that_reaches_the_change_is_listed(proj):
     assert "affected test methods: 0 of 2" in out
     assert "Setup.vi (runs around every test method of the class): Driver.lvclass:Parse.vi" in out
     assert "none:" not in out
+
+
+def test_a_test_class_can_inherit_from_an_add_on_in_vi_lib(tmp_path):
+    base = tmp_path / "Base Test.lvclass"
+    base.write_text(cls_xml([], [("LUnit Inheriting Test Case.lvclass",
+                                  "/&lt;vilib&gt;/x/LUnit Inheriting Test Case.lvclass")]), encoding="utf-8")
+    child = tmp_path / "Child Test.lvclass"
+    child.write_text(cls_xml([], [("Base Test.lvclass", "../Base Test.lvclass")]), encoding="utf-8")
+    own = tmp_path / "Load.lvclass"
+    own.write_text(cls_xml([], [("Load Test Case.lvclass", "../Load Test Case.lvclass")]), encoding="utf-8")
+    assert I._is_test_class(child) and not I._is_test_class(own)

@@ -28,6 +28,7 @@ except ImportError:  # mcp 1.x
 
 from . import cases as C
 from . import effects as E
+from . import gaps as G
 from . import impact as I
 from . import inject as J
 from . import respec as R
@@ -713,6 +714,22 @@ def lunit_find_affected(project: str, changed: list[str], transitive: bool = Tru
 
     rep = I.find(proj, chs, lambda p: _call("nodes", str(p)), transitive=transitive)
     return I.format_report(rep, broken)
+
+
+@_tool()
+def lunit_find_gaps(project: str, target: str = "") -> str:
+    """What the tests of a project leave out: every public VI of the code,
+    grouped into those no test reaches, those that only run below other
+    code, and those a test calls, with the names of the tests. Each VI comes
+    with facts for ranking: how many project VIs call it, whether it makes
+    an error of its own, only reads or writes class data, or has side
+    effects. target: a .lvclass, .lvlib or .vi, to list only that. Reads
+    block diagrams, runs nothing. It shows which VIs run, not what the tests
+    check: subskills/coverage-gaps.md of the skill says how to propose the
+    next tests from it."""
+    proj = Path(_use_project(project))
+    only = Path(_path(target)) if target else None
+    return G.format_report(G.find(proj, lambda p: _call("nodes", str(p)), only))
 
 
 # Windows and LabVIEW paths stop at 259 characters. Leave room for the

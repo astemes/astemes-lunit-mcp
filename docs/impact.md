@@ -16,7 +16,8 @@ one call, which test methods and mocks the change reaches.
 
 - **Test classes:** every class in the project (libraries followed) that
   inherits from `Test Case.lvclass` or `Parameterized Test Case.lvclass`,
-  through any number of project classes. **Test methods:** their member VIs
+  through any number of project classes. A base class that an LUnit add-on
+  installs in vi.lib counts when its name ends in `Test Case`. **Test methods:** their member VIs
   that LUnit runs ([test-methods.md](test-methods.md#the-methods-shape)).
 - A test method is **affected** when a VI it calls (directly, or through
   project VIs below it with `transitive`) is:

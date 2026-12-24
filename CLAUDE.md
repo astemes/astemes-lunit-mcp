@@ -77,6 +77,7 @@ The documentation describes the present state only. Git holds the history.
   | Mocks; LMock's non-interactive update | `docs/mocks.md`, `docs/lmock-update-in-project.md` |
   | Side effects, injection proposal | `docs/side-effects.md` |
   | What a change reaches | `docs/impact.md` |
+  | What the tests leave out | `docs/coverage-gaps.md` |
   | Code-generation provider | `docs/codegen-provider.md` |
   | Eval rubric, corpus, current results | `docs/eval.md` |
   | Field log format | `docs/field-log.md` |

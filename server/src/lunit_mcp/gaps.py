@@ -112,7 +112,7 @@ def find(lvproj: Path, nodes_of: Callable[[Path], str], target: Path | None = No
     items = _items(lvproj)
     classes = [i for i in items if i.path == i.owner]
     tests = [c.path for c in classes if I._is_test_class(c.path)]
-    mocks = {I._key(c.path) for c in classes if I._is_mock(c.path)}
+    mocks = {I._key(c.path): c.path for c in classes if I._is_mock(c.path)}
     interfaces = {I._key(c.path) for c in classes if P.is_interface(c.path)}
     test_keys = {I._key(t) for t in tests}
     top = P.test_folder(lvproj) if tests else ""
@@ -223,7 +223,7 @@ def find(lvproj: Path, nodes_of: Callable[[Path], str], target: Path | None = No
 
 
 def _one_test(meth: Path, is_fixture: bool, tc: Path, project_calls, owner_of, ancestors,
-              mocks: set[str], by_key: dict[str, Target],
+              mocks: dict[str, Path], by_key: dict[str, Target],
               overrides: dict[tuple[str, str], list[Target]]) -> None:
     """Note on each target what this test method reaches."""
     # Which mocks the test uses: a call into what they stand in for runs them.
@@ -259,7 +259,7 @@ def _one_test(meth: Path, is_fixture: bool, tc: Path, project_calls, owner_of, a
         return reached, dispatched, used
 
     reached, dispatched, used = walk(set())
-    mocked = {a for m in used & mocks for a in ancestors(Path(m)) if a != I.LMOCK_BASE}
+    mocked = {a for m in used & mocks.keys() for a in ancestors(mocks[m]) if a != I.LMOCK_BASE}
     if mocked:
         reached, dispatched, used = walk(mocked)
 

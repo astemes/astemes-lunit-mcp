@@ -52,3 +52,7 @@ or has no nodes; and the kinds of side effects in the code
 - It shows that a VI runs in a test, not that the test checks its result.
   Missing edge cases and error paths do not show in the list.
 - A VI called by path or by a static VI reference is not followed.
+- Code that a framework in vi.lib calls back is not followed. In a class with
+  a message handler (a `Handle Messages.vi` that overrides the framework's), a
+  VI that only the handler calls is listed as reached by no test, also when a
+  test sends the message.

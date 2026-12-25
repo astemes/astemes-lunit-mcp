@@ -37,7 +37,11 @@ Input that a caller prevents by passing valid data comes last, such as
 removing a customer with `Remove Barista.vi`, or `<None>` in the list of
 options. Best is an interface that does not accept it.
 
-Open: the runs of the gate against that answer.
+Open:
+
+- `lunit_find_gaps` follows a method that overrides one of a vi.lib class, for
+  the classes a test uses ([known limit](coverage-gaps.md#limits));
+- the runs of the gate against that answer.
 
 Done when the agent's proposal on the benchmark has both bugs at the top and
 proposes no more tests of the main behaviours.

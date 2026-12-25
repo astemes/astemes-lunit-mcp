@@ -27,10 +27,20 @@ The agent proposes what to test next, ranked, from `lunit_find_gaps`
 The benchmark is the Coffee Shop example of astemes-triarc-examples, code
 developed test-first. Anton's own answer for it: the main behaviours are
 covered, so propose no more of them; what nobody has checked is edge cases,
-bad input and error paths. Open: the runs of the gate against that answer.
+bad input and error paths. Two such cases are bugs and belong at the top:
 
-Done when the agent's proposal on the benchmark says the same, with
-concrete cases that Anton finds worth a test.
+- an order with no items sets the order in progress, and nothing ends it;
+- adding a second person with a name in use is refused with an error, but the
+  role list takes the new role.
+
+Input that a caller prevents by passing valid data comes last, such as
+removing a customer with `Remove Barista.vi`, or `<None>` in the list of
+options. Best is an interface that does not accept it.
+
+Open: the runs of the gate against that answer.
+
+Done when the agent's proposal on the benchmark has both bugs at the top and
+proposes no more tests of the main behaviours.
 
 ## 2. Tests before the code
 

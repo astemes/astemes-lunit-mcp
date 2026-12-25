@@ -39,9 +39,16 @@ many tests. For each, ask which of these can happen and has no test:
   is the state unchanged, and does nothing get reported as done?
 
 Then read the diagram to see what the code does with the input. Keep the
-candidate if the code makes no decision about it (a status output
-left unwired, state written although an error came in), or if it
-makes one that no test checks. Drop it if the input cannot get there.
+candidate if the code makes no decision about it (a status output left
+unwired, state written although an error came in), or if it makes one that
+no test checks. Drop it if the input cannot get there.
+
+Ask of each candidate whether the caller could have prevented it by passing
+valid data. What a user, a device or a file supplies, what depends on the
+state at run time, and an error from a dependency can not be prevented that
+way. A wrong constant or the wrong method can: rank it last, and where it is
+possible propose a change that makes the invalid value impossible to pass (an
+enum or a class in place of a string, a required input) instead of a test.
 
 The diagram tells which input is worth a test. It never gives the expected
 value: that comes from the specification, or else it is a question to the
@@ -53,11 +60,11 @@ Put first the gap where a defect would do most harm and be noticed least:
 
 1. A main behaviour with logic of its own (a calculation, parsing, a
    decision) that no test checks, directly or below other code.
-2. An edge case, bad input or error path that leaves wrong state, a wrong
-   value or a false report behind without an error.
+2. An edge case or error path that valid callers can run into and that
+   leaves wrong state, a wrong value or a false report behind.
 3. An error path or limit that the specification names and the code handles,
    without a test.
-4. Bad input that already stops with an error.
+4. Input that a caller prevents by passing valid data.
 
 Leave out, and say so in one line:
 

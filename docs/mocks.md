@@ -68,13 +68,15 @@ it.
 
 ## `lmock_update_mock(project, mock)`
 
-Regenerates a mock after its interface changed (a method added, removed or
-with other terminals): LMock's right-click **Update Mock**, without the
-active project and without a dialog.
+Updates a mock after its interface changed (a method added or removed):
+LMock's right-click **Update Mock**, without the active project and without a
+dialog.
 
 - **Checks before anything is written:** `mock` is a `.lvclass` in the
-  project and inherits LMock's `Mock.lvclass`; the installed LMock has
-  `LMock Save Updated Mock.vi` (1.4.18 or later).
+  project and inherits LMock's `Mock.lvclass`; the installed LMock is
+  1.4.18 or later. The check is by file, because the update saves the mock in
+  one of two ways: LMock 1.4.18 to 1.5.0 has `LMock Save Updated Mock.vi`,
+  LMock 1.5.1 and later has `LMock Add Missing Methods.vi`.
 - `update_mock` → `Update Mock.vi` opens the project, calls `LMock Mock Class
   Updater.lvclass:LMock Update Mock Class In Project.vi` from vi.lib
   ([lmock-update-in-project.md](lmock-update-in-project.md)), saves the mock
@@ -94,9 +96,17 @@ in a fresh LabVIEW.
 
 ## Known limits
 
-`lmock_update_mock` fails with error 1508 from LMock's `Overrid Dynamic
-Dispatch VIs.vi`, and writes nothing, when a method new to the interface is
-inherited along two parent interfaces. With one path it works.
+With LMock 1.5.0 and earlier, `lmock_update_mock` fails with error 1508 from
+LMock's `Overrid Dynamic Dispatch VIs.vi`, and writes nothing, when a method
+new to the interface is inherited along two parent interfaces.
+
+With LMock 1.5.1, `lmock_update_mock` can fail with error 1055 from LMock's
+`Implement When VIs.vi` when two or more methods are new to the interface. The
+mock is then half updated: restore its folder from source control.
+
+LMock 1.5.1 and later compare the methods by file name, so a method whose
+terminals changed keeps its old connector pane in the mock. Remove the method
+and its `When` VI from the mock class, then update the mock.
 
 After a right-click Update Mock in the IDE, the project tree shows `old_`
 VIs that are not on disk, until the project is reloaded (LMock).

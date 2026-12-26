@@ -604,13 +604,20 @@ def lmock_create_mock(project: str, interface: str, mock_name: str = "",
     return "\n".join(lines)
 
 
+def _saves_updated_mock(lmock: Path) -> bool:
+    """True if the LMock in this folder leaves an updated mock complete on
+    disk (1.4.18 or later). LMock up to 1.5.0 does it with Save Updated
+    Mock.vi; later ones add the missing methods to the mock in place."""
+    return any((lmock / f"LMock {vi}.vi").is_file()
+               for vi in ("Save Updated Mock", "Add Missing Methods"))
+
+
 @_tool()
 def lmock_update_mock(project: str, mock: str) -> str:
-    """Regenerate an LMock mock class after its interface changed (what the
-    right-click Update Mock menu does, without a dialog): the mock is built
-    again from the interface it inherits, so it overrides each method the
-    interface has now and has a "When <method>" VI per method. mock is the
-    mock's .lvclass in the project. Tests that call a method the interface
+    """Update an LMock mock class after its interface changed (what the
+    right-click Update Mock menu does, without a dialog): afterwards the mock
+    overrides each method the interface has now and has a "When <method>" VI
+    per method. mock is the mock's .lvclass in the project. Tests that call a method the interface
     no longer has stay broken: fix them after. Returns the mock's member VIs
     and the files added and removed."""
     cls = Path(_path(mock))
@@ -618,12 +625,10 @@ def lmock_update_mock(project: str, mock: str) -> str:
         raise ValueError(f"not a .lvclass file: {cls}")
     if P.MOCK_PARENT not in P.parents(cls):
         raise ValueError(f"not an LMock mock (it does not inherit {P.MOCK_PARENT}): {cls.name}")
-    # LMock 1.4.18 saves the updated mock and its callers and deletes its temporary folder.
-    updater = (launcher._labview_exe().parent / "vi.lib" / "Astemes" / "LMock"
-               / "LMock Save Updated Mock.vi")
-    if launcher._labview_exe().is_file() and not updater.is_file():
-        raise RuntimeError(f"lmock_update_mock needs LMock 1.4.18 or later; {updater.name} "
-                           f"is not in {updater.parent}. Update LMock with VIPM.")
+    lmock = launcher._labview_exe().parent / "vi.lib" / "Astemes" / "LMock"
+    if launcher._labview_exe().is_file() and not _saves_updated_mock(lmock):
+        raise RuntimeError(f"lmock_update_mock needs LMock 1.4.18 or later, which is not in "
+                           f"{lmock}. Update LMock with VIPM.")
     proj = _use_project(project)
     if not any(c.is_file() and c.samefile(cls) for c in P.classes(Path(proj))):
         raise ValueError(f"{cls.name} is not in {Path(proj).name}")

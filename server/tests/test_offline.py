@@ -455,6 +455,28 @@ def test_update_mock_refuses_a_class_that_is_not_a_mock(tmp_path, monkeypatch):
         S.lmock_update_mock(str(proj), str(cls))
 
 
+def test_update_mock_checks_the_installed_lmock(tmp_path, monkeypatch):
+    import pytest
+    from lunit_mcp import server as S
+    monkeypatch.setattr(S, "_project", None)
+    exe = tmp_path / "LabVIEW" / "LabVIEW.exe"
+    lmock = exe.parent / "vi.lib" / "Astemes" / "LMock"
+    lmock.mkdir(parents=True)
+    exe.write_bytes(b"")
+    monkeypatch.setattr(S.launcher, "_labview_exe", lambda: exe)
+    monkeypatch.setattr(S, "_call", lambda cmd, *args: "Mock Serial.lvclass")
+    proj, cls = _mock_project(tmp_path, ["Mock.lvclass", "Serial.lvclass"])
+    # LMock before 1.4.18 has the updater, but leaves the mock incomplete on disk.
+    (lmock / "LMock Update Mock Class In Project.vi").write_bytes(b"")
+    with pytest.raises(Exception, match="1.4.18 or later"):
+        S.lmock_update_mock(str(proj), str(cls))
+    for vi in ("LMock Save Updated Mock.vi",    # 1.4.18 to 1.5.0
+               "LMock Add Missing Methods.vi"):  # 1.5.1 and later
+        (lmock / vi).write_bytes(b"")
+        assert "updated Mock Serial.lvclass" in S.lmock_update_mock(str(proj), str(cls))
+        (lmock / vi).unlink()
+
+
 def test_update_mock_reports_added_and_removed_files(tmp_path, monkeypatch):
     from lunit_mcp import server as S
     monkeypatch.setattr(S, "_project", None)

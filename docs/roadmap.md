@@ -80,9 +80,6 @@ Done when the benchmarks pass with both providers and both models.
 
 ## Smaller items
 
-- `lmock_update_mock` on an interface that inherits a new method along two
-  parents: error 1508 ([mocks.md](mocks.md#known-limits)). To reproduce on
-  scratch interfaces and correct in LMock.
 - The skill could ask for a value that needs the precision or number format the
   specification names: agents sometimes test only whole numbers, which a
   rounding error passes. This changes how tests are chosen, so it passes the

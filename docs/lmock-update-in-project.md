@@ -3,7 +3,11 @@
 The non-interactive mock update that `lmock_update_mock` calls
 ([mocks.md](mocks.md)). The VIs are members of LMock's `Mock Class
 Updater.lvclass` (`source/Scripting/Mock Class Updater/` in astemes-lmock)
-and ship with LMock 1.4.18 and later. Their AIXML is kept in
+and ship with LMock 1.4.18 and later. This page describes LMock 1.4.18 to
+1.5.0, which generate the mock again and substitute it. LMock 1.5.1 and later
+keep the interface below, but add the missing methods to the mock and remove
+the obsolete ones in place; that updater is maintained in the LMock
+repository. The AIXML of the VIs described here is kept in
 `source/LMock/aixml/` of this repository; the VIs are generated from it into
 the LMock repository with the LabVIEW MCP plugin and saved back to LabVIEW
 2020 before an LMock release.
